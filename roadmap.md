@@ -107,3 +107,6 @@ How versions work here: a major is a theme that ships on web and iOS together, a
 
 ### v11 to v100
 After v10, one major for each content drop Rockstar ships: an Online update, a story expansion or a new region, each with its pins, missions and collectibles. At several drops a year, v100 is the game's whole life. These numbers are given out as the updates are announced, never ahead of them.
+
+## Ingested 2026-12-13
+- [ ] (Note "Flamingo") Refresh it. The game has been out for a month and Joshua is almost done with it: check places, missions and collectibles against what is known now.
