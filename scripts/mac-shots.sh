@@ -35,6 +35,7 @@ shot hideouts -qaRoute layer/hideout
 shot shops-on -qaZoom 720,640,4 -qaShops   # in this order: macOS pairs up the arguments, and opens one left over as a file
 shot layers -qaRoute layers
 shot left -qaSide left -qaVisited
+shot hundred -qaSide hundred -qaVisited
 shot story -qaSide story -qaVisited
 shot settings -qaSettings
 exit $FAIL

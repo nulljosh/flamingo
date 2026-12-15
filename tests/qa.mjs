@@ -198,7 +198,7 @@ for (const theme of ["light", "dark"]) {
   await page.click("#applyGuess"); await page.waitForTimeout(200)
   check((await page.textContent("#storyBody .num")).startsWith("55"), `${theme}: applying the guess ticks 55 missions`)
   await page.locator("[data-done='m3-02']").click(); await page.waitForTimeout(150)
-  check((await page.textContent("#storyBody .num")).startsWith("45"), `${theme}: tapping a mission unticks it`)
+  check((await page.textContent("#storyBody .num")).startsWith("54"), `${theme}: tapping a mission unticks it`)
   await page.evaluate(() => document.querySelector("#story").scrollTo(0, 0)); await page.waitForTimeout(200)
   await shot(page, `phone-story-${theme}`)
   await page.evaluate(() => { const r = document.querySelector(".row.nextup"); document.querySelector("#story").scrollTo(0, r.offsetTop - 260) }); await page.waitForTimeout(250)

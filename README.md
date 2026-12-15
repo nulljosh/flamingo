@@ -7,7 +7,7 @@
 <a href="https://github.com/nulljosh/flamingo/releases/latest"><img src="https://img.shields.io/github/v/release/nulljosh/flamingo?style=flat-square&logo=github&label=release&color=0a84ff" alt="Latest release"></a>
 </p>
 
-<p align="center"><img src="web/img/phone-vicecity-light.png" width="220" alt="Vice City, zoomed in"> <img src="docs/img/phone-robberies-light.png" width="220" alt="The robbery tracker"> <img src="web/img/phone-place-light.png" width="220" alt="A place card"></p>
+<p align="center"><img src="web/img/phone-vicecity-light.png" width="220" alt="Vice City, zoomed in"> <img src="web/img/phone-hundred-light.png" width="220" alt="Your 100%, with a plan for the time you have"> <img src="web/img/phone-mission-light.png" width="220" alt="A mission sent by a friend"></p>
 
 - **Map.** Six regions and 118 pins, from the Keys to Mount Kalaga.
 - **Shops.** 1,139 of them in 22 kinds, and the closest gas, guns, spray and cash from any pin.
@@ -22,7 +22,7 @@
 
 It runs in the browser on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is waiting for Apple's review. Both are built from `apple/`.
 
-<p align="center"><img src="docs/architecture.svg" width="400" alt="How Flamingo is built: open map data goes through one script into the data files every app uses"> <img src="docs/timeline.svg" width="400" alt="Every big release so far, and what is next"></p>
+<p align="center"><img src="docs/architecture.svg" width="400" alt="How Flamingo is built: open map data goes through one script into the data files every app uses"> <img src="docs/timeline.svg" width="400" alt="Every big release so far, from 1.0 to 10.0"></p>
 
 ## Develop
 ```

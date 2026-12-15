@@ -149,7 +149,7 @@ struct MacRoot: View {
         .glass(RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: false)
     }
 
-    // QA hooks for screenshots: -qaSide story|left|region/<id>|cat/<id>, -qaRoute place/<id>, -qaZoom <x>,<y>,<factor>, -qaSettings, -qaShot <name.png>
+    // QA hooks for screenshots: -qaSide story|left|hundred|region/<id>|cat/<id>, -qaRoute place/<id>, -qaZoom <x>,<y>,<factor>, -qaSettings, -qaShot <name.png>
     private func qa() {
         let a = ProcessInfo.processInfo.arguments
         func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { a.indices.contains($0 + 1) ? a[$0 + 1] : nil } }
@@ -159,7 +159,7 @@ struct MacRoot: View {
         #endif
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             if let s = arg("-qaSide")?.split(separator: "/").map(String.init) {
-                switch s[0] { case "story": ui.pick(.story, model); case "left": ui.pick(.left, model); case "region": ui.pick(.region(s[1]), model); case "cat": ui.pick(.cat(s[1]), model); default: break }
+                switch s[0] { case "story": ui.pick(.story, model); case "left": ui.pick(.left, model); case "hundred": ui.pick(.hundred, model); case "region": ui.pick(.region(s[1]), model); case "cat": ui.pick(.cat(s[1]), model); default: break }
             }
             if let r = arg("-qaRoute")?.split(separator: "/").map(String.init) {
                 switch r[0] { case "search": ui.show(.search, model); case "layers": ui.show(.layers, model); case "place": ui.show(.place(r[1]), model); case "trip": ui.show(.trip(r[1]), model); case "collectible": ui.show(.collectible(r[1]), model); case "layer": ui.show(.layer(r[1]), model); default: break }

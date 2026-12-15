@@ -249,7 +249,7 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 
 /* ---------- story ---------- */
 .big { background: var(--card); border-radius: var(--r-l); padding: 24px; }
-.big + .group { margin-top: 12px; }
+.big + .group, .group + .group { margin-top: 12px; }
 .big .num { font-size: 44px; font-weight: 700; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
 .big .num small { font-size: 17px; font-weight: 500; color: var(--text2); letter-spacing: 0; }
 .big .bar { height: 8px; border-radius: 4px; margin-top: 14px; }

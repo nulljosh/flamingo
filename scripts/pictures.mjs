@@ -52,7 +52,7 @@ const RELEASES = [
   ["4.0", "Nov 27", "Plan your run", "The shortest route through a region"],
   ["4.4", "Dec 15", "The Mac app", "And all 35 robberies, with safe codes"],
   ["5.0", "Dec 15", "Find everything", `${n(count("items"))} collectibles on the map`],
-  ["6.0", "Dec 15", "The whole state", `${n(d.layers.filter(l => !l.tick).reduce((s, l) => s + l.total, 0))} shops and services, and what's handy`],
+  ["6.0", "Dec 15", "The whole state", "1,139 shops and services, and what's handy"],
   ["7.0", "in 10.0", "Things to do", "Races, fishing, hideouts, safes and more"],
   ["8.0", "in 10.0", "For every player", "Spanish, keyboard and screen readers"],
   ["9.0", "in 10.0", "Together", "Send a mission, share a run"],

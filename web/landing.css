@@ -119,7 +119,7 @@ img { display: block; width: 100%; height: auto; }
 /* numbers and questions */
 .specs { max-width: 720px; }
 .facts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px 16px; margin: 0 0 48px; text-align: center; }
-.facts b { display: block; font-size: 48px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .facts span { color: var(--text2); font-size: 13px; line-height: 20px; letter-spacing: 0; }
+.facts b { display: block; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .facts span { color: var(--text2); font-size: 13px; line-height: 20px; letter-spacing: 0; }
 @media (max-width: 600px) { .facts { grid-template-columns: repeat(2, 1fr); } .facts div:last-child:nth-child(odd) { grid-column: 1 / -1; } .facts b { font-size: 32px; } }
 .list { border-top: 1px solid var(--border); } .list details { border-bottom: 1px solid var(--border); }
 .list summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 8px 4px; font-weight: 600; cursor: pointer; list-style: none; border-radius: 8px; }

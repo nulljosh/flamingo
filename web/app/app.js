@@ -747,7 +747,7 @@ function drawSearch(v) {
     const saved = favs.length || mine.length ? `<p class="sec">${tr("Saved")}</p><div class="group">${favs.map(p => placeRow(p)).join("")}${mine.map(pinRow).join("")}</div>` : ""
     body.innerHTML = saved + (rq.length || rp.length ? `<p class="sec chap">${tr("Recents")}<button class="acct-link" id="clearRecents">${tr("Clear")}</button></p>
       ${rq.length ? `<div class="recent-q">${rq.map(x => `<button class="chip" data-q="${esc(x)}">${icon("search")}${esc(x)}</button>`).join("")}</div>` : ""}
-      ${rp.length ? `<div class="group">${rp.map(p => placeRow(p)).join("")}</div>` : ""}` : "") + leftRow() + hundredRow() + runRow() + `<p class="sec">${tr("Browse")}</p><div class="grid">${data.categories.map(c => `<button class="tile" data-list="${c.id}"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span>${esc(short(c.name))}<small style="color:var(--text2)">${counts(c.id)}</small></button>`).join("")}</div>
+      ${rp.length ? `<div class="group">${rp.map(p => placeRow(p)).join("")}</div>` : ""}` : "") + oneGroup(leftRow() + hundredRow() + runRow()) + `<p class="sec">${tr("Browse")}</p><div class="grid">${data.categories.map(c => `<button class="tile" data-list="${c.id}"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span>${esc(short(c.name))}<small style="color:var(--text2)">${counts(c.id)}</small></button>`).join("")}</div>
       ${[true, false].map(todo => `<p class="sec">${tr(todo ? "Things to do" : "Shops & services")}</p><div class="grid">${kinds(todo).map(l => `<button class="tile" data-set="${l.id}"><span class="ic" style="--c:${l.color}">${icon(`set:${l.id}`)}</span>${esc(short(l.name))}<small style="color:var(--text2)">${l.total}</small></button>`).join("")}</div>`).join("")}
       <p class="sec">${tr("Regions")}</p><div class="group">${data.regions.map(r => row(`data-region="${r.id}"`, "region", r.color, esc(r.name), `${tr("{n} places", { n: data.places.filter(p => p.region === r.id && p.cat !== "people").length })} · ${esc(r.inspiration)}`, undefined, true)).join("")}</div>
       <p class="fine">${esc(data.disclaimer)}</p>`
@@ -832,6 +832,7 @@ function drawRegion(v) {
 // everything unfinished in one list: the next missions, the sets still short, then places by region
 const leftover = () => ({ places: data.places.filter(p => p.cat !== "people" && !st.visited[p.id]), missions: data.missions.filter(m => !st.done[m.id]), sets: data.collectibles.filter(c => foundOf(c) < (c.need || c.total)) })
 const leftText = () => { const { places, missions, sets } = leftover(); return [[places, "{n} place", "{n} places"], [missions, "{n} mission", "{n} missions"], [sets, "{n} set", "{n} sets"]].filter(([a]) => a.length).map(([a, one, many]) => count(a.length, one, many)).join(" · ") || tr("All done") }
+const oneGroup = rows => rows.replaceAll('</div><div class="group">', "")   // rows that sit together share one card
 const leftRow = () => `<div class="group"><button class="row" data-left><span class="ic" style="--c:var(--pink)">${icon("check")}</span><span class="t"><b>${tr("What's left")}</b><small>${leftText()}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
 function openLeft() { push({ type: "left", id: "all" }) }
 function drawLeft() {
@@ -1241,7 +1242,7 @@ function drawStory() {
   $("#storyBody").innerHTML = `<h1>${tr("Story")}</h1>
     <div class="big"><p class="num">${n}<small> / ${ms.length} ${tr("missions")}</small></p><div class="bar"><i style="width:${n / ms.length * 100}%"></i></div>
       <p class="next">${next ? `${tr("Next up:")} <b>${esc(where(next))}</b>` : `<b>${tr("Story complete.")}</b>`}</p></div>
-    ${(hundredRow() + leftRow()).replace('</div><div class="group">', "")}
+    ${oneGroup(hundredRow() + leftRow())}
     <p class="sec">${tr("Where am I?")}</p>
     <div class="group">
       <div class="guess"><label for="pct">${tr("Completion on your save")}</label><span class="pct"><input id="pct" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="0" value="${esc(st.savePct)}">%</span></div>
