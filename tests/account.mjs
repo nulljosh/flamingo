@@ -1,11 +1,7 @@
 // Account QA against a local API (jaybulb-api: npx wrangler dev --local, MAIL_DEBUG=1): sign up, confirm, sign in from
 // Settings, mark a place visited, and check the row lands in flamingo_progress; then sign out.
 // node tests/account.mjs [web=http://localhost:8790] [api=http://localhost:8787]
-import { createRequire } from "node:module"
-import { homedir } from "node:os"
-import { existsSync } from "node:fs"
-const require = createRequire([`${homedir()}/Documents/Code/epiphany`, `${homedir()}/Documents/Josh/Code/epiphany`].find(d => existsSync(`${d}/node_modules/playwright`)) + "/package.json")   // Mac Mini, then this Mac
-const { chromium, devices } = require("playwright")
+import { chromium, devices } from "./pw.mjs"
 const web = process.argv[2] || "http://localhost:8790", api = process.argv[3] || "http://localhost:8787"
 let fails = 0
 const check = (ok, name, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name}${extra ? "  " + extra : ""}`); if (!ok) fails++ }

@@ -1,10 +1,6 @@
 // Landing QA: screenshots at phone and desktop sizes, light and dark, and checks that every image loads.
-import { createRequire } from "node:module"
-import { homedir } from "node:os"
-import { existsSync } from "node:fs"
-const require = createRequire([`${homedir()}/Documents/Code/epiphany`, `${homedir()}/Documents/Josh/Code/epiphany`].find(d => existsSync(`${d}/node_modules/playwright`)) + "/package.json")   // Mac Mini, then this Mac
-const { chromium, devices } = require("playwright")
-const base = process.argv[2] || "http://localhost:8790", out = "docs/img/qa"
+import { chromium, devices } from "./pw.mjs"
+const base = process.argv[2] || "http://localhost:8790", out = process.argv[3] || "docs/img/qa"
 const b = await chromium.launch({ channel: "chrome", headless: true })
 let fails = 0
 for (const theme of ["light", "dark"]) for (const [name, opts] of [["desktop", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ["phone", { ...devices["iPhone 13"], deviceScaleFactor: 2 }]]) {

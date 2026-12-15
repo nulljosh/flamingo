@@ -1,0 +1,20 @@
+# What launch data exists (researched 2026-12-15)
+
+## Sources we can use
+- **GTADB** (CC BY 4.0, already credited): https://raw.githubusercontent.com/rolux/gtadb.org/main/map/data/6/landmarks.json. 6,441 landmarks with positions on 2026-12-13. Has 18 of 35 robbery shops, 12 gun shops, 4 race tracks, 13 garages. No flamingos, jumps, hoops, watches or cards.
+- **GTAVIMap** (https://jeanropke.github.io/GTAVIMap/): same game coordinates as GTADB, so our `transform` works. Terms: "You may reuse the data collected by GTAVIMap, subject to the rights of the game's owners." Permission, not a standard licence, and some of it was read from the game files. **Joshua decides before any of it ships.** Has all 35 robbery shops, 125 flamingos, 202 under-bridge flights, 40 knife flights, 33 underwater, 108 WAiNK; through the GTA6Help snapshot (github.com/clientswebynite-blip/gta6-leonida-data) also 130 stunt jumps, 25 base jumps, 100 hoops, 11 meditation markers.
+
+Cross-check only: PowerPyx, github.com/fbritoferreira/gta6 (licence doubtful). Don't use: GTA Boss (terms forbid copying), MapGenie.
+
+## Errors in our data
+- Totals: WAiNK is 108, not 5. Meditation is 18, not 2. Cards are 18 sets (480 cards). The 397 is every stunt: 130 jumps, 202 bridges, 40 knife flights, 25 base jumps. (https://www.powerpyx.com/gta-6-100-completion-checklist/)
+- Blank mission names: m1-18 Don Gone, m4-25 Starting From Zero, m5-07 The End of the Road.
+- Sinfrontera National Bank is the scouting mission, not the heist.
+- Leads: Jason only for Coming Home, Buck Me, Down to Earth, Recalibration. Lucia only for Breakfast Run. Both for Crosstown Traffic and Safe Word. Power Play is disputed.
+- Pins far off: 247 Gas West Kalaga (2 km), Rodgers Ranch (1.3 km), Paradise Garage (590 m), Shore Court Garage (310 m), Spanish Ruins (260 m). Leaf Links can be pinned at (789, 499).
+- `robberies.md` puts Joyeria Empeños in Rockridge; both newer sources say Southside.
+
+## Rockstar since launch
+Four patches by Dec 8. No official GTA VI Online date, no story DLC announced.
+
+Not checked in the game itself. Nobody knows yet why Joshua's list shows 28 shops and the guides 35.

@@ -55,16 +55,16 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .terrain { pointer-events: none; }
 
 .layer { position: absolute; inset: 0; pointer-events: none; }
-.rlabel { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--label); opacity: .72;
-          text-shadow: 0 0 3px var(--label-halo), 0 0 6px var(--label-halo); transition: opacity .25s; will-change: transform; }
+.rlabel { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--label); opacity: .72;
+          text-shadow: 0 0 3px var(--label-halo), 0 0 6px var(--label-halo); transition: opacity .25s; will-change: translate; }
 .rlabel.hide { opacity: 0; }
 .rcard { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 16px; border-radius: 22px; pointer-events: auto; white-space: nowrap;
-         font-size: 16px; font-weight: 650; letter-spacing: -.015em; color: var(--text); will-change: transform; transition: opacity .25s, scale .2s; }
+         font-size: 16px; font-weight: 650; letter-spacing: -.015em; color: var(--text); will-change: translate; transition: opacity .25s, scale .2s; }
 .rcard:hover { scale: 1.04; }
 .rcard .n { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 16px; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rcard.hide { opacity: 0; pointer-events: none; scale: .9; }
 .pin { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; border-radius: 50%; pointer-events: auto;
-       background: var(--c); color: #fff; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, .28); transition: scale .18s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; will-change: transform; }
+       background: var(--c); color: #fff; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, .28); transition: scale .18s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; will-change: translate; }
 :root[data-theme="dark"] .pin { box-shadow: 0 0 0 2px rgba(255, 255, 255, .92), 0 3px 10px rgba(0, 0, 0, .6); }
 .pin svg.i { width: 16px; height: 16px; stroke-width: 2.4; }
 .pin:hover { scale: 1.12; }
@@ -72,9 +72,9 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .pin.visited::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: #34c759 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/8px no-repeat; box-shadow: 0 0 0 1.5px #fff; }
 .pin.dim { opacity: .3; }
 .pin.drop { animation: drop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
-@keyframes drop { from { translate: 0 -14px; opacity: 0; } }
+@keyframes drop { from { transform: translateY(-14px); opacity: 0; } }
 .cluster { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; display: grid; place-items: center; pointer-events: auto;
-           font-size: 15px; font-weight: 700; color: #fff; background: var(--c); font-variant-numeric: tabular-nums; will-change: transform; letter-spacing: -.02em;
+           font-size: 15px; font-weight: 700; color: #fff; background: var(--c); font-variant-numeric: tabular-nums; will-change: translate; letter-spacing: -.02em;
            box-shadow: 0 0 0 2px #fff, 0 0 0 6px color-mix(in srgb, var(--c) 22%, transparent), 0 3px 10px rgba(0, 0, 0, .25); transition: scale .18s; }
 .cluster:hover { scale: 1.08; }
 .cluster.big { width: 42px; height: 42px; margin: -21px 0 0 -21px; font-size: 16px; }
@@ -268,6 +268,7 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 .row .letter { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 8px; border-radius: 6px; background: var(--fill); color: var(--text2); font-size: 12px; font-weight: 700; vertical-align: 2px; }
 .act.showmap { width: 100%; margin: 4px 0 4px; height: 48px; }
 .sheet.full.peek { height: calc(40% + 0px); }
+@media (max-width: 899px) { .sheet.card { max-height: 48%; } }
 @media (min-width: 900px) { .act.showmap { display: none; } .sheet.full.peek { height: calc(100% - 120px); } }
 
 /* ---------- account ---------- */

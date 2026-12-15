@@ -21,7 +21,7 @@ const pinned = data.places.filter(p => p.x != null)
 const mapCats = data.categories.filter(c => pinned.some(p => p.cat === c.id))
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "4.0.0"
+const VERSION = "4.0.1"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
@@ -214,7 +214,7 @@ function zoomAt(f, px, py, animate = false) {
 function focus(x, y, s = Math.max(view.s, fitS * 3.2)) {
   const { w, h } = size(), wide = w >= 900
   const cx = wide ? 410 + (w - 410) / 2 : w / 2
-  const cy = wide ? h / 2 : Math.min(h * .32, h - sheetH() - 80)
+  const cy = wide ? h / 2 : sheetH() ? (76 + h - sheetH() - 92) / 2 : h * .32   // halfway between the chips and the sheet
   animateTo({ s, x: cx - x * s, y: cy - y * s })
 }
 const sheetH = () => sheet.classList.contains("open") ? sheet.offsetHeight : 0
@@ -316,7 +316,7 @@ let selected = null
 const pinEls = new Map(), labelEls = new Map(), clusterPool = []
 const rlabels = data.regions.map(r => {
   const d = document.createElement("div"); d.className = "rlabel"; d.textContent = r.short; $("#rlabels").appendChild(d)
-  const items = pinned.filter(p => p.region === r.id && p.cat !== "people" && p.cat !== "vehicle")
+  const items = pinned.filter(p => p.region === r.id && p.cat !== "people")
   const c = document.createElement("button"); c.className = "rcard glass"; c.style.setProperty("--c", r.color)
   c.innerHTML = `${esc(r.short)}<span class="n">${items.length}</span>`; c.setAttribute("aria-label", `${r.name}, ${items.length} places. Zoom in.`)
   c.onclick = e => { e.stopPropagation(); zoomToItems(items) }
@@ -360,17 +360,17 @@ function render() {
   const overview = z < OVERVIEW && !filter && !selected && !hits && !trip
   mapEl.classList.toggle("streets-on", z > 1.8)
   for (const { r, d, c } of rlabels) {
-    const t = `translate(${view.x + r.label[0] * view.s}px, ${view.y + r.label[1] * view.s}px) translate(-50%, -50%)`
-    d.style.transform = t; c.style.transform = t
+    // placed with the translate property, not transform: CSS applies `scale` outside `transform`, so a scaled pin would move
+    d.style.translate = c.style.translate = `calc(${view.x + r.label[0] * view.s}px - 50%) calc(${view.y + r.label[1] * view.s}px - 50%)`
     d.classList.toggle("hide", overview || z > 3.4); c.classList.toggle("hide", !overview)
   }
-  const list = overview ? [] : [...pinned.filter(visible), ...myPins().filter(p => p.id === selected || (filter ? filter === "mypin" : !hits && !st.hidden.includes("mypin")))].sort((a, b) => prio(a) - prio(b))
+  const list = overview ? [] : [...pinned.filter(visible), ...myPins().filter(p => p.id === selected || (filter ? filter === "mypin" : !hits && !st.hidden.includes("mypin")))].sort((a, b) => trip ? trip.ids.indexOf(a.id) - trip.ids.indexOf(b.id) : prio(a) - prio(b))
   const pos = p => [view.x + p.x * view.s, view.y + p.y * view.s]
   // group pins that would overlap; the selected pin always stands alone
   const groups = []
   for (const p of list) {
     const [x, y] = pos(p)
-    const g = st.cluster && !hits && !trip && p.id !== selected && groups.find(g => !g.sel && Math.abs(g.x - x) < 30 && Math.abs(g.y - y) < 30)
+    const g = (st.cluster || trip) && !hits && p.id !== selected && groups.find(g => !g.sel && Math.abs(g.x - x) < 30 && Math.abs(g.y - y) < 30)
     if (g) g.items.push(p); else groups.push({ x, y, items: [p], sel: p.id === selected })
   }
   const shown = new Set(), labels = [], boxesPins = []
@@ -378,7 +378,7 @@ function render() {
   for (const g of groups) {
     if (g.items.length === 1) {
       const p = g.items[0], b = pinEl(p); shown.add(p.id)
-      b.style.transform = `translate3d(${g.x}px, ${g.y}px, 0)`
+      b.style.translate = `${g.x}px ${g.y}px`
       b.classList.toggle("sel", p.id === selected); b.classList.toggle("visited", !!st.visited[p.id])
       const letter = hits ? String.fromCharCode(65 + hits.indexOf(p.id)) : trip?.ids.includes(p.id) ? String(trip.ids.indexOf(p.id) + 1) : ""
       if (b.dataset.letter !== letter) { b.dataset.letter = letter; b.classList.toggle("lettered", !!letter) }
@@ -396,23 +396,32 @@ function render() {
       c._items = g.items; c.hidden = false; c.classList.toggle("big", g.items.length > 9)
       boxesPins.push([g.x - 20, g.y - 20, g.x + 20, g.y + 20])
       c.style.setProperty("--c", cat[top.cat].color)
-      c.style.transform = `translate3d(${g.x}px, ${g.y}px, 0)`
-      c.querySelector("span").textContent = g.items.length
-      c.setAttribute("aria-label", `${g.items.length} places near ${top.name}. Zoom in.`)
+      c.style.translate = `${g.x}px ${g.y}px`
+      // on a route, a group shows its first stop and a plus: "8+" is stop 8 and more beside it
+      const stop = trip ? trip.ids.indexOf(top.id) + 1 : 0
+      c.querySelector("span").textContent = stop ? `${stop}+` : g.items.length
+      c.setAttribute("aria-label", stop ? `Stop ${stop} and ${g.items.length - 1} more. Zoom in.` : `${g.items.length} places near ${top.name}. Zoom in.`)
     }
   }
   for (; ci < clusterPool.length; ci++) clusterPool[ci].hidden = true
   for (const [id, b] of pinEls) if (!shown.has(id)) b.hidden = true
-  // labels right of their pin, skipped where they would collide
+  // a region's name gives way to pins on top of it
+  if (!overview) for (const { r, d } of rlabels) {
+    const x = view.x + r.label[0] * view.s, y = view.y + r.label[1] * view.s, hw = r.short.length * 5.2 + 4
+    if (boxesPins.some(b => x - hw < b[2] && x + hw > b[0] && y - 9 < b[3] && y + 9 > b[1])) d.classList.add("hide")
+  }
+  // labels right of their pin, or left of it at the screen's edge, skipped where they would collide
   const boxes = [], used = new Set()
   const overlapsPin = (box, own) => boxesPins.some(b => !(own && b[0] === own[0] && b[1] === own[1]) && box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])
   labels.sort((a, b) => (b.p.id === selected) - (a.p.id === selected) || prio(a.p) - prio(b.p))
   for (const { p, x, y } of labels) {
     const l = labelEl(p), w = (l._w ||= p.name.length * (p.cat === "district" ? 7.6 : 7) + 4)
-    const box = [x + 20, y - 9, x + 20 + w, y + 9]
+    const gap = p.id === selected ? 28 : 20   // a selected pin is drawn larger
+    const left = x + gap + w > size().w - 4 && x - gap - w > 4, lx = left ? x - gap - w : x + gap
+    const box = [lx, y - 9, lx + w, y + 9]
     if (boxes.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]) || overlapsPin(box, [x - 16, y - 16])) continue
     boxes.push(box); used.add(p.id)
-    l.style.transform = `translate3d(${x + 21}px, ${y - 9}px, 0)`; l.hidden = false
+    l.style.transform = left ? `translate3d(${x - gap - 1}px, ${y - 9}px, 0) translateX(-100%)` : `translate3d(${x + gap + 1}px, ${y - 9}px, 0)`; l.hidden = false
   }
   for (const [id, l] of labelEls) if (!used.has(id)) l.hidden = true
 }
@@ -453,6 +462,7 @@ function showSheet() {
   const v = top()
   sheet.classList.add("open"); document.body.classList.add("sheet-open")
   sheet.classList.toggle("full", v.type === "search" || v.type === "list" || v.type === "layers" || v.type === "route")
+  sheet.classList.toggle("card", v.type === "place" || v.type === "pin")   // half height on a phone, so the pin stays in view
   if (v.type !== "search") { hits = null; sheet.classList.remove("peek") }
   if (!stack.some(x => x.type === "route")) { trip = null; drawRouteLine() }
   const backBtn = stack.length > 1 ? `<button class="round" id="sBack" aria-label="Back">${icon("back")}</button>` : ""
@@ -577,10 +587,10 @@ function drawPlace(v) {
       <button class="act" id="share">${icon("share")}Share</button>
     </div>
     ${parent ? `<p class="sec">Found at</p><div class="group">${placeRow(parent)}</div>` : ""}
-    ${here.length ? `<p class="sec">Here</p><div class="group">${here.map(placeRow).join("")}</div>` : ""}
+    ${here.length ? `<p class="sec">Here</p><div class="group">${here.map(p => placeRow(p)).join("")}</div>` : ""}
     ${ms.length ? `<p class="sec">Missions that start here</p><div class="group">${ms.map(missionRow).join("")}</div>` : ""}
     ${p.region ? `<p class="sec">Region</p><div class="group">${row(`data-region="${p.region}"`, "region", region[p.region].color, esc(region[p.region].name), esc(region[p.region].inspiration), undefined, true)}</div>` : ""}
-    <p class="fine">${p.x != null ? "Pin positions are approximate." : "Named in the game, but where it sits isn't known yet."}</p>`
+    <p class="fine">${p.x != null ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet."}</p>`
   $("#visit").onclick = () => { st.visited[p.id] ? delete st.visited[p.id] : st.visited[p.id] = Date.now(); save(); drawPlace(v); queue() }
   $("#fav").onclick = () => { st.fav ||= {}; st.fav[p.id] ? delete st.fav[p.id] : st.fav[p.id] = Date.now(); save(); drawPlace(v) }
   $("#share").onclick = async () => {
@@ -596,7 +606,7 @@ function drawRegion(v) {
     <p class="note">${esc(r.blurb)}</p>
     <div class="bar"><i style="width:${items.length ? seen / items.length * 100 : 0}%"></i></div><p class="fine">${seen} of ${items.length} visited</p>
     ${routeStops(r.id).length > 1 ? `<div class="actions"><button class="act wide" id="plan">${icon("pin")}Plan a route</button></div>` : ""}
-    <p class="sec">Places</p><div class="group">${items.sort((a, b) => prio(a) - prio(b) || a.name.localeCompare(b.name)).map(placeRow).join("")}</div>`
+    <p class="sec">Places</p><div class="group">${items.sort((a, b) => prio(a) - prio(b) || a.name.localeCompare(b.name)).map(p => placeRow(p)).join("")}</div>`
   wire()
   const plan = $("#plan"); if (plan) plan.onclick = () => push({ type: "route", id: r.id })
 }
@@ -633,7 +643,7 @@ function drawCollectible(v) {
     <p class="note">${esc(c.note)}</p>
     <div class="stepper"><button class="round" id="dec" aria-label="One fewer">${icon("minus")}</button><div class="num" aria-live="polite">${n}<small> / ${c.total}</small></div><button class="round" id="inc" aria-label="One more">${icon("plus")}</button></div>
     <div class="bar"><i style="width:${n / c.total * 100}%"></i></div>
-    <p class="fine">Where each one sits isn't mapped yet. Count them here as you find them.</p>`
+    <p class="fine">We don't have their exact spots yet. Count them here as you find them.</p>`
   const set = k => { st.found[c.id] = Math.max(0, Math.min(c.total, n + k)); save(); drawCollectible(v) }
   $("#dec").onclick = () => set(-1); $("#inc").onclick = () => set(1)
 }
@@ -650,8 +660,8 @@ function drawList(v) {
     rows = `<div class="group">${data.collectibles.map(collRow).join("")}</div>`
   } else {
     const items = data.places.filter(p => p.cat === v.id).sort((a, b) => a.name.localeCompare(b.name)); n = items.length
-    rows = data.regions.map(r => { const g = items.filter(p => p.region === r.id); return g.length ? `<p class="sec">${esc(r.name)}</p><div class="group">${g.map(placeRow).join("")}</div>` : "" }).join("") +
-      (items.some(p => !p.region) ? `<p class="sec">Not placed yet</p><div class="group">${items.filter(p => !p.region).map(placeRow).join("")}</div>` : "")
+    rows = data.regions.map(r => { const g = items.filter(p => p.region === r.id); return g.length ? `<p class="sec">${esc(r.name)}</p><div class="group">${g.map(p => placeRow(p)).join("")}</div>` : "" }).join("") +
+      (items.some(p => !p.region) ? `<p class="sec">Not placed yet</p><div class="group">${items.filter(p => !p.region).map(p => placeRow(p)).join("")}</div>` : "")
   }
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span><div><h2>${esc(c.name)}</h2><p>${n} in Leonida</p></div></div>${rows}`
   wire()
@@ -733,7 +743,7 @@ function drawSettings() {
       <a class="row link" href="/brand/"><span class="t"><b>Brand kit</b></span></a>
       <a class="row link" href="mailto:info@jaybulb.com?subject=Flamingo%20map"><span class="t"><b>Report a wrong pin</b></span></a>
     </div>
-    <p class="foot">${esc(data.disclaimer)} Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from Rockstar's trailers and site, cross-checked against community maps. Coastline and many pin positions: <a href="https://map.gtadb.org" target="_blank" rel="noopener">GTADB</a> map tiles and landmarks (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), traced and simplified.</p>`
+    <p class="foot">${esc(data.disclaimer)} Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from the game, its trailers and Rockstar's site, checked against community maps. Coastline and many pin positions: <a href="https://map.gtadb.org" target="_blank" rel="noopener">GTADB</a> map tiles and landmarks (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), traced and simplified.</p>`
   const b = $("#settingsBody")
   wireAcct(b)
   b.querySelectorAll("[data-theme]").forEach(x => x.onclick = () => { st.theme = x.dataset.theme; save(false); applyTheme(); drawSettings() })

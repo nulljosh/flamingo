@@ -1,12 +1,8 @@
 // Headless QA: drives the web app in Chrome (Playwright, channel "chrome"), checks it, and saves screenshots.
 // node tests/qa.mjs [baseUrl] [outDir]     default http://localhost:8790  docs/img/qa
 // Prints PASS/FAIL per check and exits non-zero on any failure.
-import { createRequire } from "node:module"
 import { mkdirSync } from "node:fs"
-import { homedir } from "node:os"
-import { existsSync } from "node:fs"
-const require = createRequire([`${homedir()}/Documents/Code/epiphany`, `${homedir()}/Documents/Josh/Code/epiphany`].find(d => existsSync(`${d}/node_modules/playwright`)) + "/package.json")   // Mac Mini, then this Mac
-const { chromium, devices } = require("playwright")
+import { chromium, devices } from "./pw.mjs"
 
 const base = process.argv[2] || "http://localhost:8790", out = process.argv[3] || "docs/img/qa"
 mkdirSync(out, { recursive: true })
@@ -35,16 +31,24 @@ for (const theme of ["light", "dark"]) {
   // tap a region card: it zooms in and the pins appear
   await page.locator(".rcard", { hasText: "Grassrivers" }).click(); await page.waitForTimeout(900)
   check((await page.locator(".pin:not([hidden])").count()) >= 4, `${theme}: tapping a region shows its pins`)
+  const clash = await page.evaluate(() => { const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, pins = [...document.querySelectorAll(".pin:not([hidden]), .cluster:not([hidden])")].map(e => e.getBoundingClientRect())
+    return [...document.querySelectorAll(".rlabel:not(.hide)")].filter(l => pins.some(p => hit(l.getBoundingClientRect(), p))).map(l => l.textContent) })
+  check(clash.length === 0, `${theme}: region names don't sit under pins`, clash.join(" | "))
   await shot(page, `phone-region-${theme}`)
   // zoom into Vice City: pins split out of clusters and labels show
   await page.evaluate(() => { const f = window.flamingo, w = innerWidth, h = innerHeight, s = f.view.s * 5.2; f.setView({ s, x: w / 2 - 866 * s, y: h * .42 - 612 * s }) })
   await page.waitForTimeout(500)
   check((await page.locator(".plabel:not([hidden])").count()) > 3, `${theme}: labels show when zoomed in`)
+  const cut = await page.evaluate(() => [...document.querySelectorAll(".plabel:not([hidden])")].filter(l => { const r = l.getBoundingClientRect(), p = r.left < innerWidth - 40; return p && r.right > innerWidth && r.width < innerWidth - 80 && r.left - r.width - 42 > 4 }).map(l => l.textContent))
+  check(cut.length === 0, `${theme}: labels aren't cut off at the edge`, cut.join(" | "))
   await shot(page, `phone-vicecity-${theme}`)
 
   // plan a route through a region: numbered stops joined by a line, and the sheet lists them in order
   await page.evaluate(() => { location.hash = "region/port-gellhorn" }); await page.waitForTimeout(800)
+  check((await page.locator("#sheetBody .letter").count()) === 0, `${theme}: a region's list has no stray numbers`)
   await page.click("#plan"); await page.waitForTimeout(1000)
+  const piled = await page.evaluate(() => { const c = [...document.querySelectorAll(".pin:not([hidden])")].map(e => e.getBoundingClientRect()); let n = 0; c.forEach((a, i) => c.slice(i + 1).forEach(b => { if (Math.abs(a.left - b.left) < 28 && Math.abs(a.top - b.top) < 28) n++ })); return n })
+  check(piled === 0, `${theme}: route stops don't pile up`, `${piled} overlaps`)
   check((await page.locator(".pin.lettered:not([hidden])").count()) >= 3, `${theme}: a route numbers its stops`)
   check(((await page.getAttribute("#route", "d")) || "").length > 10, `${theme}: a route draws its line`)
   check(/stops · about [\d.]+ km/.test(await page.locator(".ph p").first().innerText()), `${theme}: a route says how far it is`)
@@ -82,6 +86,8 @@ for (const theme of ["light", "dark"]) {
   await page.locator("#sheetBody [data-place='shore-court-garage']").click(); await page.waitForTimeout(900)
   check((await page.textContent("#sheetBody h2")) === "Shore Court Garage", `${theme}: place card opens`)
   check((await page.locator(".pin.sel").count()) === 1, `${theme}: the pin is selected on the map`)
+  const [pinBox, sheetBox, chipBox] = await Promise.all([".pin.sel", "#sheet", "#chips"].map(q => page.locator(q).boundingBox()))
+  check(pinBox.y > chipBox.y + chipBox.height - 12 && pinBox.y + pinBox.height < sheetBox.y, `${theme}: the pin stays in view above its card`, `pin ${Math.round(pinBox.y)}, card ${Math.round(sheetBox.y)}`)
   await page.click("#visit"); await page.waitForTimeout(200)
   check((await page.textContent("#visit")).includes("Visited"), `${theme}: mark visited`)
   await shot(page, `phone-place-${theme}`)

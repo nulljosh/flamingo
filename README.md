@@ -2,6 +2,7 @@
 <h1 align="center">Flamingo</h1>
 <p align="center"><b>Every pin in Leonida.</b></p>
 <p align="center">
+<a href="https://github.com/nulljosh/flamingo/actions/workflows/tests.yml"><img src="https://github.com/nulljosh/flamingo/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
 <a href="https://flamingo.jaybulb.com"><img src="https://img.shields.io/badge/open-the%20map-ff2d55?style=flat-square" alt="Open the map"></a>
 <img src="https://img.shields.io/badge/web%20%7C%20iPhone%20%7C%20iPad%20%7C%20Mac-555?style=flat-square" alt="Web, iPhone, iPad, Mac">
 <img src="https://img.shields.io/badge/license-Apache_2.0-555?style=flat-square" alt="Apache 2.0">
@@ -43,7 +44,7 @@ node tests/landing.mjs                 # landing page at phone and desktop sizes
 ```
 
 ## Data
-Place names come from Rockstar's trailers and official site, cross-checked against the community maps (gtamapped.com, timesaver.gg, gtaside.com). Rockstar hasn't published a map, so the geography is drawn by hand and pins are approximate. Found a wrong pin? Email [info@jaybulb.com](mailto:info@jaybulb.com?subject=Flamingo).
+Place names come from the game, its trailers and Rockstar's site, cross-checked against the community maps (gtamapped.com, timesaver.gg, gtaside.com). The coast, borders and streets are traced (see below), and pins are approximate. Found a wrong pin? Email [info@jaybulb.com](mailto:info@jaybulb.com?subject=Flamingo).
 
 ## Map data
 The coastline, lakes and region borders are traced from the GTADB map tiles, and many pin positions come from the GTADB landmarks: "GTA VI Map Tiles and Landmarks Data (CC BY 4.0) — https://map.gtadb.org". `scripts/trace-coast.py` does the tracing (changes made: traced, simplified, regrouped into six regions).

@@ -1,5 +1,5 @@
 // Offline: keep the app shell and the map data; refresh them in the background.
-const C = "flamingo-v10", SHELL = ["/app/", "/app/app.css?v=10", "/app/app.js?v=10", "/app/spark.js", "/app/sync.js", "/app/search.js", "/app/story.js", "/app/route.js", "/data/leonida.json", "/icon.svg"]
+const C = "flamingo-v11", SHELL = ["/app/", "/app/app.css?v=11", "/app/app.js?v=11", "/app/spark.js", "/app/sync.js", "/app/search.js", "/app/story.js", "/app/route.js", "/data/leonida.json", "/icon.svg"]
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())))
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener("fetch", e => {

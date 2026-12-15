@@ -5,3 +5,5 @@ apple/*.xcodeproj/
 apple/build/
 .asc/
 .cache/
+# App Review contact details: phone and email, never public
+metadata/review-information.json

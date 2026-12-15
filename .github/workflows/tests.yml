@@ -1,0 +1,38 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit and data tests
+        run: node --test tests/*.test.mjs
+      - name: The data file matches its source
+        run: node scripts/build-data.mjs && git diff --exit-code web/data
+      - name: Install Playwright (uses the runner's Chrome)
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - name: App and landing QA in Chrome
+        run: |
+          python3 -m http.server 8790 -d web >/dev/null 2>&1 &
+          mkdir -p /tmp/qa && sleep 1
+          node tests/qa.mjs http://localhost:8790 /tmp/qa
+          node tests/landing.mjs http://localhost:8790 /tmp/qa
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: qa-screenshots
+          path: /tmp/qa

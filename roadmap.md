@@ -57,56 +57,58 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - "Plan a route" on every region card: the shortest open path through the unvisited places you can see (nearest neighbour from every start, then 2-opt; `web/app/route.js`, tested, with a Swift twin in `Route.swift`). Numbered pins joined by a dotted line, the stops listed in order, and the length in km from the map scale (`metresPerUnit`, about 14.7 m per map unit).
 
 ## Road to 100
-How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down.
+How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 
-### v3 Launch data (once the game is out and sourced)
-- 3.0 The real map: coast, lakes and regions traced from GTADB (done). 3.1 matched 21 more pins (32 left), 3.2 traced the streets (done).
-- 3.1 Every collectible as its own pin with a found tick, not only a count.
-- 3.2 Missions in real order with their givers pinned; spoilers unlock chapter by chapter.
-- 3.3 Ammu-Nations, stunt jumps, shipwrecks, races, activities.
-- 3.4 A data check in CI: unique ids, every pin inside its region, every pin sourced.
+### v4 Make the run trackable
+No minor here needs a new sync column.
+- 4.0.1 Fixes from the 2026-12-15 QA pass (see Feature grades).
+- 4.1 Robberies (Joshua's favourite): every smash-and-grab shop in a tracker by region, "Hit" ticks, tips and safe codes. Shops with a sourced position also get a pin; no invented pins. Also: an id ledger test (ticks depend on ids never changing), one hashed data URL so the code and the data can't mismatch offline, and the data tests in CI.
+- 4.2 What's near here: from a dropped pin, the nearest things you haven't finished.
+- 4.3 What's left: one list of everything unfinished, by region. Sync becomes a three-way merge, because today two devices with unsynced ticks lose some (`sync.js`, `Account.swift`). Export includes saved places and your own pins.
+- 4.4 Share a run: a route or a set of pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep.
 
-### v4 Plan your run
-- 4.0 Routes: the shortest run through what is left in a region (done).
-- 4.1 Robberies (Joshua's favourite): all 28 smash-and-grab shops as pins (jewellers and pawn shops: All That Glitters, Ernesto's Pawn, Joyeria Empeños, Ayoka Jewelers, Rococo Rich, Legendary Custom Jewelry, Avery Pawn, Victoria Lee Jeweler, Casa de Empeño, Timeless Peculiars, Hamlet Pawn, The Siren's Chest and the rest), a Robberies layer, "Hit" ticks with a 28-shop tracker, and sourced tips for smash-and-grabs.
-- 4.2 Where am I: tap your spot, get the nearest unfinished things.
-- 4.3 A 100% tracker with every category the game counts.
-- 4.4 Share a route or a set of pins as a link that opens in the app.
+### v5 Find everything
+- 5.0 Collectibles as pins you can tick, in their own `items` list so they don't swamp search and place counts. Needs positions we're allowed to use for at least one large set; without them, v8 takes this number. Ships with the fixes that size needs: draw only the pins on screen, cap route stops, and warn when a save fails.
+- 5.x One collectible set per minor, as each is sourced.
 
-### v5 Apple everywhere (needs Xcode 16+ and Joshua's App Store login)
-- 5.0 TestFlight, then the App Store.
-- 5.1 Mac: a sidebar and a wide map.
-- 5.2 Widgets: story % and the next mission; a collectible counter.
-- 5.3 Shortcuts and Spotlight: search places from the home screen.
+### v6 Story in order
+- Mission starts pinned, spoilers opened chapter by chapter, then races and activities. Needs sourced start points.
 
-### v6 Accessibility
-- 6.0 VoiceOver walks the map pin by pin, with a rotor by category.
-- 6.1 Dynamic Type to the largest size, with nothing clipped.
-- 6.2 Category colours that work for colour blindness; an increased contrast mode.
+### v7 Fix it together
+- Report a wrong pin from its card, a review queue in jaybulb-api, and credit for accepted fixes. Needs Joshua to review.
 
-### v7 Languages
-- 7.0 Strings out of the code on both apps.
-- 7.1 Spanish, Portuguese, French, German, Italian.
-- 7.2 Japanese, Korean, Simplified Chinese, Russian, Polish. Search that folds each script.
+### v8 Everyone
+- Keyboard and VoiceOver walk the map, higher contrast, colours that work for colour blindness, then Spanish first. Nothing blocks this, so it moves up whenever v6 or v7 stalls.
 
-### v8 Community
-- 8.0 Suggest a fix or a new pin from its card. Goes to a review queue in jaybulb-api.
-- 8.1 A review screen for Joshua; accepted fixes ship in the next data build with credit.
-- 8.2 A changelog for each pin.
+### v9 Apple everywhere
+- The App Store (2.0.0 is rejected under 2.1, waiting on a screen recording), links that open the app, Mac, widgets, Spotlight. Needs Joshua's login and a newer Xcode than the iMac has.
 
-### v9 Every screen
-- 9.0 Android in the Play Store (Trusted Web Activity).
-- 9.1 Windows (Microsoft Store PWA).
-- 9.2 Apple Watch: story % and the nearest collectible.
-- 9.3 Vision Pro: the map as a window.
+### v10 GTA Online
+- Waits for Rockstar: properties, weekly events, Online progress.
 
-### v10 GTA Online (Rockstar has said 2027)
-- 10.0 Properties and businesses on the map.
-- 10.1 This week's events and bonuses, from the Rockstar Newswire.
-- 10.2 Your Online progress next to the story's.
+### v100
+About 90 more themes players noticed. At six a year that's 15 years, so it's a record of upkeep, not a target. Before it means anything: every pin has a source, date, licence and permanent id; an approved fix ships with one command and can be rolled back; reports are answered within a week; old app versions still read new data; and it takes Joshua under an hour a week.
 
-### v11 to v100
-After v10, one major for each content drop Rockstar ships: an Online update, a story expansion or a new region, each with its pins, missions and collectibles. At several drops a year, v100 is the game's whole life. These numbers are given out as the updates are announced, never ahead of them.
+### v1000
+Not honest as a major version: at one a week it takes 19 years. Data revisions get their own number, shown in Settings, and 1,000 reviewed revisions is the real milestone. It needs a second maintainer and an app that still works offline if the API ever ends.
+
+## Feature grades (2026-12-15)
+Graded by eye from the QA screenshots, web on a phone and desktop. A+ means nothing left to fix that a player would notice.
+
+| Feature | Grade | Why | Fixed in |
+|---|---|---|---|
+| Region overview | A- | Clear. The card's count didn't match the region's own list (27 and 29) | 4.0.1 |
+| Pins and labels | B | Labels cut off at the screen edge; region names under pins | 4.0.1 |
+| Streets | C+ | Zoomed right in, they break into loose segments | open: retrace from closer tiles |
+| Place card | B- | On a phone the card covered its own pin | 4.0.1 |
+| Region list | C | Stray numbers beside the names | 4.0.1 |
+| Route | C+ | 24 stops piled on top of each other | 4.0.1 |
+| Search and browse | A- | Fast and clear; one long category name crowds its neighbour | open |
+| Story | A- | Good. The save-% guess still uses GTA V's weights | open: needs real weights |
+| Collectibles | C | Counts only, nowhere to look | 5.0 |
+| Data | C+ | Mostly from before launch | 4.1 to 5.x |
+| Sync | B- | Two devices with unsynced ticks lose some | 4.3 |
+| iPhone app | not graded | Needs a simulator pass | next |
 
 ## Ingested 2026-12-13
 - [ ] (Note "Flamingo") Refresh it. The game has been out for a month and Joshua is almost done with it: check places, missions and collectibles against what is known now.
