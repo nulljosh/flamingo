@@ -4,6 +4,7 @@
 <p align="center">
 <a href="https://github.com/nulljosh/flamingo/actions/workflows/tests.yml"><img src="https://github.com/nulljosh/flamingo/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
 <a href="https://flamingo.jaybulb.com"><img src="https://img.shields.io/badge/open-the%20map-ff2d55?style=flat-square" alt="Open the map"></a>
+<a href="https://github.com/nulljosh/flamingo/releases/latest"><img src="https://img.shields.io/github/v/release/nulljosh/flamingo?style=flat-square&logo=github&label=release&color=0a84ff" alt="Latest release"></a>
 </p>
 
 <p align="center"><img src="web/img/phone-vicecity-light.png" width="220" alt="Vice City, zoomed in"> <img src="docs/img/phone-robberies-light.png" width="220" alt="The robbery tracker"> <img src="web/img/phone-place-light.png" width="220" alt="A place card"></p>
