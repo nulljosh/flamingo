@@ -87,3 +87,12 @@ test("sync: ticks made on two devices at once both survive", () => {
   assert.deepEqual(merge(base, { ...base, pins: [base.pins[0]] }, shuffled).pins.map(p => p.id), ["p1"])   // a deleted pin stays deleted
   assert.deepEqual(merge(theirs, theirs, mine), { ...mine, pins: mine.pins })   // nothing changed here: take theirs whole
 })
+
+test("search: a typo still finds the place, and only when nothing else matches", () => {
+  const names = q => search(data, q).map(r => r.item.name)
+  assert.ok(names("vise city").includes("Vice City"), names("vise city").join())
+  assert.ok(names("flamigos").some(n => /flamingos/i.test(n)), names("flamigos").join())
+  assert.ok(names("shroe court").includes("Shore Court Garage"), names("shroe court").join())
+  assert.deepEqual(names("zzzz"), []); assert.deepEqual(names("xq"), [])
+  assert.ok(names("pawn").every(n => search(data, "pawn").length > 5))
+})

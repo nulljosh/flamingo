@@ -32,7 +32,7 @@ jobs:
           node tests/qa.mjs http://localhost:8790 /tmp/qa
           node tests/landing.mjs http://localhost:8790 /tmp/qa
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: qa-screenshots
           path: /tmp/qa
