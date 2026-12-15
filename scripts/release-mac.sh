@@ -31,7 +31,8 @@ codesign --force --options runtime --timestamp --entitlements Mac/Flamingo.entit
 codesign --verify --strict "$APP"
 
 echo "3. disk image"
-DMG="$OUT/Flamingo-$VERSION.dmg"; mkdir "$WORK/dmg"; ditto "$APP" "$WORK/dmg/Flamingo.app"; ln -s /Applications "$WORK/dmg/Applications"
+DMG="$OUT/Flamingo.dmg"   # the same name every time, so the site's download link never changes
+mkdir "$WORK/dmg"; ditto "$APP" "$WORK/dmg/Flamingo.app"; ln -s /Applications "$WORK/dmg/Applications"
 rm -f "$DMG"; hdiutil create -quiet -volname Flamingo -srcfolder "$WORK/dmg" -format UDZO "$DMG"
 codesign --timestamp -s "$WHO" "$DMG"
 

@@ -98,9 +98,9 @@ How versions work here: a major is a theme that ships on web and iOS together, a
 ### v4 Make the run trackable
 No minor here needs a new sync column.
 - 4.0.1 Fixes from the 2026-12-15 QA pass (done, see Feature grades).
-- 4.1 (web done, iPhone in progress) Robberies (Joshua's favourite): every smash-and-grab shop in a tracker by region, "Hit" ticks, tips and safe codes. Shops with a sourced position also get a pin; no invented pins. Also: an id ledger test (ticks depend on ids never changing), one hashed data URL so the code and the data can't mismatch offline, and the data tests in CI.
-- 4.2 What's near here (web done, iPhone in progress).
-- 4.3 What's left and the three-way merge (web done, iPhone in progress).
+- 4.1 (done) Robberies (Joshua's favourite): every smash-and-grab shop in a tracker by region, "Hit" ticks, tips and safe codes. Shops with a sourced position also get a pin; no invented pins. Also: an id ledger test (ticks depend on ids never changing), one hashed data URL so the code and the data can't mismatch offline, and the data tests in CI.
+- 4.2 What's near here (done).
+- 4.3 What's left and the three-way merge (done).
 - 4.4 The Mac app and the iPhone catch-up (done).
 - 4.5 Share a run: a route or a set of pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep.
 

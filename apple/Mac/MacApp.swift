@@ -127,6 +127,7 @@ struct MacRoot: View {
             }
         }
         .frame(minWidth: 900, minHeight: 560)
+        .toolbarBackground(Color.page, for: .windowToolbar).toolbarBackground(.visible, for: .windowToolbar)
         .onChange(of: model.route) { ui.follow($0, model) }
         .onAppear(perform: qa)
     }
@@ -196,6 +197,7 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .scrollContentBackground(.hidden).background(Color.page)   // our cool grey, not the wallpaper's tint
     }
     private func count(_ ps: [Place]) -> Text {
         let seen = ps.filter { store.s.visited[$0.id] != nil }.count
