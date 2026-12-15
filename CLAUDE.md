@@ -12,7 +12,7 @@ Unofficial GTA VI map. `web/` is the site and app (flamingo.jaybulb.com); `apple
 
 ## Ship
 1. Web, iPhone and Mac together. Bump `VERSION` in `app.js` and every `?v=` (`app/index.html`, `app.js`, `sw.js`); a test checks they match.
-2. Serve `web/` on :8790, then run `node --test tests/*.test.mjs`, `node tests/qa.mjs` and `node tests/landing.mjs`. Look at the screenshots.
+2. Serve `web/` on :8790, then run `node --test tests/*.test.mjs`, `node tests/qa.mjs`, `node tests/missions.mjs` and `node tests/landing.mjs`. Look at the screenshots.
 3. Apps: a debug Mac build run with `-qaDrive` must print `QA ALL PASS`, and the `ios-shots` and `mac-shots` pictures from GitHub get a look. This iMac's iPhone simulators don't work.
 4. Push, wait for green CI, then deploy: `env -u CLOUDFLARE_API_TOKEN npx wrangler deploy`.
 

@@ -43,6 +43,7 @@ struct SheetRoot: View {
         case .layers: LayersScreen()
         case .left: LeftScreen()
         case .pin(let id): PinScreen(id: id)
+        case .send(let id): SendScreen(id: id)
         case .place(let id): PlaceScreen(place: D.places[id]!)
         case .region(let id): RegionScreen(region: D.regions[id]!)
         case .mission(let id): MissionScreen(mission: D.missions[id]!)
@@ -740,18 +741,30 @@ struct PinScreen: View {
         if let i = index, let pins = store.s.pins {
             CardList {
                 Section {
-                    Header(symbol: "mappin", color: Color.pink, title: pins[i].name, sub: tr("Your pin"))
+                    Header(symbol: pins[i].from == nil ? "mappin" : "flag.fill", color: Color.pink, title: pins[i].name, sub: pins[i].from.map(Errand.sentBy) ?? tr("Your pin"))
                         .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
                 }
                 Section {
                     TextField(tr("Name"), text: Binding(get: { index.flatMap { store.s.pins?[$0].name } ?? "" }, set: { v in if let i = index { store.s.pins?[i].name = v.isEmpty ? tr("My pin") : v } }))
                     TextField(tr("A note: what's here, what to come back for"), text: Binding(get: { index.flatMap { store.s.pins?[$0].note } ?? "" }, set: { v in if let i = index { store.s.pins?[i].note = v } }), axis: .vertical).lineLimit(3...6)
                 } footer: { Note(tr("Only you see your pins.") + " " + tr("Sign in to keep them on every device.")) }
+                Section {
+                    if pins[i].from != nil {
+                        let done = store.s.visited[id] != nil
+                        Button { store.toggleVisited(id); Haptics.tap() } label: {
+                            Label(done ? tr("Mission passed") : tr("Mark done"), systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
+                                .foregroundStyle(done ? .white : Color.pink).background(done ? Color.pink : Color.softFill, in: Capsule())
+                        }
+                        .buttonStyle(.plain).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                    } else {
+                        RowLink(value: Route.send(id)) { Label(tr("Send as a mission"), systemImage: "paperplane.fill") }
+                    }
+                }
                 NearbySection(at: CGPoint(x: pins[i].x, y: pins[i].y), count: 5)
                 TodoSection(at: CGPoint(x: pins[i].x, y: pins[i].y))
                 HandySection(at: CGPoint(x: pins[i].x, y: pins[i].y))
                 Section {
-                    Button(tr("Delete pin"), role: .destructive) { store.s.pins?.remove(at: i); model.route = nil; model.selected = nil }
+                    Button(tr("Delete pin"), role: .destructive) { store.s.visited[id] = nil; store.s.pins?.remove(at: i); model.route = nil; model.selected = nil }
                 }
             }
             .cardChrome()

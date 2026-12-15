@@ -30,6 +30,7 @@ jobs:
           python3 -m http.server 8790 -d web >/dev/null 2>&1 &
           mkdir -p /tmp/qa && sleep 1
           node tests/qa.mjs http://localhost:8790 /tmp/qa
+          node tests/missions.mjs http://localhost:8790 /tmp/qa
           node tests/landing.mjs http://localhost:8790 /tmp/qa
       - uses: actions/upload-artifact@v4
         if: always()

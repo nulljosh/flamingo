@@ -27,6 +27,13 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(Sync.reconcile(local: a, linked: true, dirty: true, base: b, remote: b).1.visited, ["a": 1])               // b was unticked here
         XCTAssertEqual(Sync.reconcile(local: a, linked: true, dirty: false, base: a, remote: b).1, b)
     }
+    // the same links as tests/share.test.mjs
+    func testMissionLinks() {
+        XCTAssertEqual(Errand.encode(x: 1, y: 2, name: "A", note: "", from: ""), "10/20/A")
+        XCTAssertEqual(Errand.encode(x: 1, y: 2, name: "A", note: "", from: "Jo"), "10/20/A//Jo")
+        XCTAssertEqual(Errand.encode(x: 640.25, y: 540, name: "Stash / spot #1", note: "Under the <b>tower</b>\n50% off", from: "Jo/Ann"), "6403/5400/Stash%20%2F%20spot%20%231/Under%20the%20%3Cb%3Etower%3C%2Fb%3E%2050%25%20off/Jo%2FAnn")
+        XCTAssertEqual(Errand.clean(String(repeating: "x", count: 99), 60).count, 60)
+    }
     func testStreets() {
         XCTAssertEqual(Streets.points([10, 20, 5, -10, 0, 1]), [CGPoint(x: 1, y: 2), CGPoint(x: 1.5, y: 1), CGPoint(x: 1.5, y: 1.1)])
         XCTAssertGreaterThan(Streets.shared.streets.count, 20)

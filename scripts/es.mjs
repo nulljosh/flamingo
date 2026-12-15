@@ -58,6 +58,10 @@ export const UI = {
   "Shops and things to do show once you zoom in. Characters and vehicles show from their chips.": "Las tiendas y actividades aparecen al acercarte. Los personajes y vehículos se ven desde sus botones.",
   // your pins
   "My pin": "Mi pin", "Name": "Nombre", "Note": "Nota", "A note: what's here, what to come back for": "Una nota: qué hay aquí, a qué volver", "Delete": "Eliminar", "Delete pin": "Eliminar pin",
+  "New mission": "Nueva misión", "Mission from {x}": "Misión de {x}", "Mission from a friend": "Misión de un amigo", "Meet me here": "Nos vemos aquí", "Send as a mission": "Enviar como misión", "Send": "Enviar", "Accept": "Aceptar", "Not now": "Ahora no", "Near": "Cerca de", "Mission passed": "Misión cumplida",
+  "Your first name": "Tu nombre", "Your first name (optional)": "Tu nombre (opcional)", "This link doesn't work": "Este enlace no funciona", "Part of it may be missing. Ask your friend to send it again.": "Puede que falte una parte. Pídele a tu amigo que lo envíe otra vez.",
+  "Your friend's map opens on this card. The pin, the note and your name travel in the link and nowhere else.": "El mapa de tu amigo se abre en esta tarjeta. El pin, la nota y tu nombre viajan en el enlace y en ningún otro sitio.",
+  "Accept keeps it with your own pins. Tick it off when you've done it.": "Si aceptas, se guarda con tus pines. Márcala cuando la hayas hecho.",
   "Only you see your pins.": "Solo tú ves tus pines.", "They sync with your account.": "Se sincronizan con tu cuenta.", "Sign in to keep them on every device.": "Inicia sesión para tenerlos en todos tus dispositivos.",
   // account
   "Your progress isn't being saved": "Tu progreso no se está guardando", "This browser is out of space or blocks storage.": "Este navegador no tiene espacio o bloquea el almacenamiento.", "Ticks still go to your account.": "Lo que marques sí llega a tu cuenta.", "Sign in from Settings to keep your ticks.": "Inicia sesión en Ajustes para no perder lo que marques.",

@@ -5,6 +5,7 @@ import { estimate, missionsDone, STORY_SHARE } from "./story.js"
 import { createClient } from "./spark.js"
 import { reconcile, toRow } from "./sync.js"
 import { tour, pathLength, closest } from "./route.js"
+import { encodeMission, decodeMission } from "./share.js"
 import { tr, count, many, num, short, translate, spotName, lang, LANGS } from "./words.js"
 
 const $ = s => document.querySelector(s)
@@ -17,7 +18,7 @@ document.documentElement.lang = lang
 for (const e of document.querySelectorAll("[aria-label]")) e.setAttribute("aria-label", tr(e.getAttribute("aria-label")))
 for (const id of ["tabMap", "tabStory", "tabSettings"]) $(`#${id}`).lastChild.textContent = tr($(`#${id}`).textContent.trim())
 document.documentElement.style.setProperty("--next", JSON.stringify(tr("Next up:").replace(":", "")))
-const load = () => fetch("../data/leonida.json?v=22").then(r => r.ok ? r.json() : Promise.reject(r.status))
+const load = () => fetch("../data/leonida.json?v=23").then(r => r.ok ? r.json() : Promise.reject(r.status))
 const data = translate(await load().catch(() => new Promise(r => setTimeout(r, 1500)).then(load)).catch(() => {
   // without its data there's no map: say so, with a way to try again, instead of an empty page
   const n = document.createElement("div"); n.className = "hint glass"; n.setAttribute("role", "alert")
@@ -55,7 +56,7 @@ const foundOf = c => Math.min(c.total, Math.max(st.found[c.id] || 0, ticked(c)))
 const countBy = (c, k) => { st.found[c.id] = Math.max(ticked(c), Math.min(c.total, foundOf(c) + k)); save() }
 const huntPins = () => filter?.startsWith("set:") && !hits && !trip ? sets[filter.slice(4)] || [] : null
 async function loadSets(file, wait = 3000) {
-  const r = await fetch(`../data/${file}.json?v=22`).then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch(`../data/${file}.json?v=23`).then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => loadSets(file, Math.min(60000, wait * 2)), wait); return }
   for (const s of r.sets) {
     const note = (coll[s.id] || layer[s.id]).note
@@ -72,11 +73,11 @@ async function loadSets(file, wait = 3000) {
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "8.0.0"
+const VERSION = "9.0.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
-const DEF = { fav: {}, pins: [], recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, contrast: false, spoilers: false, hideVisited: false, hidden: [], on: [], visited: {}, done: {}, found: {} }
+const DEF = { fav: {}, pins: [], me: "", recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, contrast: false, spoilers: false, hideVisited: false, hidden: [], on: [], visited: {}, done: {}, found: {} }
 const st = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || "{}") } } catch { return { ...DEF } } })()
 const save = (progress = true) => {
   if (progress && acct.user) { st.dirty = true; changes++; schedulePush() }
@@ -240,7 +241,7 @@ function drawWorld() {
 // Real streets and highways, traced from the GTADB tiles. They load after the map. One path per square of the map, so the
 // browser can skip the ones off screen.
 async function drawStreets(wait = 4000) {
-  const r = await fetch("../data/streets.json?v=22").then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch("../data/streets.json?v=23").then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => drawStreets(Math.min(60000, wait * 2)), wait); return }   // a dropped connection: try again, less and less often
   for (const [k, cls] of [["streets", "street"], ["highways", "highway"]]) {
     const cells = {}
@@ -427,7 +428,9 @@ const say = t => { if ($("#say").textContent !== t) $("#say").textContent = t } 
 // ---------- pins, clusters and labels ----------
 const MYPIN = { id: "mypin", name: "My pins", one: tr("My pin"), color: "#ff3d8b", symbol: "mappin" }
 cat.mypin = MYPIN
-const myPins = () => (st.pins || []).map(p => ({ ...p, cat: "mypin", region: null, tag: "mine", mine: true }))
+let guest = null   // a mission from a link: on the map while its card is open, kept only if it's accepted
+const myPins = () => [...(st.pins || []), ...(guest ? [guest] : [])].map(p => ({ ...p, cat: "mypin", region: null, tag: "mine", mine: true }))
+const forget = id => { for (const m of [pinEls, labelEls]) { m.get(id)?.remove(); m.delete(id) } }
 let filter = null // a category id from the chips, or null for everything
 let selected = null
 const pinEls = new Map(), labelEls = new Map(), clusterPool = []
@@ -465,8 +468,8 @@ function pinEl(p) {
   if (!b) {
     b = document.createElement("button"); b.className = "pin drop"; b.style.setProperty("--c", cat[p.cat].color)
     b.setAttribute("aria-label", `${p.name}, ${cat[p.cat].one}`); b.innerHTML = icon(p.mine ? "pin" : p.cat)
-    b.dataset.pin = p.id; if (p.mine) b.classList.add("mine")
-    b.onclick = e => { e.stopPropagation(); p.mine ? (stack.length = 0, push({ type: "pin", id: p.id })) : openPlace(p.id, { fromMap: true }) }
+    b.dataset.pin = p.id; if (p.mine) b.classList.add("mine"); if (p.id === "guest") b.classList.add("guest")
+    b.onclick = e => { e.stopPropagation(); if (p.id === "guest") return; p.mine ? (stack.length = 0, push({ type: "pin", id: p.id })) : openPlace(p.id, { fromMap: true }) }
     $("#pins").appendChild(b); pinEls.set(p.id, b)
   }
   return b
@@ -611,7 +614,7 @@ function push(v) { if (!sheet.classList.contains("open")) opener = mark(document
 function closeSheet() {
   const back = sheet.contains(document.activeElement) || document.activeElement === document.body
   seen = null; if (back) setTimeout(() => refocus(opener), 0)
-  stack.length = 0; selected = null; hits = null; trip = null; drawRouteLine(); sheet.classList.remove("peek"); sheet.classList.remove("open", "full"); document.body.classList.remove("sheet-open")
+  stack.length = 0; selected = null; hits = null; trip = null; if (guest) { guest = null; forget("guest") } drawRouteLine(); sheet.classList.remove("peek"); sheet.classList.remove("open", "full"); document.body.classList.remove("sheet-open")
   history.replaceState(null, "", location.pathname + location.search); queue()
 }
 function back() { stack.pop(); stack.length ? showSheet() : closeSheet() }
@@ -620,10 +623,11 @@ function showSheet() {
   sheet.classList.add("open"); document.body.classList.add("sheet-open")
   sheet.classList.toggle("full", v.type === "search" || v.type === "list" || v.type === "layers" || v.type === "route" || v.type === "left")
   sheet.classList.toggle("set", hasPins(v))
-  sheet.classList.toggle("card", v.type === "place" || v.type === "pin" || hasPins(v))   // half height on a phone, so the pin stays in view
+  sheet.classList.toggle("card", ["place", "pin", "go"].includes(v.type) || hasPins(v))   // half height on a phone, so the pin stays in view
   sheet.classList.toggle("bare", v.type !== "search" && stack.length === 1)
   if (v.type !== "search") { hits = null; sheet.classList.remove("peek") }
   if (!stack.some(x => x.type === "route")) { trip = null; drawRouteLine() }
+  if (v.type !== "go" && guest) { guest = null; forget("guest") }
   const backBtn = stack.length > 1 ? `<button class="round" id="sBack" aria-label="${tr("Back")}">${icon("back")}</button>` : ""
   const close = `<button class="round" id="sClose" aria-label="${tr("Close")}">${icon("close")}</button>`
   selected = v.type === "place" || v.type === "pin" ? v.id : null
@@ -647,10 +651,12 @@ function showSheet() {
     else if (v.type === "left") drawLeft()
     else if (v.type === "layers") drawLayers(v)
     else if (v.type === "pin") drawPin(v)
+    else if (v.type === "send") drawSend(v)
+    else if (v.type === "go") drawGo(v)
   }
   $("#sBack") && ($("#sBack").onclick = back)
   $("#sClose").onclick = closeSheet
-  const hash = v.type === "search" ? "" : v.id ? `#${v.type}/${v.id}` : ""
+  const hash = v.type === "search" || v.type === "send" ? "" : v.id ? `#${v.type}/${v.id}` : ""
   history.replaceState(null, "", location.pathname + location.search + hash)
   const title = body.querySelector("h2")
   sheet.setAttribute("aria-label", title?.textContent || tr("Search"))
@@ -930,9 +936,10 @@ function drawList(v) {
 function drawPin(v) {
   const pin = (st.pins || []).find(p => p.id === v.id)
   if (!pin) return closeSheet()
-  body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("pin")}</span><div><h2>${esc(pin.name)}</h2><p>${tr("Your pin")} · ${new Date(pin.at).toLocaleDateString(lang, { month: "short", day: "numeric" })}</p></div></div>
+  const day = new Date(pin.at).toLocaleDateString(lang, { month: "short", day: "numeric" }), done = !!st.visited[pin.id]
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon(pin.from != null ? "mission" : "pin")}</span><div><h2>${esc(pin.name)}</h2><p>${esc(sentBy(pin) || tr("Your pin"))} · ${day}</p></div></div>
     <div class="pin-form"><input id="pinName" value="${esc(pin.name)}" maxlength="60" aria-label="${tr("Name")}" placeholder="${tr("Name")}"><textarea id="pinNote" rows="3" maxlength="500" aria-label="${tr("Note")}" placeholder="${tr("A note: what's here, what to come back for")}">${esc(pin.note)}</textarea></div>
-    <div class="actions"><button class="act" id="pinShare">${icon("share")}${tr("Share")}</button><button class="act danger" id="pinDel">${icon("close")}${tr("Delete")}</button></div>
+    <div class="actions">${pin.from != null ? `<button class="act${done ? " on" : ""}" id="pinDone" aria-pressed="${done}">${icon("check")}${tr(done ? "Mission passed" : "Mark done")}</button>` : `<button class="act" id="pinSend">${icon("mission")}${tr("Send as a mission")}</button>`}<button class="act danger" id="pinDel">${icon("close")}${tr("Delete")}</button></div>
     ${nearbyHTML(pin, 5)}${todoHTML(pin)}${handyHTML(pin)}
     <p class="fine">${tr("Only you see your pins.")} ${tr(acct.user ? "They sync with your account." : "Sign in to keep them on every device.")}</p>`
   const name = $("#pinName"), note = $("#pinNote")
@@ -940,8 +947,48 @@ function drawPin(v) {
   const upd = () => { const pin = (st.pins || []).find(p => p.id === v.id); if (!pin) return; pin.name = name.value.trim() || tr("My pin"); pin.note = note.value; save(); body.querySelector("h2").textContent = pin.name; const b = pinEls.get(pin.id); if (b) b.setAttribute("aria-label", pin.name); labelEls.get(pin.id)?.remove(); labelEls.delete(pin.id); queue() }
   name.oninput = upd; note.oninput = upd
   wire()
-  $("#pinDel").onclick = () => { st.pins = st.pins.filter(p => p.id !== pin.id); save(); pinEls.get(pin.id)?.remove(); pinEls.delete(pin.id); labelEls.get(pin.id)?.remove(); labelEls.delete(pin.id); closeSheet() }
-  $("#pinShare").onclick = async () => { const t = `${pin.name}${pin.note ? ": " + pin.note : ""}`; try { navigator.share ? await navigator.share({ title: pin.name, text: t }) : (await navigator.clipboard.writeText(t), $("#pinShare").lastChild.textContent = tr("Copied")) } catch {} }
+  $("#pinDel").onclick = () => { st.pins = st.pins.filter(p => p.id !== pin.id); delete st.visited[pin.id]; save(); forget(pin.id); closeSheet() }
+  $("#pinSend") && ($("#pinSend").onclick = () => push({ type: "send", id: pin.id }))
+  $("#pinDone") && ($("#pinDone").onclick = () => { toggleVisit(pin.id); if (st.visited[pin.id]) { say(tr("Mission passed")); navigator.vibrate?.(10) } drawPin(v) })
+}
+// ---------- missions: a pin of yours, sent to a friend. Everything is in the link; nothing is kept on a server. ----------
+const sentBy = p => p.from == null ? "" : p.from ? tr("Mission from {x}", { x: p.from }) : tr("Mission from a friend")
+// what the friend will see, and what they do see
+const missionCard = p => `<div class="mcard"><span class="badge">${tr("New mission")}</span><h2>${esc(p.name || tr("Meet me here"))}</h2><p class="by">${esc(sentBy({ from: p.from || "" }))}</p>${p.note ? `<p class="say">${esc(p.note)}</p>` : ""}</div>`
+const missionSpot = p => { const c = closest(pinned.filter(x => x.cat !== "people" && x.cat !== "vehicle"), p, 1)[0]; return c ? `<p class="sec">${tr("Near")}</p><div class="group">${placeRow(c.p, "", distance(c.d))}</div>` : "" }
+function drawSend(v) {
+  const pin = (st.pins || []).find(p => p.id === v.id)
+  if (!pin) return closeSheet()
+  const draft = () => ({ ...pin, name: pin.name === tr("My pin") ? "" : pin.name, from: st.me })
+  body.innerHTML = `<div id="preview">${missionCard(draft())}</div>
+    <div class="pin-form"><input id="sendMe" value="${esc(st.me)}" maxlength="30" autocomplete="given-name" aria-label="${tr("Your first name")}" placeholder="${tr("Your first name (optional)")}"></div>
+    <div class="actions"><button class="act on" id="sendGo">${icon("share")}<span>${tr("Send")}</span></button></div>
+    <p class="fine">${tr("Your friend's map opens on this card. The pin, the note and your name travel in the link and nowhere else.")}</p>`
+  $("#sendMe").oninput = e => { st.me = e.target.value.trim(); save(false); $("#preview").innerHTML = missionCard(draft()) }
+  $("#sendGo").onclick = async () => {
+    const url = `${location.origin}/app/#go/${encodeMission(draft())}`, label = $("#sendGo span")
+    try { if (navigator.share) await navigator.share({ title: tr("New mission"), url }); else { await navigator.clipboard.writeText(url); label.textContent = tr("Link copied"); say(tr("Link copied")) } } catch {}
+  }
+}
+function drawGo(v) {
+  const m = decodeMission(v.id, data.size)
+  if (!m) { body.innerHTML = `<div class="empty"><h2>${tr("This link doesn't work")}</h2>${tr("Part of it may be missing. Ask your friend to send it again.")}</div>`; return }
+  guest = { ...m, id: "guest", name: m.name || tr("Meet me here") }; selected = "guest"
+  body.innerHTML = `${missionCard(m)}<div class="actions"><button class="act on" id="goYes">${icon("check")}${tr("Accept")}</button><button class="act" id="goNo">${tr("Not now")}</button></div>${missionSpot(m)}
+    <p class="fine">${tr("Accept keeps it with your own pins. Tick it off when you've done it.")}</p>`
+  wire()
+  $("#goNo").onclick = closeSheet
+  $("#goYes").onclick = () => {
+    const pin = { id: `u${Date.now().toString(36)}`, name: guest.name, note: m.note, x: m.x, y: m.y, at: Date.now(), from: m.from }
+    st.pins = [...(st.pins || []), pin]; save(); navigator.vibrate?.(10)
+    stack.length = 0; push({ type: "pin", id: pin.id })
+  }
+}
+// a mission you've already taken opens as your pin, not as a new one
+function openMission(text) {
+  const m = decodeMission(text, data.size), same = m && (st.pins || []).find(p => p.from === m.from && Math.abs(p.x - m.x) < .06 && Math.abs(p.y - m.y) < .06)
+  stack.length = 0; push(same ? { type: "pin", id: same.id } : { type: "go", id: text })
+  if (m) focus(m.x, m.y)
 }
 
 // the layers panel: every category on the map, its count and how many you've visited, one switch each
@@ -1089,7 +1136,7 @@ $("#searchBtn").onclick = () => openSearch()
 drawWorld(); drawChips(); applySettings()
 drawStreets(); loadSets("items"); loadSets("spots")
 // first run: three hints in one card, once
-if (!st.hinted) {
+if (!st.hinted && !location.hash.startsWith("#go/")) {   // a mission speaks for itself
   const h = document.createElement("div"); h.className = "hint glass"; h.setAttribute("role", "dialog"); h.setAttribute("aria-label", tr("Getting started"))
   h.innerHTML = `<b>${tr("Welcome to Leonida")}</b>
     <p>${icon("map")}<span>${tr("Tap a region to zoom in. Tap a pin for its card.")}</span></p>
@@ -1104,9 +1151,11 @@ addEventListener("resize", onResize); onResize()
 setTimeout(() => pinEls.forEach(b => b.classList.remove("drop")), 900)
 // deep links: #place/<id>, #region/<id>, #mission/<id>, #list/<id>, #search, #settings
 function route() {
-  const [kind, raw] = location.hash.slice(1).split("/"), id = decodeURIComponent(raw || "")
+  const [kind, raw] = location.hash.slice(1).split("/")
+  let id = ""; try { id = decodeURIComponent(raw || "") } catch {}   // a broken link opens the plain map
   if (kind === "settings" || kind === "story") return setTab(kind)
   if (document.body.classList.contains("on-page")) setTab("map")
+  if (kind === "go") return openMission(location.hash.slice(4))
   if (kind === "place" && place[id]) openPlace(id, { fromMap: true })
   else if (kind === "region" && region[id]) { stack.length = 0; push({ type: "region", id }); zoomToItems(pinned.filter(p => p.region === id)) }
   else if (kind === "mission" && mission[id]) { stack.length = 0; push({ type: "mission", id }) }

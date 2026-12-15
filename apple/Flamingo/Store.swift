@@ -3,7 +3,7 @@ import SwiftUI
 // Settings and progress, kept on this device (UserDefaults), with the same keys and defaults as the web app.
 @MainActor
 final class Store: ObservableObject {
-    struct MyPin: Codable, Equatable, Identifiable { var id: String; var name: String; var note: String; var x: Double; var y: Double; var at: Double }
+    struct MyPin: Codable, Equatable, Identifiable { var id: String; var name: String; var note: String; var x: Double; var y: Double; var at: Double; var from: String? = nil }   // from: who sent it, if it came as a mission
     struct State: Codable, Equatable {
         var theme = "system"
         var labels = true
@@ -23,6 +23,7 @@ final class Store: ObservableObject {
         var recentQ: [String]? = nil
         var fav: [String: Double]? = nil
         var pins: [MyPin]? = nil
+        var me: String? = nil   // your first name, for missions you send
         var recentP: [String]? = nil
         var hinted: Bool? = nil
         var contrast: Bool? = nil   // black and white pins, told apart by shape

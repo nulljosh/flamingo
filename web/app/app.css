@@ -338,3 +338,10 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 .field:focus-within, .pct:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--pink) 30%, transparent); }
 .acct-form input:focus, .pin-form input:focus, .pin-form textarea:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--pink) 30%, transparent) !important; }
 .group.keep { margin-top: 16px; }
+/* a mission from a friend */
+.mcard { padding: 20px 20px 22px; border-radius: 24px; color: #fff; background: linear-gradient(165deg, #b5135c, #d0206a 55%, #c93a26); }
+.mcard .badge { margin: 0 0 12px; background: rgba(0, 0, 0, .28); color: #fff; }
+.mcard h2 { color: #fff; font-size: 26px; line-height: 31px; outline: none; overflow-wrap: anywhere; } .mcard .by { margin-top: 4px; color: #fff; font-weight: 600; } .mcard .say { margin-top: 12px; color: #fff; font-size: 17px; line-height: 24px; overflow-wrap: anywhere; }
+.pin.mine.visited::after { rotate: 45deg; }
+.pin.guest::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid var(--pink); animation: guest 1.8s ease-out infinite; pointer-events: none; }
+@keyframes guest { from { scale: 1; opacity: .9; } to { scale: 2.2; opacity: 0; } }

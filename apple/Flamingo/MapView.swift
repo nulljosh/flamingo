@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Route: Hashable, Identifiable {
-    case search, layers, left, pin(String), place(String), region(String), mission(String), collectible(String), layer(String), list(String), trip(String)
+    case search, layers, left, pin(String), send(String), place(String), region(String), mission(String), collectible(String), layer(String), list(String), trip(String)
     var id: String { "\(self)" }
 }
 

@@ -138,6 +138,7 @@ Spanish, on the web, iPhone and Mac. The map works from a keyboard and VoiceOver
 
 ### v9 Together
 Share a run, a list or your pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep. Report a wrong pin from its card, with everything needed to fix it filled in.
+- Send a mission: share a pin as a mission for a friend, with a title, a line from you and your first name. Their map opens on it with a "New mission" card: Accept keeps the pin, and ticking it off finishes the mission. It all travels in the link, so no account and nothing stored on a server. Leonida only, not real streets. Idea: itsjessyin on X, 2026-12-07; our own look and words, not theirs.
 
 ### v10 Your 100%
 What a 100% save really needs and how far along you are, and a planner: say how long you've got and it lines up what to do next.
