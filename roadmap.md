@@ -76,6 +76,12 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Search forgives a typo when nothing else matches ("vise city", "flamigos").
 - The site sends security headers. QA screenshots live with each GitHub run instead of in git.
 
+## 4.3.2 (2026-12-15): real streets and highways (web)
+- Streets are retraced from closer GTADB tiles by `scripts/trace-streets.py`: 591 highway lines and 3,824 street lines that join up, bridges included. Highways show from the overview; streets appear and widen as you zoom in.
+- They load after the map, in their own file (`web/data/streets.json`), so the map itself opens faster.
+- Fixed: a group of ten or more pins was drawn as a large blank circle, and cards on a wide screen had no space above the title.
+- The iPhone map needs the new file before it can take this data.
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 
@@ -119,7 +125,7 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
 |---|---|---|---|
 | Region overview | A- | Clear. The card's count didn't match the region's own list (27 and 29) | 4.0.1 |
 | Pins and labels | B | Labels cut off at the screen edge; region names under pins | 4.0.1 |
-| Streets | C+ | Zoomed right in, they break into loose segments | open: retrace from closer tiles |
+| Streets | A- | They join up at every zoom and highways stand out. No street names | 4.3.2, iPhone next |
 | Place card | B- | On a phone the card covered its own pin | 4.0.1 |
 | Region list | C | Stray numbers beside the names | 4.0.1 |
 | Route | C+ | 24 stops piled on top of each other | 4.0.1 |

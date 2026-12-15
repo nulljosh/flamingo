@@ -45,8 +45,8 @@ test("every id that ever shipped still exists", () => {
 
 test("the page, the code, the offline cache and the data agree on one version", () => {
   const read = f => readFileSync(new URL(`../web/${f}`, import.meta.url), "utf8")
-  const vs = [...(read("app/index.html") + read("app/app.js") + read("sw.js")).matchAll(/(?:app\.css|app\.js|leonida\.json)\?v=(\d+)/g)].map(m => m[1])
-  assert.equal(vs.length, 6); assert.equal(new Set(vs).size, 1)
+  const vs = [...(read("app/index.html") + read("app/app.js") + read("sw.js")).matchAll(/(?:app\.css|app\.js|leonida\.json|streets\.json)\?v=(\d+)/g)].map(m => m[1])
+  assert.equal(vs.length, 8); assert.equal(new Set(vs).size, 1)
   assert.match(read("sw.js"), new RegExp(`flamingo-v${vs[0]}"`))
 })
 
@@ -55,6 +55,19 @@ test("robberies: 35 shops, none without a region, and no mission names in the ti
   assert.equal(shops.length, 35); assert.ok(shops.every(p => p.region && ["pawn", "jeweler"].includes(p.kind)))
   const names = d.missions.map(m => m.name).filter(Boolean)
   assert.deepEqual(d.tips.robbery.filter(t => names.some(n => t.includes(n))), [])
+})
+
+test("streets: whole numbers, inside the map, and the highways reach every mainland region", () => {
+  const s = JSON.parse(readFileSync(new URL("../web/data/streets.json", import.meta.url)))
+  const lines = l => { let x = 0, y = 0; const out = []; for (let i = 0; i < l.length; i += 2) out.push([(x += l[i]) / 10, (y += l[i + 1]) / 10]); return out }
+  assert.match(s.source, /gtadb/i)
+  assert.ok(s.streets.length > 3000 && s.highways.length > 300)
+  const all = [...s.streets, ...s.highways]
+  assert.ok(all.every(l => l.length >= 4 && l.length % 2 === 0 && l.every(Number.isInteger)))
+  const xs = shapes.flat().map(p => p[0]), ys = shapes.flat().map(p => p[1]), box = [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) + 20, Math.max(...ys) + 20]
+  assert.equal(all.flatMap(lines).filter(([x, y]) => x < box[0] || y < box[1] || x > box[2] || y > box[3]).length, 0)
+  const pts = s.highways.flatMap(lines)
+  assert.deepEqual(d.regions.filter(r => !pts.some(p => inside(p, r.poly))).map(r => r.id), [])
 })
 
 test("the map credits its source", () => assert.match(d.credits, /gtadb/i))

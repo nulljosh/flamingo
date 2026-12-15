@@ -11,7 +11,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`
 const NS = "http://www.w3.org/2000/svg"
 
-const data = await (await fetch("../data/leonida.json?v=15")).json()
+const data = await (await fetch("../data/leonida.json?v=16")).json()
 const cat = Object.fromEntries(data.categories.map(c => [c.id, c]))
 const region = Object.fromEntries(data.regions.map(r => [r.id, r]))
 const place = Object.fromEntries(data.places.map(p => [p.id, p]))
@@ -25,7 +25,7 @@ const foundOf = c => Math.min(c.total, st.found[c.id] || 0)   // totals were cor
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "4.3.1"
+const VERSION = "4.3.2"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
@@ -172,13 +172,24 @@ function drawWorld() {
   // built-up areas around the towns
   m.towns.forEach(([cx, cy, rx, ry]) => el("ellipse", { class: "urban", cx, cy, rx, ry, opacity: .9 }, tint))
   data.regions.forEach(r => el("polygon", { class: "region-edge", points: r.poly.join(" "), fill: "none" }, tint))
-  // real streets, traced from the GTADB tiles; they fade in once you zoom past the overview
-  el("path", { class: "street", d: m.streets.map(l => "M" + l.join("L")).join(""), "clip-path": "url(#landclip)" }, w)
   m.lakes.forEach(l => el("path", { class: "lake", d: smooth(l.pts) }, w))
+  el("g", { id: "streets" }, w)
   el("path", { id: "route", class: "route", d: "" }, w)
   const roads = el("g", {}, w)
   m.roads.forEach(r => el("path", { class: "road-edge", d: smooth(r.pts, false) }, roads))
   m.roads.forEach(r => el("path", { class: "road", d: smooth(r.pts, false) }, roads))
+}
+
+// Real streets and highways, traced from the GTADB tiles. They load after the map. One path per square of the map, so the
+// browser can skip the ones off screen.
+async function drawStreets() {
+  const r = await fetch("../data/streets.json?v=16").then(r => r.ok ? r.json() : null).catch(() => null)
+  if (!r) return
+  for (const [k, cls] of [["streets", "street"], ["highways", "highway"]]) {
+    const cells = {}
+    for (const l of r[k]) { const c = `${Math.floor(l[0] / 1500)},${Math.floor(l[1] / 1500)}`; cells[c] = (cells[c] || "") + `M${l[0]} ${l[1]}l${l.slice(2).join(" ")}` }
+    for (const d of Object.values(cells)) el("path", { class: cls, d, transform: "scale(.1)" }, $("#streets"))
+  }
 }
 
 // ---------- the view: scale and translate, pan, pinch, wheel, fling ----------
@@ -384,6 +395,7 @@ function render() {
   // zoomed out: one card per region instead of a cloud of pins
   const overview = z < OVERVIEW && !filter && !selected && !hits && !trip
   mapEl.classList.toggle("streets-on", z > 1.8)
+  mapEl.style.setProperty("--sw", Math.min(5, Math.max(1, z * .4)).toFixed(1))   // streets get wider as you zoom in
   for (const { r, d, c } of rlabels) {
     // placed with the translate property, not transform: CSS applies `scale` outside `transform`, so a scaled pin would move
     d.style.translate = c.style.translate = `calc(${view.x + r.label[0] * view.s}px - 50%) calc(${view.y + r.label[1] * view.s}px - 50%)`
@@ -423,7 +435,7 @@ function render() {
       }
       ci++
       const top = g.items[0]
-      c._items = g.items; c.hidden = false; c.classList.toggle("big", g.items.length > 9)
+      c._items = g.items; c.hidden = false; c.classList.toggle("many", g.items.length > 9)
       boxesPins.push([g.x - 20, g.y - 20, g.x + 20, g.y + 20])
       c.style.setProperty("--c", cat[top.cat].color)
       c.style.translate = `${g.x}px ${g.y}px`
@@ -889,6 +901,7 @@ $("#searchBtn").onclick = () => openSearch()
 
 // ---------- start ----------
 drawWorld(); drawChips(); applySettings()
+drawStreets()
 // first run: three hints in one card, once
 if (!st.hinted) {
   const h = document.createElement("div"); h.className = "hint glass"; h.setAttribute("role", "dialog"); h.setAttribute("aria-label", "Getting started")
