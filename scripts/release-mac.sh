@@ -33,7 +33,10 @@ codesign --verify --strict "$APP"
 echo "3. disk image"
 DMG="$OUT/Flamingo.dmg"   # the same name every time, so the site's download link never changes
 mkdir "$WORK/dmg"; ditto "$APP" "$WORK/dmg/Flamingo.app"; ln -s /Applications "$WORK/dmg/Applications"
-rm -f "$DMG"; hdiutil create -quiet -volname Flamingo -srcfolder "$WORK/dmg" -format UDZO "$DMG"
+for try in 1 2 3 4; do   # a busy disk makes hdiutil fail now and then
+  rm -f "$DMG"; hdiutil create -volname Flamingo -srcfolder "$WORK/dmg" -format UDZO "$DMG" > "$WORK/dmg.log" 2>&1 && break
+  cat "$WORK/dmg.log"; [ $try = 4 ] && exit 1; perl -e 'select(undef, undef, undef, 10)'
+done
 codesign --timestamp -s "$WHO" "$DMG"
 
 echo "4. notarize"
