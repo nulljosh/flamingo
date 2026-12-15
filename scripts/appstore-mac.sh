@@ -41,7 +41,7 @@ VERSION=$(defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString)
 [ "$(lipo -archs "$APP/Contents/MacOS/Flamingo" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ] || { echo "not a universal build"; exit 1; }
 
 echo "2. sign $VERSION"
-cp "$KEYS/flamingo/MAC.profile" "$APP/Contents/embedded.provisionprofile"; xattr -cr "$APP"
+cp "$KEYS/flamingo/MAC.profile" "$APP/Contents/embedded.provisionprofile"; xattr -cr "$APP"; chmod -R a+rX "$APP"   # the store refuses files only we can read
 # the store needs the app and team ids in the signature, as the profile has them
 security cms -D -i "$KEYS/flamingo/MAC.profile" > "$WORK/p.plist"; cp Mac/Flamingo.entitlements "$WORK/e.plist"
 TEAM=$(plutil -extract TeamIdentifier.0 raw "$WORK/p.plist")
