@@ -33,10 +33,9 @@ codesign --verify --strict "$APP"
 echo "3. disk image"
 DMG="$OUT/Flamingo.dmg"   # the same name every time, so the site's download link never changes
 mkdir "$WORK/dmg"; ditto "$APP" "$WORK/dmg/Flamingo.app"; ln -s /Applications "$WORK/dmg/Applications"
-for try in 1 2 3 4; do   # a busy disk makes hdiutil fail now and then
-  rm -f "$DMG"; hdiutil create -volname Flamingo -srcfolder "$WORK/dmg" -format UDZO "$DMG" > "$WORK/dmg.log" 2>&1 && break
-  cat "$WORK/dmg.log"; [ $try = 4 ] && exit 1; perl -e 'select(undef, undef, undef, 10)'
-done
+# made straight from the folder: `hdiutil create` copies onto a mounted volume, and macOS can refuse to let a terminal put an app there
+rm -f "$DMG"; hdiutil makehybrid -quiet -hfs -hfs-volume-name Flamingo -o "$WORK/raw.dmg" "$WORK/dmg"
+hdiutil convert -quiet "$WORK/raw.dmg" -format UDZO -o "$DMG"
 codesign --timestamp -s "$WHO" "$DMG"
 
 echo "4. notarize"
