@@ -60,7 +60,7 @@ struct FlamingoMacApp: App {
 // What the sidebar has picked.
 @MainActor
 final class MacUI: ObservableObject {
-    enum Side: Hashable { case map, story, left, region(String), cat(String) }
+    enum Side: Hashable { case map, story, left, hundred, region(String), cat(String) }
     static let cats = D.data.categories.filter { !["mission", "collectible"].contains($0.id) }.sorted { (Chips.ids.firstIndex(of: $0.id) ?? 99) < (Chips.ids.firstIndex(of: $1.id) ?? 99) }
     @Published var side: Side? = .map
 
@@ -71,6 +71,7 @@ final class MacUI: ObservableObject {
         case .map: model.route = nil; model.selected = nil; model.hits = nil; model.go(model.fit())
         case .story: model.route = nil; model.selected = nil
         case .left: model.open(.left)
+        case .hundred: model.open(.hundred)
         case .region(let id): model.open(.region(id))
         case .cat(let id):
             model.open(.list(id))
@@ -86,6 +87,7 @@ final class MacUI: ObservableObject {
         case .layer(let id): side = .cat(D.layers[id]?.todo == true ? "todo" : "service")
         case .place(let id) where D.places[id]?.set != nil: if let set = D.places[id]?.set, D.layers[set] == nil { side = .cat("collectible") }
         case .left: side = .left
+        case .hundred: side = .hundred
         case nil: if side != .story { side = .map; model.filter = nil }
         default: break
         }
@@ -118,7 +120,7 @@ struct MacRoot: View {
                         SheetRoot(start: r, filter: model.filter).id(r.id).frame(width: MapModel.panel - 1).background(Color.page)
                     }
                 }
-                if ui.side == .story { StoryView(openLeft: { ui.pick(.left, model) }).background(Color.page) }
+                if ui.side == .story { StoryView(openLeft: { ui.pick(.left, model) }, openHundred: { ui.pick(.hundred, model) }).background(Color.page) }
             }
             .navigationTitle(ui.side == .story ? tr("Story") : "Leonida")
             .toolbar {
@@ -185,6 +187,7 @@ struct Sidebar: View {
                 Label(tr("Collectibles"), systemImage: "sparkles").badge(Text("\(D.data.collectibles.reduce(0) { $0 + store.found($1) })/\(D.data.collectibles.reduce(0) { $0 + $1.total })")).tag(MacUI.Side.cat("collectible"))
                 Label(tr("Things to do"), systemImage: "flag.2.crossed.fill").badge(Text(D.kinds(todo: true, spoilers: store.s.spoilers).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("todo"))
                 Label(tr("Shops & services"), systemImage: "basket.fill").badge(Text(D.kinds(todo: false, spoilers: true).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("service"))
+                Label(tr("Your 100%"), systemImage: "trophy").badge(Text(store.percent + "%")).tag(MacUI.Side.hundred)
                 Label(tr("What's left"), systemImage: "circle.dashed").tag(MacUI.Side.left)
             }
             Section(tr("Regions")) {

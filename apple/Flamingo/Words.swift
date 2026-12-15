@@ -24,6 +24,7 @@ struct Words: Decodable {
         d.disclaimer = t(d.disclaimer); d.tips = d.tips?.mapValues { $0.map(t) }
         for i in d.categories.indices { let c = d.categories[i]; d.categories[i].en = "\(c.name) \(c.one)"; d.categories[i].name = t(c.name); d.categories[i].one = t(c.one); d.categories[i].tick = tick(c.tick) }
         for i in d.layerGroups.indices { d.layerGroups[i].name = t(d.layerGroups[i].name) }
+        for i in d.hundred.indices { d.hundred[i].name = t(d.hundred[i].name); for k in d.hundred[i].rows.indices { d.hundred[i].rows[k].name = t(d.hundred[i].rows[k].name) } }
         for i in d.layers.indices {
             let l = d.layers[i]
             d.layers[i].also = "\(l.name) \(l.one) \(l.also) \(also[l.id] ?? "")"

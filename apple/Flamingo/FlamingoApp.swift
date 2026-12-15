@@ -49,7 +49,7 @@ struct RootView: View {
                     }
                 }
                 .ignoresSafeArea(.container, edges: .bottom)
-            if tab == .story { StoryView(openLeft: { tab = .map; model.open(.left) }).transition(.opacity) }
+            if tab == .story { StoryView(openLeft: { tab = .map; model.open(.left) }, openHundred: { tab = .map; model.open(.hundred) }).transition(.opacity) }
             if tab == .settings { SettingsView().transition(.opacity) }
             if tab == .map && store.s.hinted != true && (!store.isQA || ProcessInfo.processInfo.arguments.contains("-qaHint")) { hint.padding(.bottom, 92).padding(.trailing, inspectorInset).transition(.move(edge: .bottom).combined(with: .opacity)) }
             dock.padding(.bottom, 8).padding(.trailing, inspectorInset)

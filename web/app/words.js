@@ -19,6 +19,7 @@ export function translate(data, w = words) {
   const d = s => w.data[s] ?? s, tick = t => t && { todo: d(t.todo), done: d(t.done) }
   for (const c of data.categories) Object.assign(c, { en: `${c.name} ${c.one}`, name: d(c.name), one: d(c.one), ...(c.tick ? { tick: tick(c.tick) } : {}) })
   for (const g of data.layerGroups) g.name = d(g.name)
+  for (const g of data.hundred) { g.name = d(g.name); for (const r of g.rows) r.name = d(r.name) }
   for (const l of data.layers) Object.assign(l, { also: `${l.name} ${l.one} ${l.also} ${w.also[l.id] || ""}`, name: d(l.name), one: d(l.one), note: d(l.note), ...(l.tick ? { tick: tick(l.tick) } : {}) })
   for (const r of data.regions) Object.assign(r, { inspiration: d(r.inspiration), blurb: d(r.blurb) })
   for (const c of data.collectibles) Object.assign(c, { en: c.name, name: d(c.name), note: d(c.note), ...(c.one ? { one: d(c.one) } : {}) })

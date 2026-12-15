@@ -6,6 +6,7 @@
 // footage, named by signage), guide (found in the released game, per at least one published guide), speculation (fan read).
 import { readFileSync, writeFileSync } from "node:fs"
 import { LAYERS, GROUPS } from "./layers.mjs"
+import { hundred } from "./hundred.mjs"
 import { UI, DATA, NOTES, SAME_NOTES, NAMES, ALSO } from "./es.mjs"
 
 const W = 1000, H = 1200
@@ -302,6 +303,7 @@ const data = {
   tips,
   collectibles: collectibles.map(([id, name, total, need, note]) => ({ id, name, total, ...(need ? { need } : {}), note, ...mapped[id] })),
   layerGroups: GROUPS,
+  hundred,
   layers: LAYERS.map(({ from, ...l }) => ({ ...l, total: rowsOf(l).length })),
 }
 writeFileSync(new URL("../web/data/leonida.json", import.meta.url), JSON.stringify(data))

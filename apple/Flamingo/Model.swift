@@ -16,6 +16,7 @@ struct Leonida: Decodable {
     var tips: [String: [String]]?   // by category id; added in 4.1, so optional for older data files
     var layers: [Layer]             // shops and services, off the map until asked for
     var layerGroups: [LayerGroup]
+    var hundred: [HundredGroup]     // the game's 100% checklist
 
     struct Geo: Decodable {
         let land: [[Double]]

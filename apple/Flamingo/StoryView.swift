@@ -2,7 +2,7 @@ import SwiftUI
 
 // A port of web/app/story.js: the save's completion % mapped onto the 91 missions.
 enum Story {
-    static let share = 60.0 // assumed share of a 100% save that is story, as in GTA V
+    static let share = 50.0 // the story's share of a 100% save, as GTA Boss has it (docs/research/hundred-percent.md)
     static func missionsDone(_ percent: Double, total: Int) -> Int {
         let p = max(0, min(100, percent))
         return min(total, Int((Double(total) * min(1, p / share)).rounded()))
@@ -11,6 +11,7 @@ enum Story {
 
 struct StoryView: View {
     var openLeft: () -> Void = {}
+    var openHundred: () -> Void = {}
     @EnvironmentObject var store: Store
     @State private var pct = ""
     @FocusState private var focused: Bool
@@ -30,6 +31,10 @@ struct StoryView: View {
                     .padding(.vertical, 6)
                 }
                 Section {
+                    Button(action: openHundred) {
+                        HStack { HundredLabel(); Spacer(); Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary) }.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     Button(action: openLeft) {
                         HStack { LeftLabel(); Spacer(); Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary) }.contentShape(Rectangle())
                     }
@@ -66,7 +71,7 @@ struct StoryView: View {
                     } else {
                         Text(tr("Enter the % from your save's pause menu and Flamingo guesses where you are.")).font(.subheadline).foregroundStyle(.secondary)
                     }
-                } header: { Text(tr("Where am I?")) } footer: { Note(tr("A guess. It assumes the story is about {n}% of a 100% save, as in GTA V. Rockstar hasn't published the real weights.", ["n": Int(Story.share)])) }
+                } header: { Text(tr("Where am I?")) } footer: { Note(tr("A guess. It assumes the story is {n}% of a 100% save, as GTA Boss found. Rockstar hasn't published the real weights.", ["n": Int(Story.share)])) }
                 ForEach(1...5, id: \.self) { ch in
                     let cm = ms.filter { $0.chapter == ch }
                     Section {

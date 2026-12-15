@@ -40,6 +40,20 @@ final class SyncTests: XCTestCase {
         let mail = ReportScreen.mail(D.places["lake-leonida"]!, what: "It isn't there", to: nil, metres: 0, note: "", version: "9").absoluteString
         XCTAssertTrue(mail.hasPrefix("mailto:info@jaybulb.com?subject=Wrong%20pin%3A%20Lake%20Leonida&body=Pin%3A%20Lake%20Leonida%20(lake-leonida)%0AProblem%3A%20It%20isn't%20there%0A"), mail)
     }
+    // the same sums as tests/hundred.test.mjs
+    func testHundred() {
+        XCTAssertEqual(D.data.hundred.map(\.rows.count), [12, 20, 3])
+        XCTAssertEqual(Hundred.rows.reduce(0) { $0 + $1.pct }, 100)
+        XCTAssertEqual(Hundred.shown(Hundred.total { _ in 0 }), "0"); XCTAssertEqual(Hundred.shown(Hundred.total { $0.need }), "100")
+        XCTAssertEqual(Hundred.shown(Hundred.total { $0.id == "animals" ? 99 : $0.need }), "99.9")
+        XCTAssertEqual(Hundred.quickest { $0.id == "flamingos" ? 99 : 0 }.first?.r.id, "flamingos")
+        let at = CGPoint.zero, items = [5.0, 1, 3, 2].map { Place(id: "a\(Int($0))", name: "", cat: "", tag: "", note: "", region: nil, x: $0, y: 0, at: nil, kind: nil, code: nil) }
+        XCTAssertEqual(Hundred.plan([(9, items)], from: at, minutes: 30, metresPerUnit: 1000).stops.map(\.id), ["a1", "a2", "a3", "a5"])
+        let two = Hundred.plan([(2, items)], from: at, minutes: 30, metresPerUnit: 1000)
+        XCTAssertEqual(two.stops.map(\.id), ["a1", "a2"]); XCTAssertEqual(two.minutes, 6)
+        XCTAssertEqual(Hundred.plan([(9, items)], from: at, minutes: 7, metresPerUnit: 1000).stops.count, 2)
+        for r in Hundred.rows { if case .layer(let id)? = r.route { XCTAssertNotNil(D.layers[id], r.id) } }
+    }
     func testStreets() {
         XCTAssertEqual(Streets.points([10, 20, 5, -10, 0, 1]), [CGPoint(x: 1, y: 2), CGPoint(x: 1.5, y: 1), CGPoint(x: 1.5, y: 1.1)])
         XCTAssertGreaterThan(Streets.shared.streets.count, 20)

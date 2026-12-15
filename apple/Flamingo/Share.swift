@@ -127,24 +127,31 @@ struct StopButton: View {
     }
 }
 struct RunScreen: View {
+    var planned: [String]? = nil   // a plan for the time you've got; it's yours once you keep it
+    var minutes = 0
     @EnvironmentObject var store: Store
     @EnvironmentObject var model: MapModel
+    @Environment(\.openCard) private var openCard
+    private var ids: [String] { planned ?? store.s.run ?? [] }
     var body: some View {
-        let all = (store.s.run ?? []).compactMap { D.places[$0] }.filter(\.pinned)
+        let all = ids.compactMap { D.places[$0] }.filter(\.pinned)
         let stops = all.filter { store.s.spoilers || $0.set.flatMap { D.layers[$0]?.spoiler } != true }, hidden = all.count - stops.count
         let ticks = stops.filter { D.cats[$0.cat]?.shop == false }, done = ticks.filter { store.s.visited[$0.id] != nil }.count
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: Color.pink, title: tr("Your run"), sub: Run.sum(stops))
+                    Header(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: Color.pink, title: planned == nil ? tr("Your run") : tr("About {n} minutes", ["n": minutes]), sub: Run.sum(stops))
                     if all.isEmpty { Text(tr("Open any place and tap Add to your run.")) }
                     else {
                         if !ticks.isEmpty { ProgressView(value: Double(done), total: Double(ticks.count)).tint(Color.pink); Text(tr("{n} of {t} done", ["n": done, "t": ticks.count])).font(.footnote).foregroundStyle(.secondary) }
-                        ShareLink(item: Run.link(all.map(\.id))) { PillLabel(text: tr("Share"), symbol: "square.and.arrow.up", on: true) }
-                        HStack(spacing: 8) {
+                        if let planned {
+                            Button { store.s.run = planned; openCard(.run) } label: { PillLabel(text: store.s.run?.isEmpty == false ? tr("Keep, and replace yours") : tr("Keep"), symbol: "checkmark", on: true) }
+                        }
+                        ShareLink(item: Run.link(all.map(\.id))) { PillLabel(text: tr("Share"), symbol: "square.and.arrow.up", on: planned == nil) }
+                        if planned == nil { HStack(spacing: 8) {
                             if stops.count > 2 { Button { store.s.run = Trip.order(all.map(\.point)).map { all[$0].id }; show() } label: { PillLabel(text: tr("Shortest order"), symbol: "arrow.triangle.swap") } }
                             Button { store.s.run = []; model.route = nil; model.trip = nil } label: { PillLabel(text: tr("Clear"), symbol: "trash") }
-                        }
+                        } }
                     }
                 }
                 .buttonStyle(.plain).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
@@ -160,7 +167,7 @@ struct RunScreen: View {
         .onDisappear { model.trip = nil }
     }
     private func show() {
-        let stops = (store.s.run ?? []).compactMap { D.places[$0] }.filter { $0.pinned && (store.s.spoilers || $0.set.flatMap { D.layers[$0]?.spoiler } != true) }
+        let stops = ids.compactMap { D.places[$0] }.filter { $0.pinned && (store.s.spoilers || $0.set.flatMap { D.layers[$0]?.spoiler } != true) }
         model.trip = stops.map(\.id); model.zoomTo(stops)
     }
 }

@@ -1,7 +1,7 @@
 // Where am I in the story? Pure, so tests/story.test.mjs and the Swift port agree.
-// A 100% save counts far more than the story. Rockstar hasn't published GTA VI's weights, so this assumes the story
-// missions carry STORY_SHARE of the total, as they roughly do in GTA V, spread evenly across the 91 missions.
-export const STORY_SHARE = 60
+// A 100% save counts far more than the story. Rockstar hasn't published GTA VI's weights; GTA Boss has the story at half
+// (docs/research/hundred-percent.md). Spread evenly across the 91 missions.
+export const STORY_SHARE = 50
 
 // percent: the completion % shown on the save. Returns how many missions are probably done (0 to total).
 export function missionsDone(percent, total, share = STORY_SHARE) {

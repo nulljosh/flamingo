@@ -52,6 +52,8 @@ struct SheetRoot: View {
         case .list(let id): ListScreen(cat: D.cats[id]!)
         case .trip(let id): TripScreen(region: D.regions[id]!)
         case .run: RunScreen()
+        case .plan(let ids, let minutes): RunScreen(planned: ids, minutes: minutes)
+        case .hundred: HundredScreen()
         case .report(let id): ReportScreen(place: D.places[id]!)
         }
     }
@@ -222,7 +224,7 @@ struct SearchScreen: View {
                         HStack { Text(tr("Recents")); Spacer(); Button(tr("Clear")) { store.s.recentQ = []; store.s.recentP = [] }.font(.footnote.weight(.semibold)).textCase(nil) }
                     }
                 }
-                Section { RowLink(value: Route.left) { LeftLabel() } }
+                Section { RowLink(value: Route.hundred) { HundredLabel() }; RowLink(value: Route.left) { LeftLabel() } }
                 if let n = store.s.run?.count, n > 0 { Section { RowLink(value: Route.run) { RunLabel(count: n) } } }
                 Section(tr("Browse")) {
                     LazyVGrid(columns: cols, spacing: 12) {
