@@ -67,6 +67,18 @@ for (const theme of ["light", "dark"]) {
   check((await page.getAttribute("[data-layer='safehouse']", "aria-checked")) === "true", `${theme}: one layer switches back on`)
   await page.click("#showAll"); await page.waitForTimeout(200)
   await page.click("#sClose"); await page.waitForTimeout(300)
+  // robberies: the chip shows only shops, and the list ticks without leaving it
+  await page.evaluate(() => { location.hash = "list/robbery" }); await page.waitForTimeout(800)
+  check((await page.locator("#sheetBody .shop").count()) === 35, `${theme}: robberies lists all 35 shops`)
+  await page.locator("[data-hit='avery-pawn']").click(); await page.waitForTimeout(150)
+  check((await page.textContent("#hitCount")).startsWith("1 of 35 hit"), `${theme}: ticking a shop counts the hit`)
+  await shot(page, `phone-robberies-${theme}`)
+  await page.locator("[data-place='donovan-banks']").click(); await page.waitForTimeout(800)
+  check((await page.textContent("#sheetBody .code")).includes("0104") && (await page.textContent("#visit")).includes("Mark hit"), `${theme}: a shop shows its safe code and its own tick`)
+  await shot(page, `phone-shop-${theme}`)
+  await page.click("#sBack"); await page.waitForTimeout(300); await page.locator("[data-hit='avery-pawn']").click(); await page.waitForTimeout(150)
+  check((await page.textContent("#hitCount")).startsWith("0 of 35"), `${theme}: unticking a shop takes the hit back`)
+  await page.click("#sClose"); await page.locator(".chip.all").click(); await page.waitForTimeout(400)
   // search
   await page.click("#searchBtn"); await page.waitForTimeout(500)
   await shot(page, `phone-browse-${theme}`)

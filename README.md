@@ -4,7 +4,7 @@
 <p align="center">
 <a href="https://github.com/nulljosh/flamingo/actions/workflows/tests.yml"><img src="https://github.com/nulljosh/flamingo/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
 <a href="https://flamingo.jaybulb.com"><img src="https://img.shields.io/badge/open-the%20map-ff2d55?style=flat-square" alt="Open the map"></a>
-<img src="https://img.shields.io/badge/web%20%7C%20iPhone%20%7C%20iPad%20%7C%20Mac-555?style=flat-square" alt="Web, iPhone, iPad, Mac">
+<img src="https://img.shields.io/badge/web%20%7C%20iPhone%20%7C%20iPad-555?style=flat-square" alt="Web, iPhone, iPad">
 <img src="https://img.shields.io/badge/license-Apache_2.0-555?style=flat-square" alt="Apache 2.0">
 </p>
 
@@ -15,7 +15,8 @@ The unofficial map for GTA VI. Every named place in Leonida, all 91 story missio
 ## What's in it
 - **The map.** Six regions, from the Keys up to Mount Kalaga. Zoomed out, each region gets one card. Zoom in and the pins split out, with names.
 - **Search.** One field for places, regions, missions and collectibles. When it's empty, you can browse by category.
-- **Places.** 87 places have pins. Each shows its category, its region and how sure we are: confirmed by Rockstar, seen in footage, or a fan theory.
+- **Places.** 118 places have pins. Each shows its category, its region and how sure we are: confirmed by Rockstar, seen in footage, found by players, or a fan theory.
+- **Robberies.** All 35 shops you can smash and grab, by region, with a tick for each one you've hit, tips, and the safe codes that never change.
 - **Progress.** Mark places visited and missions done, and count collectibles. It all stays on your device.
 - **No spoilers.** Mission and chapter names stay hidden until you turn them on.
 - **Settings.** Choose light, dark or system appearance, place names, region colours, pin grouping, and which categories show.

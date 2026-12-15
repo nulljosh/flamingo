@@ -56,13 +56,18 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 ## 4.0.0 (2026-11-27): plan your run
 - "Plan a route" on every region card: the shortest open path through the unvisited places you can see (nearest neighbour from every start, then 2-opt; `web/app/route.js`, tested, with a Swift twin in `Route.swift`). Numbered pins joined by a dotted line, the stops listed in order, and the length in km from the map scale (`metresPerUnit`, about 14.7 m per map unit).
 
+## 4.1.0 (2026-12-15): robberies
+- All 35 smash-and-grab shops in a tracker by region with "Hit" ticks, tips and safe codes. 16 have pins at GTADB positions, each within 18 m of a second community map; 19 wait for a position we can use.
+- Launch corrections: collectible totals (108 WAiNK scans, 18 meditation spots, 18 card sets, stunts split into four kinds), how many a 100% save needs, three missing mission names, seven wrong leads, and four pins moved or added.
+- Tests now run on GitHub. They also check that no id ever disappears and that the app, its offline cache and the data are one version.
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 
 ### v4 Make the run trackable
 No minor here needs a new sync column.
-- 4.0.1 Fixes from the 2026-12-15 QA pass (see Feature grades).
-- 4.1 Robberies (Joshua's favourite): every smash-and-grab shop in a tracker by region, "Hit" ticks, tips and safe codes. Shops with a sourced position also get a pin; no invented pins. Also: an id ledger test (ticks depend on ids never changing), one hashed data URL so the code and the data can't mismatch offline, and the data tests in CI.
+- 4.0.1 Fixes from the 2026-12-15 QA pass (done, see Feature grades).
+- 4.1 (web done, iPhone in progress) Robberies (Joshua's favourite): every smash-and-grab shop in a tracker by region, "Hit" ticks, tips and safe codes. Shops with a sourced position also get a pin; no invented pins. Also: an id ledger test (ticks depend on ids never changing), one hashed data URL so the code and the data can't mismatch offline, and the data tests in CI.
 - 4.2 What's near here: from a dropped pin, the nearest things you haven't finished.
 - 4.3 What's left: one list of everything unfinished, by region. Sync becomes a three-way merge, because today two devices with unsynced ticks lose some (`sync.js`, `Account.swift`). Export includes saved places and your own pins.
 - 4.4 Share a run: a route or a set of pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep.

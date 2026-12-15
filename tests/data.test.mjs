@@ -34,4 +34,25 @@ test("every pin is inside its region", () => {
   assert.deepEqual(wrong.map(p => `${p.id} (${p.region})`), [])
 })
 
+// A player's ticks are stored by id, so an id that has shipped can never go away or change.
+test("every id that ever shipped still exists", () => {
+  const now = new Set([...d.places, ...d.missions, ...d.collectibles].map(x => x.id))
+  const gone = JSON.parse(readFileSync(new URL("ids.json", import.meta.url))).filter(id => !now.has(id))
+  assert.deepEqual(gone, [])
+})
+
+test("the page, the code, the offline cache and the data agree on one version", () => {
+  const read = f => readFileSync(new URL(`../web/${f}`, import.meta.url), "utf8")
+  const vs = [...(read("app/index.html") + read("app/app.js") + read("sw.js")).matchAll(/(?:app\.css|app\.js|leonida\.json)\?v=(\d+)/g)].map(m => m[1])
+  assert.equal(vs.length, 6); assert.equal(new Set(vs).size, 1)
+  assert.match(read("sw.js"), new RegExp(`flamingo-v${vs[0]}"`))
+})
+
+test("robberies: 35 shops, none without a region, and no mission names in the tips", () => {
+  const shops = d.places.filter(p => p.cat === "robbery")
+  assert.equal(shops.length, 35); assert.ok(shops.every(p => p.region && ["pawn", "jeweler"].includes(p.kind)))
+  const names = d.missions.map(m => m.name).filter(Boolean)
+  assert.deepEqual(d.tips.robbery.filter(t => names.some(n => t.includes(n))), [])
+})
+
 test("the map credits its source", () => assert.match(d.credits, /gtadb/i))

@@ -3,7 +3,7 @@
 // Sources: Rockstar's official GTA VI site and trailers, cross-checked against gtamapped.com, timesaver.gg and
 // gtaside.com (Nov 2026). Geography and many pin positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0),
 // https://map.gtadb.org, traced into our own shapes by scripts/trace-coast.py (scripts/geo/leonida-geo.json). `tag` says how sure we are: confirmed (named by Rockstar), spotted (seen in official
-// footage, named by signage), speculation (fan read).
+// footage, named by signage), guide (found in the released game, per at least one published guide), speculation (fan read).
 import { readFileSync, writeFileSync } from "node:fs"
 
 const W = 1000, H = 1200
@@ -49,6 +49,7 @@ const categories = [
   { id: "activity", name: "Activities", one: "Activity", color: "#30b0c7", symbol: "figure.run" },
   { id: "race", name: "Race tracks", one: "Race track", color: "#ff3b30", symbol: "flag.checkered" },
   { id: "weapons", name: "Ammu-Nation & ranges", one: "Weapons", color: "#636366", symbol: "scope" },
+  { id: "robbery", name: "Robberies", one: "Robbery", color: "#c81e3a", symbol: "diamond.fill", tick: { todo: "Mark hit", done: "Hit" } },
   { id: "nature", name: "Nature", one: "Nature", color: "#28a745", symbol: "leaf.fill" },
   { id: "transport", name: "Ports, roads & airports", one: "Transport", color: "#32ade6", symbol: "airplane" },
   { id: "vehicle", name: "Vehicles", one: "Vehicle", color: "#e0a800", symbol: "car.fill" },
@@ -75,7 +76,7 @@ const P = [
   ["hotel-dixon","Hotel Dixon","landmark","vice-city",883,618,"spotted","Ocean Beach hotel from the first trailer's opening shots."],
   ["the-boardwalk","The Boardwalk","landmark","vice-city",881,629,"spotted","Hotel with a neon tower on Shore Drive."],
   ["dominion-hotel","Dominion Hotel","landmark","vice-city",886,606,"spotted","Ocean Beach hotel seen in the second trailer."],
-  ["shore-court-garage","Shore Court Garage","safehouse","vice-city",870,627,"confirmed","Garage off Shore Drive with a weapon locker. Fence stolen goods here."],
+  ["shore-court-garage","Shore Court Garage","safehouse","vice-city",881,609,"confirmed","Garage off Shore Drive with a weapon locker. Fence stolen goods here."],
   ["venetian-islands","Venetian Islands","district","vice-city",797,630,"speculation","Small residential islands strung along the causeway. Fan name."],
   ["sahara-arena","Sahara Arena","landmark","vice-city",728,637,"spotted","The arena on the downtown waterfront, beside the causeway."],
   ["nine-1-nine","NINE 1 NINE","business","vice-city",704,636,"spotted","Downtown megaclub."],
@@ -106,7 +107,7 @@ const P = [
   ["key-lento-pd","Key Lento Police Department","landmark","leonida-keys",582,1065,"spotted","Key Lento's police station, named in a Rockstar screenshot."],
   // Grassrivers
   ["watson-bay","Watson Bay","district","grassrivers",412,888,"confirmed","A small Gulf town on stilts and docks, home of Paradise Garage."],
-  ["paradise-garage","Paradise Garage","safehouse","grassrivers",471,832,"confirmed","Garage in Watson Bay with a weapon locker."],
+  ["paradise-garage","Paradise Garage","safehouse","grassrivers",478,871,"confirmed","Garage in Watson Bay with a weapon locker."],
   ["the-bite-house","The Bite House","business","grassrivers",414,866,"spotted","Waterfront restaurant in Watson Bay."],
   ["dominator-buggy","'67 Vapid Dominator Buggy","vehicle","grassrivers",470,853,"confirmed","Off-road buggy made for the Mount Kalaga trails.","paradise-garage"],
   ["gambit-bay","Gambit Bay","nature","leonida-keys",560,1024,"confirmed","The first named fishing spot, a boat ride from Washington Beach."],
@@ -156,15 +157,64 @@ const P = [
   ["kalaga-rail-bridge","Mount Kalaga rail bridge","transport","mount-kalaga",594,243,"spotted","Rail bridge over the river through the park."],
   ["old-mining-depot","Old mining depot","landmark","mount-kalaga",697,194,"spotted","Abandoned mine buildings deep in the park."],
   ["kalaga-lookout","Kalaga Lookout","waink","mount-kalaga",656,156,"confirmed","A WAiNK scan on a peak."],
-  ["spanish-ruins","Imperial Spanish Ruins","waink","mount-kalaga",427,262,"confirmed","A WAiNK scan on the south-west peak."],
+  ["spanish-ruins","Imperial Spanish Ruins","waink","mount-kalaga",437,247,"confirmed","A WAiNK scan on the south-west peak."],
   ["kalaga-reservoir","Kalaga Reservoir","nature","mount-kalaga",552,211,"confirmed","Reservoir in the park."],
   ["jutting-cliff","Jutting Cliff","meditation","mount-kalaga",550,175,"confirmed","Meditation spot just north of Kalaga Reservoir."],
   ["lawton-paper-mill","Lawton Co. Paper Mill","waink","mount-kalaga",350,244,"confirmed","A WAiNK scan in Moreau."],
   ["gas-west-kalaga","247 Gas, West Kalaga","store","mount-kalaga",362,260,"confirmed","Gas station near the paper mill."],
   // named, but where they sit is not known yet
   ["vinewood-beach","Vinewood Beach","meditation",null,null,null,"confirmed","Seaside meditation spot in Waning Sands."],
-  ["leaf-links","Leaf Links Golf Club","activity",null,null,null,"confirmed","Mini golf here counts toward 100%. Full courses don't."],
+  ["leaf-links","Leaf Links Golf Club","activity","vice-city",789,499,"confirmed","Mini golf here counts toward 100%. Full courses don't."],
 ]
+
+// Shops you can smash and grab: [id, name, kind, region, x, y, safe code?]. Sources: docs/research/robberies.md; positions are
+// GTADB's (CC BY 4.0), each checked against a second community map (within 18 m).
+// x and y are null where only the county is known; those show in the tracker, not on the map. A "hit" is kept as a visit.
+const robberies = [
+  ["sirens-chest","The Siren's Chest","jeweler","grassrivers",null,null],
+  ["victoria-lee","Victoria Lee Jeweler","jeweler","port-gellhorn",284,652],
+  ["timeless-peculiars","Timeless Peculiars","pawn","grassrivers",null,null],
+  ["avery-pawn","Avery Pawn","pawn","port-gellhorn",316,407],
+  ["bucks-jewelry-pawn","Buck's Jewelry & Pawn","pawn","port-gellhorn",313,460],
+  ["florence-co","Florence & Co.","pawn","ambrosia",560,358],
+  ["brilliant-cuts","Brilliant Cuts","jeweler","ambrosia",666,471],
+  ["skala","Skala","jeweler","ambrosia",null,null],
+  ["kowalski","Kowalski","jeweler","ambrosia",null,null],
+  ["hamlet-pawn","Hamlet Pawn","pawn","grassrivers",576,914],
+  ["joyeria-empenos","Joyeria Empeños","pawn","vice-city",null,null],
+  ["ernestos-pawn","Ernesto's Pawn","pawn","vice-city",null,null],
+  ["casa-de-empeno","Casa de Empeño","pawn","vice-city",870,599,"1680"],
+  ["all-that-glitters","All That Glitters","jeweler","vice-city",null,null],
+  ["ayoka-jewelers","Ayoka Jewelers","jeweler","vice-city",862,576],
+  ["rococo-rich","Rococo Rich","jeweler","vice-city",869,623],
+  ["legendary-custom","Legendary Custom Jewelry","jeweler","vice-city",856,652],
+  ["donovan-banks","Donovan Banks & Co.","jeweler","vice-city",667,785,"0104"],
+  ["plush","Plush","jeweler","vice-city",687,738],
+  ["pawn-city","Pawn City","pawn","vice-city",null,null],
+  ["icegem","Icegem Diamonds & Watches","jeweler","vice-city",null,null],
+  ["richardson","Richardson Jewelry & Diamonds","jeweler","vice-city",null,null,"6815"],
+  ["peacock","Peacock","jeweler","vice-city",null,null],
+  ["fast-cash","Fast Cash","pawn","vice-city",null,null],
+  ["the-jewelry-place","The Jewelry Place","jeweler","vice-city",null,null],
+  ["crown-jewels","Crown Jewels","jeweler","vice-city",null,null],
+  ["dorado-pawn","Dorado Pawn Shop","pawn","vice-city",null,null],
+  ["white-sands-pawn","White Sands Jewelry Pawn","pawn","vice-city",null,null],
+  ["down-town-pawn","Down Town Pawn","pawn","vice-city",null,null],
+  ["vice-city-pawn","Vice City Pawn","pawn","vice-city",704,589],
+  ["pawn-stash","Pawn Stash","pawn","vice-city",null,null],
+  ["blanc-giroux","Blanc & Giroux","jeweler","vice-city",730,516],
+  ["roval","Roval Jewelry","jeweler","vice-city",726,515],
+  ["covgari","Covgari","jeweler","vice-city",728,511],
+  ["marshals","Marshal's","jeweler","vice-city",null,null],
+]
+// tips shown on a category's list. No mission names: those stay behind the spoiler switch.
+const tips = { robbery: [
+  "Pawn shops open up late in chapter 2, jewellers in chapter 3.",
+  "Jewellers pay about $14k to $25k. Pawn shops pay about $1k to $12k.",
+  "Scare the staff, kill the back-room alarm, empty the cases, then do the safe.",
+  "Your stars climb while you're inside. Put the mask on in the car and plan the way out first.",
+  "Change clothes or respray the car after, fence the haul, and bank the cash at an ATM.",
+] }
 
 // characters, pinned where the story ties them
 const people = [
@@ -180,25 +230,31 @@ const people = [
 
 // story missions, in order. `at` only where a source places the start.
 const chapters = [
-  ["Just Like Paradise", ["Prologue|L","Gone Fishing|J","Gear Up|J","Just a Scratch|J","Lab Fees|J","Unwanted Attention|J","Pipework|J","Hey Arnold!|J","Island Dreams|J","Feng Shui|J","Coming Home|JL","Buck Me|JL","Clean Up After Donnie|J","Down to Earth|JL","Clear Skies|J","Day Release|","Swamped|J","|","Recalibration|JL","Tourist Trap|JL","Home Sweet Home|L","Discharge Time|JL"]],
-  ["Paradise Lost", ["What's in the Bag?||port-gellhorn","Ambulance Chaser|L","Just Moved In|L","Girls' Trip|L","Moses|L","Daily Driver|L","Slam Dunk|L","Breakfast Run|JL","Coffee Break|JL","Afternoon Delight|JL","Checking Out|JL"]],
-  ["Tits Ass Drug Money", ["Welcome to Vice City|JL","Dealer's Choice|J","Meet the Heders|","Dubious Provenance|JL","Mami Knows Best|L","South Leonida Real Estate|L","Tyrone|J","Here, Kitty Kitty|J","Car Service|L","Top Billing|","Boobie Time|J","First Impressions|JL","Caught Slipping|JL","Crosstown Traffic|L","Credit Check|","Steal the Zorrusso for Randy|","Sinfrontera National Bank|JL|heist","Security Expert|JL","Ride or Die|J","Company Property|JL","The Missing Link|L","Safe Word|L","Cooties|L","Bricked Up|JL","Hidden Charges|","The Cartel Heist|JL|heist"]],
-  ["Vice City, Baby", ["Ocean Beach|JL|ocean-beach","Another Life|L","Company Cars|","Lawyer Up|JL","Party Hard|","Heavy Lifting|JL","Photo/Shoot|","Making Gainz|L","Watch It|J","Cash Injections|L","Amateur Hour|L","Dirty Work|JL","Too Much Baggage|J","Adventures in Babysitting|J","Fresh Evidence|J","Power Play|J","Child's Play|JL","Headliners|","Close Surveillance|J","Delivery Method|J","Team Building|L","Fully Catered|JL","VCIA Takedown||heist","Sunset|JL","|"]],
-  ["Top of the World, Ma", ["Bird in the Hand|JL","Taking Liberties|","VC Baby|","Doggie Bag|","Operation Savage Glory||heist","Protective Custody|JL","|"]],
+  ["Just Like Paradise", ["Prologue|L","Gone Fishing|J","Gear Up|J","Just a Scratch|J","Lab Fees|J","Unwanted Attention|J","Pipework|J","Hey Arnold!|J","Island Dreams|J","Feng Shui|J","Coming Home|J","Buck Me|J","Clean Up After Donnie|J","Down to Earth|J","Clear Skies|J","Day Release|","Swamped|J","Don Gone|J","Recalibration|J","Tourist Trap|JL","Home Sweet Home|L","Discharge Time|JL"]],
+  ["Paradise Lost", ["What's in the Bag?||port-gellhorn","Ambulance Chaser|L","Just Moved In|L","Girls' Trip|L","Moses|L","Daily Driver|L","Slam Dunk|L","Breakfast Run|L","Coffee Break|JL","Afternoon Delight|JL","Checking Out|JL"]],
+  ["Tits Ass Drug Money", ["Welcome to Vice City|JL","Dealer's Choice|J","Meet the Heders|","Dubious Provenance|JL","Mami Knows Best|L","South Leonida Real Estate|L","Tyrone|J","Here, Kitty Kitty|J","Car Service|L","Top Billing|","Boobie Time|J","First Impressions|JL","Caught Slipping|JL","Crosstown Traffic|JL","Credit Check|","Steal the Zorrusso for Randy|","Sinfrontera National Bank|JL","Security Expert|JL","Ride or Die|J","Company Property|JL","The Missing Link|L","Safe Word|JL","Cooties|L","Bricked Up|JL","Hidden Charges|","The Cartel Heist|JL|heist"]],
+  ["Vice City, Baby", ["Ocean Beach|JL|ocean-beach","Another Life|L","Company Cars|","Lawyer Up|JL","Party Hard|","Heavy Lifting|JL","Photo/Shoot|","Making Gainz|L","Watch It|J","Cash Injections|L","Amateur Hour|L","Dirty Work|JL","Too Much Baggage|J","Adventures in Babysitting|J","Fresh Evidence|J","Power Play|J","Child's Play|JL","Headliners|","Close Surveillance|J","Delivery Method|J","Team Building|L","Fully Catered|JL","VCIA Takedown||heist","Sunset|JL","Starting From Zero|"]],
+  ["Top of the World, Ma", ["Bird in the Hand|JL","Taking Liberties|","VC Baby|","Doggie Bag|","Operation Savage Glory||heist","Protective Custody|JL","The End of the Road|"]],
 ]
 
+// [id, name, total, how many a 100% save needs (0 when the game counts it with others), note]
 const collectibles = [
-  ["cocaine-flamingos","Cocaine flamingos",125,"Pink lawn flamingos stashed across the state."],
-  ["stunt-jumps","Stunt jumps",397,"Ramps, rooftops and broken bridges."],
-  ["basketball-hoops","Basketball hoops",100,"Driveway and court hoops. Sink a shot at each."],
-  ["luxury-watches","Luxury watches",34,"Watches to find and wear."],
-  ["shipwrecks","Shipwrecks",33,"Wrecks on the sea floor around the coast."],
-  ["collectible-cards","Collectible cards",18,"A card set hidden around Leonida."],
-  ["waink-scans","WAiNK scans",5,"Photo scans of named sights."],
-  ["meditation-spots","Meditation spots",2,"Quiet places to sit."],
+  ["cocaine-flamingos","Cocaine flamingos",125,100,"Pink lawn flamingos stashed across the state."],
+  ["stunt-jumps","Stunt jumps",130,0,"Ramps, rooftops and broken bridges. A 100% save needs any 300 of the 397 stunts."],
+  ["bridge-flights","Under the bridges",202,0,"Fly under each bridge. Counts toward the 300 stunts."],
+  ["knife-flights","Knife flights",40,0,"Fly on your side between two buildings. Counts toward the 300 stunts."],
+  ["base-jumps","Base jumps",25,0,"Jump with a parachute. Counts toward the 300 stunts."],
+  ["basketball-hoops","Basketball hoops",100,90,"Driveway and court hoops. Sink a shot at each."],
+  ["luxury-watches","Luxury watches",34,0,"Watches to find and wear."],
+  ["shipwrecks","Shipwrecks",33,33,"Wrecks on the sea floor around the coast."],
+  ["collectible-cards","Card sets",18,15,"18 sets, 480 cards in all. Count a set when it's complete."],
+  ["waink-scans","WAiNK scans",108,100,"Landmarks, curiosities, sculptures, billboards and tags to scan."],
+  ["meditation-spots","Meditation spots",18,15,"Each spot counts once for Jason and once for Lucia."],
 ]
 
 const places = P.map(([id, name, cat, region, x, y, tag, note, at]) => ({ id, name, cat, region, x, y, tag, note, ...(at ? { at } : {}) }))
+for (const [id, name, kind, region, x, y, code] of robberies)
+  places.push({ id, name, cat: "robbery", region, x, y, tag: "guide", kind, note: kind === "pawn" ? "A pawn shop you can smash and grab." : "A jeweller you can smash and grab.", ...(code ? { code } : {}) })
 const byId = Object.fromEntries(places.map(p => [p.id, p]))
 for (const [id, name, note, at] of people) {
   const home = at && byId[at]
@@ -213,13 +269,14 @@ chapters.forEach(([title, list], ci) => list.forEach((s, mi) => {
 }))
 
 const data = {
-  version: 2, updated: "2026-11-27", size: [W, H],
+  version: 3, updated: "2026-12-15", size: [W, H],
   disclaimer: "Unofficial fan map. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Pins are approximate.",
   metresPerUnit: +(1 / geo.transform.ax).toFixed(2),   // game metres per map unit, for route lengths
   credits: "Map and landmark positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), map.gtadb.org. Traced and simplified.",
   map,
   regions, categories, places, missions,
-  collectibles: collectibles.map(([id, name, total, note]) => ({ id, name, total, note })),
+  tips,
+  collectibles: collectibles.map(([id, name, total, need, note]) => ({ id, name, total, ...(need ? { need } : {}), note })),
 }
 writeFileSync(new URL("../web/data/leonida.json", import.meta.url), JSON.stringify(data))
 console.log(`places ${places.length} (${places.filter(p => p.x != null).length} pinned), missions ${missions.length}, collectibles ${collectibles.length}`)

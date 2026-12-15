@@ -165,6 +165,8 @@ body.on-page .search-btn { opacity: 0; pointer-events: none; transform: scale(.6
 .badge { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; margin-top: 8px; background: var(--fill); color: var(--text2); }
 .badge.confirmed { background: color-mix(in srgb, #34c759 16%, transparent); color: #1f8a3b; }
 .badge.spotted { background: color-mix(in srgb, #007aff 14%, transparent); color: #0062cc; }
+.badge.guide { background: color-mix(in srgb, #14b8c4 16%, transparent); color: #0b7680; }
+:root[data-theme="dark"] .badge.guide { color: #4fd3dd; }
 .badge.speculation { background: color-mix(in srgb, #ff9500 16%, transparent); color: #b25e00; }
 .badge.heist { background: color-mix(in srgb, var(--pink) 14%, transparent); color: var(--pink-ink); }
 :root[data-theme="dark"] .badge.confirmed { color: #30d158; } :root[data-theme="dark"] .badge.spotted { color: #4da3ff; } :root[data-theme="dark"] .badge.speculation { color: #ffb340; }
@@ -251,6 +253,15 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 .mini button { width: 44px; height: 44px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; color: var(--pink-ink); }
 .mini button svg.i { width: 16px; height: 16px; stroke-width: 2.6; }
 .mini output { min-width: 5.2ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; }
+
+/* ---------- robberies: a list you tick off ---------- */
+.row.shop { padding: 0; gap: 0; }
+.row.shop .hit { flex: none; width: 58px; align-self: stretch; min-height: 56px; display: grid; place-items: center; }
+.row.shop .go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 0; text-align: left; }
+.row.shop.on .go b { color: var(--text2); }
+.group.code { margin-top: 16px; } .group.code .val { font-weight: 700; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.group.tips p { margin: 0; padding: 12px 16px; font-size: 15px; line-height: 1.4; }
+.group.tips p + p { border-top: .5px solid var(--glass-line); }
 
 /* ---------- layers ---------- */
 .lay-all { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }

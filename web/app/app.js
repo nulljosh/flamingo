@@ -11,7 +11,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`
 const NS = "http://www.w3.org/2000/svg"
 
-const data = await (await fetch("../data/leonida.json")).json()
+const data = await (await fetch("../data/leonida.json?v=12")).json()
 const cat = Object.fromEntries(data.categories.map(c => [c.id, c]))
 const region = Object.fromEntries(data.regions.map(r => [r.id, r]))
 const place = Object.fromEntries(data.places.map(p => [p.id, p]))
@@ -19,9 +19,13 @@ const mission = Object.fromEntries(data.missions.map(m => [m.id, m]))
 const coll = Object.fromEntries(data.collectibles.map(c => [c.id, c]))
 const pinned = data.places.filter(p => p.x != null)
 const mapCats = data.categories.filter(c => pinned.some(p => p.cat === c.id))
+// a category with its own tick (robberies: "Hit") is a full list to work through, so it counts shops that have no pin yet
+const tally = id => { const t = cat[id]?.tick, items = (t ? data.places : pinned).filter(p => p.cat === id); return { items, seen: items.filter(p => st.visited[p.id]).length, word: t ? t.done.toLowerCase() : "visited" } }
+const foundOf = c => Math.min(c.total, st.found[c.id] || 0)   // totals were corrected after launch, so an old count can be too high
+const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "4.0.1"
+const VERSION = "4.1.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
@@ -324,7 +328,7 @@ const rlabels = data.regions.map(r => {
   return { r, d, c }
 })
 const OVERVIEW = 1.45
-const PRIORITY = ["mypin", "district", "safehouse", "landmark", "race", "store", "business", "activity", "transport", "nature", "weapons", "waink", "meditation", "vehicle", "people"]
+const PRIORITY = ["mypin", "district", "safehouse", "landmark", "race", "store", "robbery", "business", "activity", "transport", "nature", "weapons", "waink", "meditation", "vehicle", "people"]
 const prio = p => PRIORITY.indexOf(p.cat)
 function visible(p) {
   if (p.id === selected) return true
@@ -436,7 +440,7 @@ function zoomToItems(items, bottom = 0) {
 }
 
 // ---------- category chips ----------
-const CHIPS = ["safehouse", "store", "business", "activity", "landmark", "race", "nature", "waink", "weapons", "transport", "vehicle", "people"]
+const CHIPS = ["robbery", "safehouse", "store", "business", "activity", "landmark", "race", "nature", "waink", "weapons", "transport", "vehicle", "people"]
 function drawChips() {
   const c = $("#chips")
   c.innerHTML = `<button class="chip all glass${filter ? "" : " on"}" data-c="">All</button>` +
@@ -507,7 +511,8 @@ function openPlace(id, { fromMap = false } = {}) {
 const missionName = m => st.spoilers && m.name ? m.name : m.name ? `Mission ${m.n}` : `Mission ${m.n} (name withheld)`
 const chapterName = m => st.spoilers ? `Chapter ${m.chapter}: ${m.chapterTitle}` : `Chapter ${m.chapter}`
 const who = m => m.who.length ? m.who.join(" and ") : "Jason or Lucia"
-const where = p => [cat[p.cat].one, p.region ? region[p.region].name : "Location not known yet"].join(" · ")
+const KIND = { pawn: "Pawn shop", jeweler: "Jeweller" }
+const where = p => [KIND[p.kind] || cat[p.cat].one, p.region ? region[p.region].name : "Location not known yet", ...(p.x == null && p.region ? ["spot not mapped yet"] : [])].join(" · ")
 const row = (attrs, ic, color, title, sub, right = icon("chev").replace('class="i"', 'class="i chev"'), sq = false) =>
   `<button class="row" ${attrs}><span class="ic${sq ? " sq" : ""}" style="--c:${color}">${icon(ic)}</span><span class="t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span>${right}</button>`
 const placeRow = (p, letter = "") => row(`data-place="${p.id}"`, p.cat, cat[p.cat].color, (letter ? `<span class="letter">${letter}</span>` : "") + esc(p.name), esc(where(p)), st.visited[p.id] ? icon("check").replace('class="i"', 'class="i done"') : undefined)
@@ -520,7 +525,7 @@ function showHits() {
   zoomToItems(hits.map(id => place[id]), wide ? 110 : innerHeight * .4 + 110)
 }
 const missionRow = m => row(`data-mission="${m.id}"`, "mission", m.heist ? "#ff3d8b" : "#8e8e93", esc(missionName(m)) + (m.heist ? " · Heist" : ""), esc(`${chapterName(m)} · ${who(m)}`), st.done[m.id] ? icon("check").replace('class="i"', 'class="i done"') : undefined)
-const collRow = c => row(`data-coll="${c.id}"`, "collectible", "#ff9500", esc(c.name), `${st.found[c.id] || 0} of ${c.total} found`)
+const collRow = c => row(`data-coll="${c.id}"`, "collectible", "#ff9500", esc(c.name), `${foundOf(c)} of ${c.total} found`)
 function wire(root = body) {
   root.querySelectorAll("[data-place]").forEach(b => b.onclick = () => openPlace(b.dataset.place))
   root.querySelectorAll("[data-pin]").forEach(b => b.onclick = () => { const p = myPins().find(x => x.id === b.dataset.pin); push({ type: "pin", id: b.dataset.pin }); if (p) focus(p.x, p.y) })
@@ -577,21 +582,22 @@ function drawPlace(v) {
   const p = place[v.id], c = cat[p.cat]
   const here = data.places.filter(o => o.at === p.id)
   const ms = data.missions.filter(m => m.at === p.id)
-  const parent = p.at && place[p.at]
-  const tagText = { confirmed: "Confirmed by Rockstar", spotted: "Seen in official footage", speculation: "Fan theory" }[p.tag]
+  const parent = p.at && place[p.at], tick = c.tick || { todo: "Mark visited", done: "Visited" }
+  const tagText = { confirmed: "Confirmed by Rockstar", spotted: "Seen in official footage", guide: "Found in the game by players", speculation: "Fan theory" }[p.tag]
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:${c.color}">${icon(p.cat)}</span><div><h2>${esc(p.name)}</h2><p>${esc(where(p))}</p><span class="badge ${p.tag}">${tagText}</span></div></div>
     <p class="note">${esc(p.note)}</p>
     <div class="actions">
-      <button class="act${st.visited[p.id] ? " on" : ""}" id="visit">${icon("check")}${st.visited[p.id] ? "Visited" : "Mark visited"}</button>
+      <button class="act${st.visited[p.id] ? " on" : ""}" id="visit">${icon("check")}${st.visited[p.id] ? tick.done : tick.todo}</button>
       <button class="act${st.fav?.[p.id] ? " on" : ""}" id="fav" aria-pressed="${!!st.fav?.[p.id]}">${icon("landmark")}${st.fav?.[p.id] ? "Saved" : "Save"}</button>
       <button class="act" id="share">${icon("share")}Share</button>
     </div>
+    ${p.code ? `<div class="group code"><div class="row"><span class="t"><b>Safe code</b></span><span class="val">${esc(p.code)}</span></div></div>` : ""}
     ${parent ? `<p class="sec">Found at</p><div class="group">${placeRow(parent)}</div>` : ""}
     ${here.length ? `<p class="sec">Here</p><div class="group">${here.map(p => placeRow(p)).join("")}</div>` : ""}
     ${ms.length ? `<p class="sec">Missions that start here</p><div class="group">${ms.map(missionRow).join("")}</div>` : ""}
     ${p.region ? `<p class="sec">Region</p><div class="group">${row(`data-region="${p.region}"`, "region", region[p.region].color, esc(region[p.region].name), esc(region[p.region].inspiration), undefined, true)}</div>` : ""}
     <p class="fine">${p.x != null ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet."}</p>`
-  $("#visit").onclick = () => { st.visited[p.id] ? delete st.visited[p.id] : st.visited[p.id] = Date.now(); save(); drawPlace(v); queue() }
+  $("#visit").onclick = () => { toggleVisit(p.id); drawPlace(v) }
   $("#fav").onclick = () => { st.fav ||= {}; st.fav[p.id] ? delete st.fav[p.id] : st.fav[p.id] = Date.now(); save(); drawPlace(v) }
   $("#share").onclick = async () => {
     const url = `${location.origin}${location.pathname}#place/${p.id}`
@@ -638,11 +644,12 @@ function drawMission(v) {
   wire()
 }
 function drawCollectible(v) {
-  const c = coll[v.id], n = st.found[c.id] || 0
+  const c = coll[v.id], n = foundOf(c)
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:#ff9500">${icon("collectible")}</span><div><h2>${esc(c.name)}</h2><p>Collectible · ${c.total} in Leonida</p></div></div>
     <p class="note">${esc(c.note)}</p>
     <div class="stepper"><button class="round" id="dec" aria-label="One fewer">${icon("minus")}</button><div class="num" aria-live="polite">${n}<small> / ${c.total}</small></div><button class="round" id="inc" aria-label="One more">${icon("plus")}</button></div>
     <div class="bar"><i style="width:${n / c.total * 100}%"></i></div>
+    ${c.need ? `<p class="fine"><b>${c.need} of ${c.total}</b> needed for a 100% save${n >= c.need ? ". You have enough." : `, so ${c.need - n} to go.`}</p>` : ""}
     <p class="fine">We don't have their exact spots yet. Count them here as you find them.</p>`
   const set = k => { st.found[c.id] = Math.max(0, Math.min(c.total, n + k)); save(); drawCollectible(v) }
   $("#dec").onclick = () => set(-1); $("#inc").onclick = () => set(1)
@@ -658,6 +665,12 @@ function drawList(v) {
   } else if (v.id === "collectible") {
     n = data.collectibles.length
     rows = `<div class="group">${data.collectibles.map(collRow).join("")}</div>`
+  } else if (c.tick) {
+    const { items, seen, word } = tally(v.id); n = items.length
+    const shop = p => `<div class="row shop${st.visited[p.id] ? " on" : ""}"><button class="hit" data-hit="${p.id}" aria-pressed="${!!st.visited[p.id]}" aria-label="${esc(p.name)}: ${c.tick.todo.toLowerCase()}"><span class="chk">${icon("check")}</span></button><button class="go" data-place="${p.id}"><span class="t"><b>${esc(p.name)}</b><small>${esc([KIND[p.kind], p.x == null && "spot not mapped yet"].filter(Boolean).join(" · "))}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
+    rows = `<div class="bar"><i style="width:${seen / n * 100}%"></i></div><p class="fine" id="hitCount">${seen} of ${n} ${word}</p>` +
+      data.regions.map(r => { const g = items.filter(p => p.region === r.id).sort((a, b) => (a.x == null) - (b.x == null) || a.name.localeCompare(b.name)); return g.length ? `<p class="sec chap">${esc(r.name)}<span>${g.filter(p => st.visited[p.id]).length} / ${g.length}</span></p><div class="group">${g.map(shop).join("")}</div>` : "" }).join("") +
+      (data.tips?.[v.id] ? `<p class="sec">Tips</p><div class="group tips">${data.tips[v.id].map(t => `<p>${esc(t)}</p>`).join("")}</div>` : "")
   } else {
     const items = data.places.filter(p => p.cat === v.id).sort((a, b) => a.name.localeCompare(b.name)); n = items.length
     rows = data.regions.map(r => { const g = items.filter(p => p.region === r.id); return g.length ? `<p class="sec">${esc(r.name)}</p><div class="group">${g.map(p => placeRow(p)).join("")}</div>` : "" }).join("") +
@@ -665,6 +678,7 @@ function drawList(v) {
   }
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span><div><h2>${esc(c.name)}</h2><p>${n} in Leonida</p></div></div>${rows}`
   wire()
+  body.querySelectorAll("[data-hit]").forEach(b => b.onclick = () => { const y = body.scrollTop, id = b.dataset.hit; toggleVisit(id); drawList(v); body.scrollTop = y; body.querySelector(`[data-hit="${id}"]`)?.focus({ preventScroll: true }) })
 }
 
 // your own pin: name, note, delete
@@ -691,8 +705,8 @@ function drawLayers(v) {
     <div class="lay-all"><button class="act" id="showAll">Show all</button><button class="act" id="hideAll">Hide all</button></div>
     <p class="sec">Categories</p>
     <div class="group">${cats.map(c => {
-      const items = pinned.filter(p => p.cat === c.id), seen = items.filter(p => st.visited[p.id]).length, on = !st.hidden.includes(c.id)
-      return `<button class="row layer-row${on ? "" : " off"}" data-layer="${c.id}" role="switch" aria-checked="${on}" style="--c:${c.color}"><span class="ic">${icon(c.id)}</span><span class="t"><b>${esc(c.name)}</b><small><span class="lbar"><i style="width:${items.length ? seen / items.length * 100 : 0}%"></i></span>${seen} / ${items.length} visited</small></span><span class="toggle" aria-hidden="true"><input type="checkbox" tabindex="-1"${on ? " checked" : ""}><span></span></span></button>`
+      const { items, seen, word } = tally(c.id), on = !st.hidden.includes(c.id)
+      return `<button class="row layer-row${on ? "" : " off"}" data-layer="${c.id}" role="switch" aria-checked="${on}" style="--c:${c.color}"><span class="ic">${icon(c.id)}</span><span class="t"><b>${esc(c.name)}</b><small><span class="lbar"><i style="width:${items.length ? seen / items.length * 100 : 0}%"></i></span>${seen} / ${items.length} ${word}</small></span><span class="toggle" aria-hidden="true"><input type="checkbox" tabindex="-1"${on ? " checked" : ""}><span></span></span></button>`
     }).join("")}</div>
     <p class="fine">Characters and vehicles show from their chips. The same switches live in Settings.</p>`
   body.querySelectorAll("[data-layer]").forEach(b => b.onclick = e => { e.preventDefault(); const id = b.dataset.layer; st.hidden = st.hidden.includes(id) ? st.hidden.filter(x => x !== id) : [...st.hidden, id]; save(); drawLayers(v); queue() })
@@ -715,14 +729,14 @@ function toggleRow(key, title, sub) {
   return `<label class="row"><span class="t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="toggle"><input type="checkbox" data-key="${key}"${st[key] ? " checked" : ""}><span></span></span></label>`
 }
 function drawSettings() {
-  const pv = Object.keys(st.visited).filter(id => place[id]).length, md = Object.keys(st.done).filter(id => mission[id]).length
-  const ct = data.collectibles.reduce((a, c) => a + c.total, 0), cf = data.collectibles.reduce((a, c) => a + Math.min(c.total, st.found[c.id] || 0), 0)
+  const spots = data.places.filter(p => p.cat !== "people"), pv = spots.filter(p => st.visited[p.id]).length, md = Object.keys(st.done).filter(id => mission[id]).length
+  const ct = data.collectibles.reduce((a, c) => a + c.total, 0), cf = data.collectibles.reduce((a, c) => a + foundOf(c), 0)
   const stat = (n, of, label) => `<div class="stat"><b>${n}<small> / ${of}</small></b><span>${label}</span><div class="bar"><i style="width:${n / of * 100}%"></i></div></div>`
   $("#settingsBody").innerHTML = `<h1>Settings</h1>
     <p class="sec">Account</p>
     <div class="group" id="acct">${acctHTML()}</div>
     <p class="sec">Progress</p>
-    <div class="stats">${stat(pv, pinned.filter(p => p.cat !== "people").length, "Places visited")}${stat(md, data.missions.length, "Missions done")}${stat(cf, ct, "Collectibles")}</div>
+    <div class="stats">${stat(pv, spots.length, "Places visited")}${stat(md, data.missions.length, "Missions done")}${stat(cf, ct, "Collectibles")}</div>
     <p class="sec">Appearance</p>
     <div class="group"><div class="seg" role="group" aria-label="Appearance">${["system", "light", "dark"].map(t => `<button data-theme="${t}" aria-pressed="${st.theme === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div></div>
     <p class="sec">Map</p>
@@ -779,10 +793,10 @@ function drawStory() {
     ${[1, 2, 3, 4, 5].map(ch => { const cm = ms.filter(m => m.chapter === ch), d = cm.filter(m => st.done[m.id]).length
       return `<p class="sec chap">${esc(chapterName(cm[0]))}<span>${d} / ${cm.length}</span></p><div class="group">${cm.map(m => `<button class="row${st.done[m.id] ? " on" : ""}${next && m.id === next.id ? " nextup" : ""}" data-done="${m.id}" aria-pressed="${!!st.done[m.id]}"><span class="chk">${icon("check")}</span><span class="t"><b>${esc(missionName(m))}</b><small>${esc(who(m))}</small></span>${m.heist ? '<span class="heist">Heist</span>' : ""}</button>`).join("")}</div>` }).join("")}
     <p class="sec">Places</p>
-    <div class="group">${LAYER_CATS().map(c => { const items = pinned.filter(p => p.cat === c.id), seen = items.filter(p => st.visited[p.id]).length
-      return `<button class="row layer-row" data-list="${c.id}" style="--c:${c.color}"><span class="ic">${icon(c.id)}</span><span class="t"><b>${esc(c.name)}</b><small><span class="lbar"><i style="width:${items.length ? seen / items.length * 100 : 0}%"></i></span>${seen} / ${items.length} visited</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button>` }).join("")}</div>
+    <div class="group">${LAYER_CATS().map(c => { const { items, seen, word } = tally(c.id)
+      return `<button class="row layer-row" data-list="${c.id}" style="--c:${c.color}"><span class="ic">${icon(c.id)}</span><span class="t"><b>${esc(c.name)}</b><small><span class="lbar"><i style="width:${items.length ? seen / items.length * 100 : 0}%"></i></span>${seen} / ${items.length} ${word}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button>` }).join("")}</div>
     <p class="sec">Collectibles</p>
-    <div class="group">${data.collectibles.map(c => `<div class="row"><span class="ic" style="--c:#ff9500">${icon("collectible")}</span><span class="t"><b>${esc(c.name)}</b><small>${c.total} in Leonida</small></span><span class="mini"><button data-step="${c.id}" data-k="-1" aria-label="One fewer ${esc(c.name)}">${icon("minus")}</button><output>${st.found[c.id] || 0}/${c.total}</output><button data-step="${c.id}" data-k="1" aria-label="One more ${esc(c.name)}">${icon("plus")}</button></span></div>`).join("")}</div>
+    <div class="group">${data.collectibles.map(c => `<div class="row"><span class="ic" style="--c:#ff9500">${icon("collectible")}</span><span class="t"><b>${esc(c.name)}</b><small>${c.total} in Leonida</small></span><span class="mini"><button data-step="${c.id}" data-k="-1" aria-label="One fewer ${esc(c.name)}">${icon("minus")}</button><output>${foundOf(c)}/${c.total}</output><button data-step="${c.id}" data-k="1" aria-label="One more ${esc(c.name)}">${icon("plus")}</button></span></div>`).join("")}</div>
     <p class="foot">Mission names follow the spoiler switch in Settings.</p>`
   const b = $("#storyBody")
   const pct = $("#pct")
@@ -790,7 +804,7 @@ function drawStory() {
   $("#applyGuess") && ($("#applyGuess").onclick = () => { const k = missionsDone(st.savePct, ms.length); ms.forEach((m, i) => { if (i < k) st.done[m.id] ||= Date.now(); else delete st.done[m.id] }); save(); drawStory() })
   b.querySelectorAll("[data-done]").forEach(r => r.onclick = () => { const id = r.dataset.done; st.done[id] ? delete st.done[id] : st.done[id] = Date.now(); save(); const y = $("#story").scrollTop; drawStory(); $("#story").scrollTop = y })
   b.querySelectorAll("[data-list]").forEach(x => x.onclick = () => { setTab("map"); stack.length = 0; openList(x.dataset.list) })
-  b.querySelectorAll("[data-step]").forEach(x => x.onclick = () => { const c = coll[x.dataset.step]; st.found[c.id] = Math.max(0, Math.min(c.total, (st.found[c.id] || 0) + +x.dataset.k)); save(); x.parentElement.querySelector("output").textContent = `${st.found[c.id]}/${c.total}` })
+  b.querySelectorAll("[data-step]").forEach(x => x.onclick = () => { const c = coll[x.dataset.step]; st.found[c.id] = Math.max(0, Math.min(c.total, foundOf(c) + +x.dataset.k)); save(); x.parentElement.querySelector("output").textContent = `${st.found[c.id]}/${c.total}` })
 }
 
 // ---------- tabs ----------
