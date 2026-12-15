@@ -163,6 +163,7 @@ struct MacRoot: View {
                 model.go(Cam(s: s, x: model.size.width / 2 - z[0] * s, y: model.size.height / 2 - z[1] * s), animated: false)
             }
         }
+        if a.contains("-qaFront") { NSApp.activate(ignoringOtherApps: true) }   // only where nobody is using the Mac
         if a.contains("-qaSettings") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Shot.openSettings() } }
         if let out = arg("-qaShot") { DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { Shot.save(out); NSApp.terminate(nil) } }
     }

@@ -86,6 +86,12 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - If the streets fail to download, the map tries again instead of staying without them.
 - The FAQ says what's really out: the web now, iPhone and iPad waiting for Apple, a Mac app being built. The site has a tab icon in older browsers.
 
+## 4.4.0 (2026-12-15): the Mac app
+- A Mac app from the same code as the iPhone's: a sidebar for regions and categories, the map, one panel of cards, menus with shortcuts, trackpad and wheel zoom, right-click to drop a pin. macOS 13 or later, Intel and Apple silicon, signed and notarized.
+- `Flamingo -qaDrive` (debug builds) clicks, drags, scrolls and types through the Mac app and checks the result.
+- iPhone catches up to the web: robberies, nearby, what's left, item-by-item sync, typo search and the real streets.
+- iPhone fixes from its first pass on GitHub: tiles in Browse opened the wrong list, cards had a gap at the top and were white on white, "Mark visited" wrapped.
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 
@@ -95,7 +101,8 @@ No minor here needs a new sync column.
 - 4.1 (web done, iPhone in progress) Robberies (Joshua's favourite): every smash-and-grab shop in a tracker by region, "Hit" ticks, tips and safe codes. Shops with a sourced position also get a pin; no invented pins. Also: an id ledger test (ticks depend on ids never changing), one hashed data URL so the code and the data can't mismatch offline, and the data tests in CI.
 - 4.2 What's near here (web done, iPhone in progress).
 - 4.3 What's left and the three-way merge (web done, iPhone in progress).
-- 4.4 Share a run: a route or a set of pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep.
+- 4.4 The Mac app and the iPhone catch-up (done).
+- 4.5 Share a run: a route or a set of pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep.
 
 ### v5 Find everything
 - 5.0 Collectibles as pins you can tick, in their own `items` list so they don't swamp search and place counts. Needs positions we're allowed to use for at least one large set; without them, v8 takes this number. Ships with the fixes that size needs: draw only the pins on screen, cap route stops, and warn when a save fails.
@@ -111,7 +118,7 @@ No minor here needs a new sync column.
 - Keyboard and VoiceOver walk the map, higher contrast, colours that work for colour blindness, then Spanish first. Nothing blocks this, so it moves up whenever v6 or v7 stalls.
 
 ### v9 Apple everywhere
-- The App Store (2.0.0 went back to review on 2026-12-15 with a simulator recording), links that open the app, Mac, widgets, Spotlight. Needs Joshua's login and a newer Xcode than the iMac has.
+- The App Store (2.0.0 went back to review on 2026-12-15 with a simulator recording), links that open the app, the Mac app in the store, widgets, Spotlight. Needs Joshua's login and a newer Xcode than the iMac has.
 
 ### v10 GTA Online
 - Waits for Rockstar: properties, weekly events, Online progress.

@@ -72,7 +72,7 @@ struct CardList<Content: View>: View {
         Form { content }.formStyle(.grouped).scrollContentBackground(.hidden)
         #else
         List { content }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
-            .contentMargins(.top, 8, for: .scrollContent).listSectionSpacing(20)
+            .contentMargins(.top, 8, for: .scrollContent).listSectionSpacing(20).scrollDismissesKeyboard(.immediately)
             .background(Color.page.ignoresSafeArea())
         #endif
     }

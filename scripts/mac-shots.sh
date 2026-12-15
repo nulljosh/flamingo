@@ -1,5 +1,6 @@
 #!/bin/bash
 # Pictures of every Mac screen: scripts/mac-shots.sh <Flamingo.app> <out folder>. Fails if a screen can't be drawn.
+# FRONT=1 brings each window to the front, so it's drawn as the active one; only for a Mac nobody is using.
 # The app is sandboxed, so each picture is saved in its own temporary folder and copied out.
 set -u
 BIN="$1/Contents/MacOS/Flamingo"; OUT=$2; FAIL=0
@@ -8,7 +9,7 @@ shot() {
   local name=$1; shift
   for t in Light Dark; do
     local file="mac-$name-$(echo $t | tr A-Z a-z).png" line
-    line=$("$BIN" -qa$t -qaShot "$file" "$@" 2>/dev/null | grep "^QA ")
+    line=$("$BIN" -qa$t ${FRONT:+-qaFront} -qaShot "$file" "$@" 2>/dev/null | grep "^QA ")
     echo "${line:-QA FAIL $file: no answer}"
     case "$line" in "QA PASS "*) cp "${line#QA PASS }" "$OUT/" ;; *) FAIL=1 ;; esac
   done

@@ -17,7 +17,12 @@ final class Tour: XCTestCase {
         if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
         Thread.sleep(forTimeInterval: 0.8)
     }
-    func button(_ has: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", has)).firstMatch }
+    // the one you could actually press: the map under a sheet can hold a button with the same words
+    func button(_ has: String) -> XCUIElement {
+        let all = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", has))
+        _ = all.firstMatch.waitForExistence(timeout: 10)
+        return all.allElementsBoundByIndex.first { $0.isHittable } ?? all.firstMatch
+    }
     func text(_ has: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", has)).firstMatch }
     func close() { tap(app.buttons["Close"].firstMatch, "Close") }
 
@@ -33,6 +38,7 @@ final class Tour: XCTestCase {
 
         // robberies: a tick counts, and the list stays put
         tap(app.buttons["Search"].firstMatch, "Search again")
+        app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 0.8)   // scrolling puts the keyboard away
         tap(button("Robberies"), "Robberies")
         check(text("0 of 35 hit").waitForExistence(timeout: 5), "35 shops, none hit")
         tap(button("Mark hit"), "the first shop's tick")

@@ -63,7 +63,7 @@ jobs:
           xcodebuild build -quiet -scheme FlamingoMac -configuration Release -destination "generic/platform=macOS" -derivedDataPath build COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
           lipo -archs build/Build/Products/Release/Flamingo.app/Contents/MacOS/Flamingo
       - name: Pictures
-        run: ../scripts/mac-shots.sh build/Build/Products/Release/Flamingo.app shots
+        run: FRONT=1 ../scripts/mac-shots.sh build/Build/Products/Release/Flamingo.app shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

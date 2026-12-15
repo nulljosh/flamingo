@@ -13,7 +13,7 @@
 - **Progress.** Tick off places and missions, count collectibles, plan a route. It stays on your device unless you sign in to sync.
 - **No spoilers.** Mission names stay hidden until you turn them on.
 
-Use it at [flamingo.jaybulb.com](https://flamingo.jaybulb.com), on any phone or computer. The iPhone and iPad app is in `apple/`; it isn't in the App Store yet.
+Use it at [flamingo.jaybulb.com](https://flamingo.jaybulb.com), on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is waiting for Apple's review. Both are built from `apple/`.
 
 ## Develop
 ```
@@ -21,6 +21,8 @@ python3 -m http.server 8790 -d web    # then open localhost:8790/app/
 node scripts/build-data.mjs           # rebuild the map data
 node --test tests/*.test.mjs          # unit and data tests
 node tests/qa.mjs                     # the app in headless Chrome
+scripts/mac-shots.sh <app> <folder>   # pictures of every Mac screen
+scripts/release-mac.sh                # a signed, notarized Flamingo.dmg
 ```
 
 What's next is in [roadmap.md](roadmap.md). Found a wrong pin? Email [info@jaybulb.com](mailto:info@jaybulb.com?subject=Flamingo).
