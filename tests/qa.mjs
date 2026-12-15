@@ -131,6 +131,8 @@ for (const theme of ["light", "dark"]) {
   const leftText = await page.textContent("#storyBody [data-left] small")
   await page.click("#storyBody [data-left]"); await page.waitForTimeout(500)
   const leftRows = await page.locator("#sheetBody [data-place]").count()
+  const gap = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), t = r("#sheetBody h2"), x = r("#sClose"); return { level: Math.abs(t.top - x.top), clear: x.left - t.right } })
+  check(gap.level < 24 && gap.clear > -1, `${theme}: the close button sits beside the title, not over it`, JSON.stringify(gap))
   check(leftRows > 50 && leftText.startsWith(`${leftRows} places`) && leftText.includes("46 missions"), `${theme}: What's left lists every unfinished place`, `${leftText} / ${leftRows} rows`)
   check((await page.locator("#sheetBody [data-place='shore-court-garage']").count()) === 0, `${theme}: a visited place isn't in What's left`)
   await shot(page, `phone-left-${theme}`)

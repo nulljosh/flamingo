@@ -71,6 +71,11 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Export includes saved places, your own pins and the save %.
 - iPhone code for 4.1 to 4.3 is on the `iphone-4.3` branch until it builds and has had a simulator pass on GitHub's Macs (this iMac's simulators don't work).
 
+## 4.3.1 (2026-12-15): polish from a QA pass
+- Cards start at the top: the close button sits beside the title. Buttons on a card stay on one line. Story's cards no longer touch.
+- Search forgives a typo when nothing else matches ("vise city", "flamigos").
+- The site sends security headers. QA screenshots live with each GitHub run instead of in git.
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 
@@ -118,7 +123,7 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
 | Place card | B- | On a phone the card covered its own pin | 4.0.1 |
 | Region list | C | Stray numbers beside the names | 4.0.1 |
 | Route | C+ | 24 stops piled on top of each other | 4.0.1 |
-| Search and browse | A- | Fast and clear; one long category name crowds its neighbour | open |
+| Search and browse | A | Fast, clear and forgives typos; one long category name crowds its neighbour | 4.3.1 |
 | Story | A- | Good. The save-% guess still uses GTA V's weights | open: needs real weights |
 | Collectibles | C | Counts only, nowhere to look | 5.0 |
 | Data | C+ | Mostly from before launch | 4.1 to 5.x |

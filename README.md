@@ -6,7 +6,7 @@
 <a href="https://flamingo.jaybulb.com"><img src="https://img.shields.io/badge/open-the%20map-ff2d55?style=flat-square" alt="Open the map"></a>
 </p>
 
-<p align="center"><img src="docs/img/qa/phone-vicecity-light.png" width="220" alt="Vice City, zoomed in"> <img src="docs/img/qa/phone-robberies-light.png" width="220" alt="The robbery tracker"> <img src="docs/img/qa/phone-place-light.png" width="220" alt="A place card"></p>
+<p align="center"><img src="web/img/phone-vicecity-light.png" width="220" alt="Vice City, zoomed in"> <img src="docs/img/phone-robberies-light.png" width="220" alt="The robbery tracker"> <img src="web/img/phone-place-light.png" width="220" alt="A place card"></p>
 
 - **Map.** Six regions and 118 pins, from the Keys to Mount Kalaga.
 - **Robberies.** All 35 shops, with ticks, tips and safe codes.

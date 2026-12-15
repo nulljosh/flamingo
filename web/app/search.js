@@ -17,6 +17,28 @@ export function score(text, q) {
   return 0
 }
 
+// How many letters to change, add, drop or swap to turn one word into another.
+function typos(a, b) {
+  let prev2 = [], prev = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], prev2[j - 2] + 1)
+    }
+    prev2 = prev; prev = row
+  }
+  return prev[b.length]
+}
+// Only used when nothing matched: every query word is close to a word in the text. One slip from four letters, two from eight.
+export function near(text, q) {
+  const tw = norm(text).split(" ")
+  return q.split(" ").every(w => {
+    const ok = w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0
+    return tw.some(x => x.startsWith(w) || ok && x[0] === w[0] && x.length >= 4 && typos(w, x) <= ok)
+  })
+}
+
 // Returns [{kind, item, score}] best first. Mission names only match when spoilers are on.
 export function search(data, query, { spoilers = false, limit = 60 } = {}) {
   const q = norm(query)
@@ -44,6 +66,11 @@ export function search(data, query, { spoilers = false, limit = 60 } = {}) {
   for (const c of data.collectibles) {
     const s = score(c.name, q)
     if (s) out.push({ kind: "collectible", item: c, score: s })
+  }
+  if (!out.length) {
+    const add = (kind, list, name) => list.forEach(item => near(name(item), q) && out.push({ kind, item, score: 10 }))
+    add("region", data.regions, r => r.name); add("place", data.places, p => p.name); add("collectible", data.collectibles, c => c.name)
+    if (spoilers) add("mission", data.missions, m => m.name)
   }
   const seen = {}   // the limit is per kind, so many places can't push the missions out
   return out.sort((a, b) => b.score - a.score || (a.item.name || "").localeCompare(b.item.name || "")).filter(r => (seen[r.kind] = (seen[r.kind] || 0) + 1) <= limit)

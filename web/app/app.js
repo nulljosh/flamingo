@@ -11,7 +11,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`
 const NS = "http://www.w3.org/2000/svg"
 
-const data = await (await fetch("../data/leonida.json?v=14")).json()
+const data = await (await fetch("../data/leonida.json?v=15")).json()
 const cat = Object.fromEntries(data.categories.map(c => [c.id, c]))
 const region = Object.fromEntries(data.regions.map(r => [r.id, r]))
 const place = Object.fromEntries(data.places.map(p => [p.id, p]))
@@ -25,7 +25,7 @@ const foundOf = c => Math.min(c.total, st.found[c.id] || 0)   // totals were cor
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "4.3.0"
+const VERSION = "4.3.1"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
@@ -493,6 +493,7 @@ function showSheet() {
   sheet.classList.add("open"); document.body.classList.add("sheet-open")
   sheet.classList.toggle("full", v.type === "search" || v.type === "list" || v.type === "layers" || v.type === "route" || v.type === "left")
   sheet.classList.toggle("card", v.type === "place" || v.type === "pin")   // half height on a phone, so the pin stays in view
+  sheet.classList.toggle("bare", v.type !== "search" && stack.length === 1)
   if (v.type !== "search") { hits = null; sheet.classList.remove("peek") }
   if (!stack.some(x => x.type === "route")) { trip = null; drawRouteLine() }
   const backBtn = stack.length > 1 ? `<button class="round" id="sBack" aria-label="Back">${icon("back")}</button>` : ""
@@ -647,7 +648,7 @@ function drawRegion(v) {
 }
 // everything unfinished in one list: the next missions, the sets still short, then places by region
 const leftover = () => ({ places: data.places.filter(p => p.cat !== "people" && !st.visited[p.id]), missions: data.missions.filter(m => !st.done[m.id]), sets: data.collectibles.filter(c => foundOf(c) < (c.need || c.total)) })
-const leftText = () => { const { places, missions, sets } = leftover(); return [[places, "place"], [missions, "mission"], [sets, "collectible"]].filter(([a]) => a.length).map(([a, w]) => `${a.length} ${w}${a.length > 1 ? "s" : ""}`).join(" · ") || "All done" }
+const leftText = () => { const { places, missions, sets } = leftover(); return [[places, "place"], [missions, "mission"], [sets, "set"]].filter(([a]) => a.length).map(([a, w]) => `${a.length} ${w}${a.length > 1 ? "s" : ""}`).join(" · ") || "All done" }
 const leftRow = () => `<div class="group"><button class="row" data-left><span class="ic" style="--c:var(--pink)">${icon("check")}</span><span class="t"><b>What's left</b><small>${leftText()}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
 function openLeft() { push({ type: "left", id: "all" }) }
 function drawLeft() {

@@ -7,3 +7,5 @@ apple/build/
 .cache/
 # App Review contact details: phone and email, never public
 metadata/review-information.json
+# QA screenshots: made by tests/qa.mjs, kept with each run on GitHub
+docs/img/qa/

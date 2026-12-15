@@ -123,6 +123,12 @@ body.on-page .search-btn { opacity: 0; pointer-events: none; transform: scale(.6
 .grab { flex: none; padding: 8px 0 4px; display: grid; place-items: center; cursor: grab; touch-action: none; }
 .grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--text3); opacity: .6; }
 .sheet-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 16px 12px; touch-action: none; }
+/* nothing to go back to: the close button sits beside the title instead of above it */
+.sheet.bare .sheet-head { position: absolute; z-index: 1; top: 16px; right: 0; padding-top: 0; padding-bottom: 0; }
+.sheet.bare .round { background: var(--card); box-shadow: 0 0 0 1px var(--fill); }
+.sheet.bare .stepper .round { background: var(--fill); box-shadow: none; }
+.sheet.bare .sheet-body { padding-top: 4px; }
+.sheet.bare .ph { padding-right: 56px; }
 .sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(var(--safe-b) + 16px); }
 .field { flex: 1; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: var(--r-pill); background: var(--fill); color: var(--text2); }
 .field input { flex: 1; min-width: 0; height: 100%; outline: none; color: var(--text); font-size: 17px; }
@@ -171,7 +177,8 @@ body.on-page .search-btn { opacity: 0; pointer-events: none; transform: scale(.6
 .badge.heist { background: color-mix(in srgb, var(--pink) 14%, transparent); color: var(--pink-ink); }
 :root[data-theme="dark"] .badge.confirmed { color: #30d158; } :root[data-theme="dark"] .badge.spotted { color: #4da3ff; } :root[data-theme="dark"] .badge.speculation { color: #ffb340; }
 .note { font-size: 17px; line-height: 1.45; margin: 16px 2px 0; }
-.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; margin-top: 16px; }
+.actions { display: flex; gap: 8px; margin-top: 16px; }
+.actions .act { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; }
 .act { height: 48px; border-radius: var(--r-pill); background: var(--fill); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 16px; color: var(--pink-ink); }
 .act svg.i { width: 20px; height: 20px; }
 .act.on { background: var(--pink); color: #fff; }
@@ -227,6 +234,7 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 
 /* ---------- story ---------- */
 .big { background: var(--card); border-radius: var(--r-l); padding: 24px; }
+.big + .group { margin-top: 12px; }
 .big .num { font-size: 44px; font-weight: 700; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
 .big .num small { font-size: 17px; font-weight: 500; color: var(--text2); letter-spacing: 0; }
 .big .bar { height: 8px; border-radius: 4px; margin-top: 14px; }
