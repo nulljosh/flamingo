@@ -33,8 +33,12 @@ codesign --verify --strict "$APP"
 echo "3. disk image"
 DMG="$OUT/Flamingo.dmg"   # the same name every time, so the site's download link never changes
 mkdir "$WORK/dmg"; ditto "$APP" "$WORK/dmg/Flamingo.app"; ln -s /Applications "$WORK/dmg/Applications"
-# made straight from the folder: `hdiutil create` copies onto a mounted volume, and macOS can refuse to let a terminal put an app there
-rm -f "$DMG"; hdiutil makehybrid -quiet -hfs -hfs-volume-name Flamingo -o "$WORK/raw.dmg" "$WORK/dmg"
+# our own blank image, mounted in the work folder, and the app checked once it's in there
+M="$WORK/volume"; mkdir "$M"; rm -f "$DMG"
+hdiutil create -quiet -size "$(($(du -sm "$WORK/dmg" | cut -f1) + 20))m" -fs HFS+ -volname Flamingo -o "$WORK/raw.dmg"
+hdiutil attach -quiet -nobrowse -owners off -mountpoint "$M" "$WORK/raw.dmg"
+OK=1; ditto --noextattr --norsrc "$WORK/dmg" "$M" && codesign --verify --deep --strict "$M/Flamingo.app" || OK=0
+hdiutil detach -quiet "$M"; [ $OK = 1 ] || { echo "the app didn't copy cleanly"; exit 1; }
 hdiutil convert -quiet "$WORK/raw.dmg" -format UDZO -o "$DMG"
 codesign --timestamp -s "$WHO" "$DMG"
 
