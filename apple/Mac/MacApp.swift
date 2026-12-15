@@ -2,8 +2,13 @@ import SwiftUI
 
 // The Mac app: a sidebar for regions and categories, the map, and one panel of cards beside it. Same data, screens and
 // account as the iPhone app.
+final class MacDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+}
+
 @main
 struct FlamingoMacApp: App {
+    @NSApplicationDelegateAdaptor(MacDelegate.self) private var delegate
     @StateObject private var store = Store()
     @StateObject private var model = MapModel()
     @StateObject private var account = Account()
@@ -17,7 +22,7 @@ struct FlamingoMacApp: App {
                 // coming back to the app: take what other devices changed before this one pushes anything
                 .onChange(of: phase) { p in if p == .active { Task { await account.pull() } } }
                 .preferredColorScheme(store.scheme)
-                .tint(.pink)
+                .tint(Color.pink)
         }
         .defaultSize(width: 1180, height: 760)
         .commands { commands }
@@ -26,7 +31,7 @@ struct FlamingoMacApp: App {
                 .environmentObject(store).environmentObject(account)
                 .frame(width: 520, height: 640)
                 .preferredColorScheme(store.scheme)
-                .tint(.pink)
+                .tint(Color.pink)
         }
     }
 
@@ -56,6 +61,7 @@ struct FlamingoMacApp: App {
 @MainActor
 final class MacUI: ObservableObject {
     enum Side: Hashable { case map, story, left, region(String), cat(String) }
+    static let cats = D.data.categories.filter { !["mission", "collectible"].contains($0.id) }.sorted { (Chips.ids.firstIndex(of: $0.id) ?? 99) < (Chips.ids.firstIndex(of: $1.id) ?? 99) }
     @Published var side: Side? = .map
 
     func pick(_ s: Side, _ model: MapModel) {
@@ -67,8 +73,18 @@ final class MacUI: ObservableObject {
         case .left: model.open(.left)
         case .region(let id): model.open(.region(id))
         case .cat(let id):
-            model.open(.list(id)); model.filter = id
-            model.zoomTo(D.pinned.filter { $0.cat == id })
+            model.open(.list(id))
+            if D.pinned.contains(where: { $0.cat == id }) { model.filter = id }
+        }
+    }
+    // the sidebar follows the card that's open, however it was opened
+    func follow(_ r: Route?, _ model: MapModel) {
+        switch r {
+        case .region(let id): side = .region(id)
+        case .list(let id) where id != "mission": side = .cat(id)
+        case .left: side = .left
+        case nil: if side != .story { side = .map; model.filter = nil }
+        default: break
         }
     }
     // a card on the map, whatever the sidebar shows
@@ -82,7 +98,6 @@ struct MacRoot: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var model: MapModel
     @EnvironmentObject var ui: MacUI
-    static let panel: CGFloat = 360
 
     var body: some View {
         NavigationSplitView {
@@ -97,7 +112,7 @@ struct MacRoot: View {
                     .clipped()
                     if let r = model.route {
                         Divider()
-                        SheetRoot(start: r).id(r.id).frame(width: Self.panel).background(Color.page)
+                        SheetRoot(start: r).id(r.id).frame(width: MapModel.panel - 1).background(Color.page)
                     }
                 }
                 if ui.side == .story { StoryView(openLeft: { ui.pick(.left, model) }).background(Color.page) }
@@ -112,6 +127,7 @@ struct MacRoot: View {
             }
         }
         .frame(minWidth: 900, minHeight: 560)
+        .onChange(of: model.route) { ui.follow($0, model) }
         .onAppear(perform: qa)
     }
 
@@ -158,17 +174,18 @@ struct Sidebar: View {
             Section {
                 Label("Map", systemImage: "map").tag(MacUI.Side.map)
                 Label("Story", systemImage: "checklist").badge(Text("\(D.data.missions.filter { store.s.done[$0.id] != nil }.count)/\(D.data.missions.count)")).tag(MacUI.Side.story)
+                Label("Collectibles", systemImage: "sparkles").badge(Text("\(D.data.collectibles.reduce(0) { $0 + store.found($1) })/\(D.data.collectibles.reduce(0) { $0 + $1.total })")).tag(MacUI.Side.cat("collectible"))
                 Label("What's left", systemImage: "circle.dashed").tag(MacUI.Side.left)
             }
             Section("Regions") {
                 ForEach(D.data.regions) { r in
                     let spots = D.data.places.filter { $0.region == r.id && $0.cat != "people" }
-                    Label { Text(r.name) } icon: { Image(systemName: "map.fill").foregroundStyle(r.tint) }
+                    Label { Text(r.short) } icon: { Image(systemName: "map.fill").foregroundStyle(r.tint) }
                         .badge(count(spots)).tag(MacUI.Side.region(r.id))
                 }
             }
             Section("Places") {
-                ForEach(Chips.ids.compactMap { D.cats[$0] }) { c in
+                ForEach(MacUI.cats) { c in
                     Label { Text(c.shortName) } icon: { Image(systemName: c.symbol).foregroundStyle(c.tint) }
                         .badge(count(D.data.places.filter { $0.cat == c.id })).tag(MacUI.Side.cat(c.id))
                 }

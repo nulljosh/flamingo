@@ -34,7 +34,7 @@ struct SettingsView: View {
                             if on { store.s.hidden.removeAll { $0 == c.id } } else { store.s.hidden.append(c.id) }
                         })) { HStack(spacing: 12) { Badge(symbol: c.symbol, color: c.tint, size: 30); Text(c.name) } }
                     }
-                } header: { Text("Show on the map") } footer: { Text("Characters and vehicles show from their chips, or on the place they belong to.") }
+                } header: { Text("Show on the map") } footer: { Note("Characters and vehicles show from their chips, or on the place they belong to.") }
                 Section { Toggle(isOn: $store.s.spoilers) { row("Show mission and chapter names", "Off until you've played them") } } header: { Text("Spoilers") }
                 Section {
                     ShareLink(item: exportURL()) { Text("Export progress") }
@@ -42,7 +42,7 @@ struct SettingsView: View {
                         .confirmationDialog("Reset all progress?", isPresented: $confirmReset, titleVisibility: .visible) {
                             Button("Reset progress", role: .destructive) { store.reset() }
                         } message: { Text("Visited places, finished missions and collectible counts are cleared.") }
-                } header: { Text("Data") } footer: { Text("Progress stays on this device unless you sign in; then it syncs to your account at api.jaybulb.com. Nothing else is collected.") }
+                } header: { Text("Data") } footer: { Note("Progress stays on this device unless you sign in; then it syncs to your account at api.jaybulb.com. Nothing else is collected.") }
                 Section {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
                     LabeledContent("Map data", value: D.data.updated)
@@ -50,7 +50,7 @@ struct SettingsView: View {
                     Link("Map data: GTADB (CC BY 4.0)", destination: URL(string: "https://map.gtadb.org")!)
                     Link("Report a wrong pin", destination: URL(string: "mailto:info@jaybulb.com?subject=Flamingo%20map")!)
                 } header: { Text("About") } footer: {
-                    Text("\(D.data.disclaimer) Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from the game, its trailers and Rockstar's site, checked against community maps. Coastline and many pin positions: GTADB map tiles and landmarks (CC BY 4.0, map.gtadb.org), traced and simplified.")
+                    Note("\(D.data.disclaimer) Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from the game, its trailers and Rockstar's site, checked against community maps. Coastline and many pin positions: GTADB map tiles and landmarks (CC BY 4.0, map.gtadb.org), traced and simplified.")
                 }
                 #if os(iOS)
                 Color.clear.frame(height: 60).listRowBackground(Color.clear)   // room for the dock
@@ -65,10 +65,10 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 4) {
             (Text("\(n)").font(.system(size: 26, weight: .bold)) + Text(" / \(of)").font(.subheadline).foregroundColor(.secondary)).monospacedDigit()
             Text(label).font(.footnote).foregroundStyle(.secondary)
-            ProgressView(value: Double(n), total: Double(max(1, of))).tint(.pink).padding(.top, 4)
+            Bar(n, of: max(1, of), Color.pink).padding(.top, 4)
         }
-        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(Size.phone ? 14 : 10).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: Size.phone ? 20 : 8, style: .continuous))
     }
     func exportURL() -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("flamingo-progress.json")

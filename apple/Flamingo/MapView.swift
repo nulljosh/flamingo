@@ -16,6 +16,7 @@ final class MapModel: ObservableObject {
     @Published var route: Route?
     @Published var hits: [String]?      // search matches, drawn as lettered pins while search is open
     @Published var peek = false         // search sheet folded down to show the matches
+    @Published var find = 0             // counts up when Find is chosen, to put the cursor back in the search box
     @Published var trip: [String]?      // a planned route: stops in order, drawn as numbered pins joined by a line
     var size: CGSize = .zero
     var fitS: CGFloat = 1
@@ -32,7 +33,23 @@ final class MapModel: ObservableObject {
         return CGRect(x: xs.min()! - 20, y: ys.min()! - 20, width: xs.max()! - xs.min()! + 40, height: ys.max()! - ys.min()! + 50)
     }()
 
-    func fit(top: CGFloat = 70, bottom: CGFloat = 110) -> Cam {
+    // what floats over the map's edges: chips and the dock on iPhone, nothing much on Mac
+    #if os(macOS)
+    static let fitTop: CGFloat = 24, fitBottom: CGFloat = 24, top: CGFloat = 40, bottom: CGFloat = 40, pad: CGFloat = 60
+    static let panel: CGFloat = 361   // the column of cards and its divider
+    // the column is about to take its share of the window: frame things for the map that's left
+    private func makeRoom() {
+        guard route == nil, size.width > Self.panel * 1.5 else { return }
+        let whole = cam.s <= fitS * 1.02
+        size.width -= Self.panel; fitS = fit().s
+        if whole { cam = fit() } else { cam.x -= Self.panel / 2 }
+    }
+    #else
+    static let fitTop: CGFloat = 70, fitBottom: CGFloat = 110, top: CGFloat = 110, bottom: CGFloat = 140, pad: CGFloat = 80
+    private func makeRoom() {}
+    #endif
+
+    func fit(top: CGFloat = fitTop, bottom: CGFloat = fitBottom) -> Cam {
         let b = Self.bounds, w = size.width, h = size.height
         let s = min((w - 16) / b.width, (h - top - bottom) / b.height)
         return Cam(s: s, x: (w - b.width * s) / 2 - b.minX * s, y: top + (h - top - bottom - b.height * s) / 2 - b.minY * s)
@@ -51,17 +68,24 @@ final class MapModel: ObservableObject {
     func focus(_ p: Place) {
         guard p.pinned else { return }
         let s = max(cam.s, fitS * 3.2)
+        #if os(macOS)
+        let cy = size.height / 2
+        #else
         let cy = min(size.height * 0.3, size.height - covered - 80)
+        #endif
         go(Cam(s: s, x: size.width / 2 - p.point.x * s, y: cy - p.point.y * s))
     }
     func zoomTo(_ items: [Place], bottom: CGFloat? = nil) {
-        let bottom = bottom ?? max(140, covered + 16)   // the dock, or the sheet over it
+        #if os(macOS)
+        let bottom = Self.bottom
+        #else
+        let bottom = bottom ?? max(Self.bottom, covered + 16)   // the dock, or the sheet over it
+        #endif
         let ps = items.filter(\.pinned)
         guard !ps.isEmpty else { return }
         let xs = ps.map { $0.point.x }, ys = ps.map { $0.point.y }
         let x0 = xs.min()!, x1 = xs.max()!, y0 = ys.min()!, y1 = ys.max()!
-        let pad: CGFloat = 80
-        let top: CGFloat = 110, avail = size.height - top - bottom
+        let pad = Self.pad, top = Self.top, avail = size.height - top - bottom
         let s = min((size.width - pad * 2) / max(30, x1 - x0), (avail - pad) / max(30, y1 - y0), maxS)
         go(Cam(s: s, x: size.width / 2 - (x0 + x1) / 2 * s, y: top + avail / 2 - (y0 + y1) / 2 * s))
     }
@@ -70,7 +94,7 @@ final class MapModel: ObservableObject {
         let was = cam
         zoomTo(items)
         if cam.s <= was.s * 1.02, let p = items.first(where: \.pinned)?.point {
-            go(Cam(s: maxS, x: size.width / 2 - p.x * maxS, y: (110 + size.height - max(140, covered + 16)) / 2 - p.y * maxS))
+            go(Cam(s: maxS, x: size.width / 2 - p.x * maxS, y: (Self.top + size.height - max(Self.bottom, covered + 16)) / 2 - p.y * maxS))
         }
     }
     func zoom(_ f: CGFloat, at p: CGPoint) {
@@ -78,6 +102,8 @@ final class MapModel: ObservableObject {
         go(Cam(s: s, x: p.x - (p.x - cam.x) * k, y: p.y - (p.y - cam.y) * k))
     }
     func open(_ r: Route) {
+        makeRoom()
+        if r == .search { find += 1 }
         if case .place(let id) = r { selected = id; if let p = D.places[id] { focus(p) } }
         else if case .pin(let id) = r { selected = id }
         else { selected = nil }
@@ -108,7 +134,9 @@ struct MapScreen: View {
                     #endif
                     .simultaneousGesture(dropPin)
                     .onTapGesture(count: 2, coordinateSpace: .local) { model.zoom(2, at: $0) }
-                    .ignoresSafeArea()
+                    #if !os(macOS)
+                    .ignoresSafeArea()   // under the status bar; on Mac the toolbar sits above the map
+                    #endif
                 #if os(macOS)
                 MapPointer()   // trackpad, wheel and right click
                 #endif
@@ -129,6 +157,7 @@ struct MapScreen: View {
 
     private func setSize(_ s: CGSize, first: Bool) {
         let was = model.size, wasFit = model.fitS
+        if !first && s == was { return }
         model.size = s
         let f = model.fit()
         model.fitS = f.s
@@ -313,7 +342,7 @@ struct MapLayer: View, Animatable {
         stroke(Streets.shared.highways, c("#9fabb8", "#5d6771"), road * 1.6)
         if numbered, let h = hits, h.count > 1 {
             let line = Path { p in p.addLines(h.compactMap { D.places[$0]?.point }) }
-            ctx.stroke(line, with: .color(.pink), style: StrokeStyle(lineWidth: 3 * lw, lineCap: .round, lineJoin: .round, dash: [1 * lw, 7 * lw]))
+            ctx.stroke(line, with: .color(Color.pink), style: StrokeStyle(lineWidth: 3 * lw, lineCap: .round, lineJoin: .round, dash: [1 * lw, 7 * lw]))
         }
         for r in Self.roads { ctx.stroke(r, with: .color(c("#dde3e8", "#2a2f35")), style: StrokeStyle(lineWidth: 5 * lw, lineCap: .round)) }
         for r in Self.roads { ctx.stroke(r, with: .color(c("#ffffff", "#3a4047")), style: StrokeStyle(lineWidth: 3 * lw, lineCap: .round)) }
@@ -365,10 +394,11 @@ struct MapLayer: View, Animatable {
                 .shadow(color: dark ? .black.opacity(0.8) : .white, radius: 1.5).shadow(color: dark ? .black.opacity(0.8) : .white, radius: 3)
                 .lineLimit(1).fixedSize()
                 .frame(width: Self.labelWidth(p), alignment: labelOnLeft(p, at) ? .trailing : .leading)
-                .position(x: labelOnLeft(p, at) ? at.x - 21 - Self.labelWidth(p) / 2 : at.x + 21 + Self.labelWidth(p) / 2, y: at.y)
+                .position(x: labelOnLeft(p, at) ? at.x - gap(p) - Self.labelWidth(p) / 2 : at.x + gap(p) + Self.labelWidth(p) / 2, y: at.y)
                 .allowsHitTesting(false)
         }
     }
+    func gap(_ p: Place) -> CGFloat { p.id == selected ? 29 : 21 }   // a selected pin is bigger, so its name starts further out
     static func labelWidth(_ p: Place) -> CGFloat { CGFloat(p.name.count) * (p.cat == "district" ? 7.8 : 7.2) + 6 }
     // at the screen's right edge a label goes left of its pin
     func labelOnLeft(_ p: Place, _ at: CGPoint) -> Bool { let w = Self.labelWidth(p); return at.x + 20 + w > size.width - 4 && at.x - 20 - w > 4 }

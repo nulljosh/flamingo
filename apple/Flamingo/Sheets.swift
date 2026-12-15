@@ -51,8 +51,8 @@ struct CloseButton: View {
     @EnvironmentObject var model: MapModel
     var body: some View {
         Button { model.route = nil; model.selected = nil } label: {
-            Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.secondary)
-                .frame(width: 30, height: 30).background(Color.softFill, in: Circle())
+            Image(systemName: "xmark").font(.system(size: Size.close * 0.45, weight: .bold)).foregroundStyle(Color.secondary)
+                .frame(width: Size.close, height: Size.close).background(Color.softFill, in: Circle())
         }
         .accessibilityLabel("Close")
     }
@@ -91,7 +91,7 @@ struct TickRow: View {
         HStack(spacing: 4) {
             Button { store.toggleVisited(p.id) } label: {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundStyle(on ? Color.green : Color.faint)
-                    .frame(width: 48, height: 48).contentShape(Rectangle())
+                    .frame(width: Size.tick, height: Size.tick).contentShape(Rectangle())
             }
             .buttonStyle(.borderless)   // keeps its own tap area inside a List row
             .accessibilityLabel("\(p.name), \(on ? cat.done : cat.todo)")
@@ -112,7 +112,7 @@ struct MissionRow: View {
     var body: some View {
         RowLink(value: Route.mission(m.id)) {
             HStack(spacing: 12) {
-                Badge(symbol: "flag.fill", color: m.heist ? .pink : .gray)
+                Badge(symbol: "flag.fill", color: m.heist ? Color.pink : .gray)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(store.missionName(m) + (m.heist ? " · Heist" : "")).lineLimit(1)
                     Text("\(store.chapterName(m)) · \(m.who.isEmpty ? "Jason or Lucia" : m.who.joined(separator: " and "))").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
@@ -169,7 +169,7 @@ struct SearchScreen: View {
                         ForEach(mine) { p in
                             RowLink(value: Route.pin(p.id)) {
                                 HStack(spacing: 12) {
-                                    Badge(symbol: "mappin", color: .pink)
+                                    Badge(symbol: "mappin", color: Color.pink)
                                     VStack(alignment: .leading, spacing: 1) { Text(p.name).lineLimit(1); Text(p.note.isEmpty ? "Your pin" : p.note).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                                 }
                             }
@@ -201,8 +201,9 @@ struct SearchScreen: View {
                         ForEach(D.data.categories) { c in
                             TileLink(value: Route.list(c.id)) {
                                 VStack(spacing: 6) {
-                                    Badge(symbol: c.symbol, color: c.tint, size: 48)
-                                    Text(c.shortName).font(.caption).multilineTextAlignment(.center).lineLimit(2).foregroundStyle(.primary)
+                                    Badge(symbol: c.symbol, color: c.tint, size: Size.tile)
+                                    // a single long word shrinks to fit; two words may take two lines
+                                    Text(c.shortName).font(.caption).multilineTextAlignment(.center).lineLimit(c.shortName.contains(" ") ? 2 : 1).minimumScaleFactor(0.7).foregroundStyle(.primary)
                                 }
                                 .frame(maxWidth: .infinity)
                             }
@@ -211,7 +212,7 @@ struct SearchScreen: View {
                     .padding(.vertical, 6)
                 }
                 Section("Regions") { ForEach(D.data.regions) { RegionRow(r: $0) } }
-                Section { } footer: { Text(D.data.disclaimer) }
+                Section { } footer: { Note(D.data.disclaimer) }
             } else {
                 let hits = Search.run(q, spoilers: store.s.spoilers)
                 if hits.isEmpty {
@@ -230,8 +231,8 @@ struct SearchScreen: View {
                     if !lettered.isEmpty {
                         Section {
                             Button { model.peek = true; model.zoomTo(lettered.compactMap { D.places[$0] }, bottom: 440) } label: {
-                                Label("Show \(lettered.count) on the map", systemImage: "map").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 48)
-                                    .foregroundStyle(.pink).background(Color.softFill, in: Capsule())
+                                Label("Show \(lettered.count) on the map", systemImage: "map").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
+                                    .foregroundStyle(Color.pink).background(Color.softFill, in: Capsule())
                             }
                             .buttonStyle(.plain)
                             .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
@@ -248,18 +249,21 @@ struct SearchScreen: View {
             HStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Search Leonida", text: $q).focused($focused).submitLabel(.search).autocorrectionDisabled()
-                    if !q.isEmpty { Button { q = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) } }
+                    TextField("Search Leonida", text: $q).focused($focused).submitLabel(.search).autocorrectionDisabled().textFieldStyle(.plain)
+                    if !q.isEmpty { Button { q = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }.buttonStyle(.plain) }
                 }
-                .padding(.horizontal, 12).frame(height: 44)
+                .padding(.horizontal, 12).frame(height: Size.field)
                 .background(Color.softFill, in: Capsule())
-                CloseButton()
+                #if os(iOS)
+                CloseButton()   // the Mac panel has one above
+                #endif
             }
-            .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 8)
+            .padding(.horizontal, 16).padding(.top, Size.phone ? 16 : 8).padding(.bottom, 8)
         }
         .noNavigationBar()
         .onAppear { if ProcessInfo.processInfo.environment["QA_QUERY"].map({ q = $0 }) == nil { focused = true }; updateHits() }
         .onChange(of: q) { _ in updateHits(); model.peek = false }
+        .onChange(of: model.find) { _ in focused = true }   // Find again, with search already open
         .onSubmit { store.remember(query: q) }
         .onDisappear { if !store.isQA { store.remember(query: q) } }
         .onChange(of: focused) { if $0 { model.peek = false } }
@@ -284,7 +288,7 @@ struct Header: View {
     var badge: (String, Color)? = nil
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Badge(symbol: symbol, color: color, size: 52)
+            Badge(symbol: symbol, color: color, size: Size.badge)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.title2.bold())
                 Text(sub).font(.subheadline).foregroundStyle(.secondary)
@@ -321,17 +325,17 @@ struct PlaceScreen: View {
                     HStack(spacing: 8) {
                         let v = store.s.visited[place.id] != nil
                         Button { store.toggleVisited(place.id) } label: {
-                            Label(v ? cat.done : cat.todo, systemImage: "checkmark").labelStyle(TightLabel()).frame(maxWidth: .infinity).frame(height: 48)
-                                .foregroundStyle(v ? .white : .pink).background(v ? Color.pink : Color.softFill, in: Capsule())
+                            Label(v ? cat.done : cat.todo, systemImage: "checkmark").labelStyle(TightLabel()).frame(maxWidth: .infinity).frame(height: Size.button)
+                                .foregroundStyle(v ? .white : Color.pink).background(v ? Color.pink : Color.softFill, in: Capsule())
                         }
                         let f = store.s.fav?[place.id] != nil
                         Button { store.toggleFav(place.id) } label: {
-                            Label(f ? "Saved" : "Save", systemImage: f ? "star.fill" : "star").labelStyle(TightLabel()).padding(.horizontal, 16).frame(height: 48)
-                                .foregroundStyle(f ? .white : .pink).background(f ? Color.pink : Color.softFill, in: Capsule())
+                            Label(f ? "Saved" : "Save", systemImage: f ? "star.fill" : "star").labelStyle(TightLabel()).padding(.horizontal, 16).frame(height: Size.button)
+                                .foregroundStyle(f ? .white : Color.pink).background(f ? Color.pink : Color.softFill, in: Capsule())
                         }
                         ShareLink(item: URL(string: "https://flamingo.jaybulb.com/app/#place/\(place.id)")!) {
-                            Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly).frame(width: 48, height: 48)
-                                .foregroundStyle(.pink).background(Color.softFill, in: Capsule())
+                            Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly).frame(width: Size.button, height: Size.button)
+                                .foregroundStyle(Color.pink).background(Color.softFill, in: Capsule())
                         }
                     }
                     .font(.body.weight(.semibold)).buttonStyle(.plain)
@@ -346,7 +350,7 @@ struct PlaceScreen: View {
             if !here.isEmpty { Section("Here") { ForEach(here) { PlaceRow(p: $0) } } }
             if !ms.isEmpty { Section("Missions that start here") { ForEach(ms) { MissionRow(m: $0) } } }
             if let r = place.region.flatMap({ D.regions[$0] }) {
-                Section { RegionRow(r: r) } header: { Text("Region") } footer: { Text(place.pinned ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet.") }
+                Section { RegionRow(r: r) } header: { Text("Region") } footer: { Note(place.pinned ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet.") }
             }
         }
         .cardChrome()
@@ -372,7 +376,7 @@ struct LeftLabel: View {
     @EnvironmentObject var store: Store
     var body: some View {
         HStack(spacing: 12) {
-            Badge(symbol: "checklist", color: .pink)
+            Badge(symbol: "checklist", color: Color.pink)
             VStack(alignment: .leading, spacing: 1) { Text("What's left").foregroundStyle(Color.primary); Text(Leftover(store).text).font(.subheadline).foregroundStyle(Color.secondary) }
         }
     }
@@ -382,7 +386,7 @@ struct LeftScreen: View {
     var body: some View {
         let l = Leftover(store)
         CardList {
-            Section { Header(symbol: "checklist", color: .pink, title: "What's left", sub: l.text).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)) }
+            Section { Header(symbol: "checklist", color: Color.pink, title: "What's left", sub: l.text).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)) }
             if !l.missions.isEmpty {
                 Section {
                     ForEach(l.missions.prefix(3)) { MissionRow(m: $0) }
@@ -415,13 +419,13 @@ struct RegionScreen: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Header(symbol: "map.fill", color: region.tint, title: region.name, sub: "Inspired by \(region.inspiration)")
                     Text(region.blurb)
-                    ProgressView(value: Double(seen), total: Double(max(1, items.count))).tint(.pink)
+                    Bar(seen, of: max(1, items.count), Color.pink)
                     Text("\(seen) of \(items.count) visited").font(.footnote).foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
             if Trip.stops(region.id, store.s).count > 1 {
-                Section { RowLink(value: Route.trip(region.id)) { Label("Plan a route", systemImage: "point.topleft.down.to.point.bottomright.curvepath").foregroundStyle(Color.pink) } }
+                Section { RowLink(value: Route.trip(region.id)) { Label("Plan a route", systemImage: "point.topleft.down.curvedto.point.bottomright.up").foregroundStyle(Color.pink) } }
             }
             Section("Places") { ForEach(items) { PlaceRow(p: $0) } }
         }
@@ -438,11 +442,11 @@ struct MissionScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "flag.fill", color: mission.heist ? .pink : .gray, title: store.missionName(mission), sub: "\(store.chapterName(mission)) · Mission \(mission.n)", badge: mission.heist ? ("Heist", .pink) : nil)
+                    Header(symbol: "flag.fill", color: mission.heist ? Color.pink : .gray, title: store.missionName(mission), sub: "\(store.chapterName(mission)) · Mission \(mission.n)", badge: mission.heist ? ("Heist", Color.pink) : nil)
                     Text("Played as \(mission.who.isEmpty ? "Jason or Lucia" : mission.who.joined(separator: " and ")).\(store.s.spoilers ? "" : " The name is hidden; turn on spoilers in Settings to see it.")")
                     Button { store.toggleDone(mission.id) } label: {
-                        Label(done ? "Done" : "Mark done", systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 48)
-                            .foregroundStyle(done ? .white : .pink).background(done ? Color.pink : Color.softFill, in: Capsule())
+                        Label(done ? "Done" : "Mark done", systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
+                            .foregroundStyle(done ? .white : Color.pink).background(done ? Color.pink : Color.softFill, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -471,7 +475,7 @@ struct CollectibleScreen: View {
                         Spacer()
                         stepButton("plus", 1)
                     }
-                    ProgressView(value: Double(n), total: Double(item.total)).tint(.pink)
+                    Bar(n, of: item.total, Color.pink)
                     if let need = item.need { Text("\(need) of \(item.total) needed for 100%\(n >= need ? ". You have enough." : ", so \(need - n) to go.")").font(.footnote.weight(.semibold)).monospacedDigit() }
                     // ramp jumps were counted with every other stunt until 4.2; that count stays saved under its old id
                     if item.id == "ramp-jumps", let old = store.s.found["stunt-jumps"], old > 0 {
@@ -486,7 +490,7 @@ struct CollectibleScreen: View {
     }
     func stepButton(_ s: String, _ k: Int) -> some View {
         Button { store.step(item, k) } label: {
-            Image(systemName: s).font(.title3.bold()).foregroundStyle(.pink).frame(width: 52, height: 52).background(Color.softFill, in: Circle())
+            Image(systemName: s).font(.title3.bold()).foregroundStyle(Color.pink).frame(width: 52, height: 52).background(Color.softFill, in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(k > 0 ? "One more" : "One fewer")
@@ -504,7 +508,7 @@ struct ListScreen: View {
                     Header(symbol: cat.symbol, color: cat.tint, title: cat.name, sub: subtitle)
                     if cat.tick != nil {
                         let items = D.counted(cat), hit = items.filter { store.s.visited[$0.id] != nil }.count
-                        ProgressView(value: Double(hit), total: Double(max(1, items.count))).tint(.pink)
+                        Bar(hit, of: max(1, items.count), Color.pink)
                         Text("\(hit) of \(items.count) \(cat.done.lowercased())").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
@@ -553,7 +557,7 @@ struct LayersScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "square.3.layers.3d", color: .pink, title: "Layers", sub: "\(cats.filter { !store.s.hidden.contains($0.id) }.count) of \(cats.count) categories on the map")
+                    Header(symbol: "square.3.layers.3d", color: Color.pink, title: "Layers", sub: "\(cats.filter { !store.s.hidden.contains($0.id) }.count) of \(cats.count) categories on the map")
                     HStack(spacing: 8) {
                         wide("Show all") { store.s.hidden = [] }
                         wide("Hide all") { store.s.hidden = cats.map(\.id) }
@@ -572,7 +576,7 @@ struct LayersScreen: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(c.name).foregroundStyle(store.s.hidden.contains(c.id) ? .secondary : .primary)
                                 HStack(spacing: 8) {
-                                    ProgressView(value: Double(seen), total: Double(max(1, items.count))).tint(c.tint).frame(maxWidth: 110)
+                                    Bar(seen, of: max(1, items.count), c.tint).frame(maxWidth: 110)
                                     Text("\(seen) / \(items.count) \(c.done.lowercased())").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                                 }
                             }
@@ -580,12 +584,12 @@ struct LayersScreen: View {
                     }
                     .tint(.green)
                 }
-            } header: { Text("Categories") } footer: { Text("Characters and vehicles show from their chips. The same switches live in Settings.") }
+            } header: { Text("Categories") } footer: { Note("Characters and vehicles show from their chips. The same switches live in Settings.") }
         }
         .cardChrome()
     }
     func wide(_ t: String, _ f: @escaping () -> Void) -> some View {
-        Button(action: f) { Text(t).font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 48).foregroundStyle(.pink).background(Color.softFill, in: Capsule()) }
+        Button(action: f) { Text(t).font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button).foregroundStyle(Color.pink).background(Color.softFill, in: Capsule()) }
             .buttonStyle(.plain)
     }
 }
@@ -600,13 +604,13 @@ struct PinScreen: View {
         if let i = index, let pins = store.s.pins {
             CardList {
                 Section {
-                    Header(symbol: "mappin", color: .pink, title: pins[i].name, sub: "Your pin")
+                    Header(symbol: "mappin", color: Color.pink, title: pins[i].name, sub: "Your pin")
                         .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
                 }
                 Section {
                     TextField("Name", text: Binding(get: { index.flatMap { store.s.pins?[$0].name } ?? "" }, set: { v in if let i = index { store.s.pins?[i].name = v.isEmpty ? "My pin" : v } }))
                     TextField("A note: what's here, what to come back for", text: Binding(get: { index.flatMap { store.s.pins?[$0].note } ?? "" }, set: { v in if let i = index { store.s.pins?[i].note = v } }), axis: .vertical).lineLimit(3...6)
-                } footer: { Text("Only you see your pins. Sign in to keep them on every device.") }
+                } footer: { Note("Only you see your pins. Sign in to keep them on every device.") }
                 NearbySection(at: CGPoint(x: pins[i].x, y: pins[i].y), count: 5)
                 Section {
                     Button("Delete pin", role: .destructive) { store.s.pins?.remove(at: i); model.route = nil; model.selected = nil }

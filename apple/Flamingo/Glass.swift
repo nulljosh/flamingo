@@ -14,9 +14,15 @@ extension View {
         #endif
     }
     func fallbackGlass<S: Shape>(_ shape: S) -> some View {
+        #if os(macOS)
+        self.background(Color.mode("#ffffff", "#2b2f35").opacity(0.94), in: shape)
+            .overlay(shape.stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.14), radius: 10, y: 3)
+        #else
         self.background(.regularMaterial, in: shape)
             .overlay(shape.stroke(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.08)], startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
             .shadow(color: .black.opacity(0.12), radius: 16, y: 6)
+        #endif
     }
 }
 

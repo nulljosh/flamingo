@@ -6,8 +6,8 @@ extension Color {
     #if os(macOS)
     static let softFill = Color.primary.opacity(0.08)
     static let faint = Color(nsColor: .tertiaryLabelColor)
-    static let page = Color(nsColor: .windowBackgroundColor)
-    static let card = Color(nsColor: .controlBackgroundColor)
+    static let page = Color.mode("#f3f5f8", "#1b1e22")   // the system's own window grey picks up the wallpaper's colour
+    static let card = Color.primary.opacity(0.05)
     static let paper = Color(nsColor: .textBackgroundColor)
     #else
     static let softFill = Color(uiColor: .tertiarySystemFill)
@@ -16,6 +16,52 @@ extension Color {
     static let card = Color(uiColor: .secondarySystemGroupedBackground)
     static let paper = Color(uiColor: .systemBackground)
     #endif
+    // one colour for light mode, one for dark
+    static func mode(_ light: String, _ dark: String) -> Color {
+        #if os(macOS)
+        Color(nsColor: NSColor(name: nil) { NSColor(Color(hex: $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)) })
+        #else
+        Color(uiColor: UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) })
+        #endif
+    }
+}
+
+// How tall the main buttons are: a thumb's width on iPhone, a pointer's on Mac.
+enum Size {
+    #if os(macOS)
+    static let phone = false
+    static let button: CGFloat = 34, field: CGFloat = 32, close: CGFloat = 26, tick: CGFloat = 36, badge: CGFloat = 44, tile: CGFloat = 40
+    #else
+    static let phone = true
+    static let button: CGFloat = 48, field: CGFloat = 44, close: CGFloat = 30, tick: CGFloat = 48, badge: CGFloat = 52, tile: CGFloat = 48
+    #endif
+}
+
+// How much of something is done. Empty means empty: the system's bar shows a dot at zero on Mac.
+struct Bar: View {
+    let n: Double, of: Double, tint: Color
+    init(_ n: Int, of: Int, _ tint: Color) { self.n = Double(n); self.of = Double(max(1, of)); self.tint = tint }
+    var body: some View {
+        GeometryReader { g in
+            Capsule().fill(Color.softFill)
+            if n > 0 { Capsule().fill(tint).frame(width: max(g.size.height, g.size.width * min(1, n / of))) }
+        }
+        .frame(height: 5)
+        .accessibilityElement().accessibilityLabel("Progress").accessibilityValue("\(Int(n)) of \(Int(of))")
+    }
+}
+
+// The small print under a section.
+struct Note: View {
+    let text: String
+    init(_ t: String) { text = t }
+    var body: some View {
+        #if os(macOS)
+        Text(text).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+        #else
+        Text(text)
+        #endif
+    }
 }
 
 // A scrolling page of grouped rows: an inset grouped List on iPhone, a grouped Form (as in System Settings) on Mac.

@@ -24,12 +24,17 @@ struct StoryView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
                         (Text("\(n)").font(.system(size: 44, weight: .bold)) + Text(" / \(ms.count) missions").font(.body).foregroundColor(.secondary)).monospacedDigit()
-                        ProgressView(value: Double(n), total: Double(ms.count)).tint(.pink).scaleEffect(y: 1.6)
+                        Bar(n, of: ms.count, Color.pink).scaleEffect(y: 1.5)
                         if let next { (Text("Next up: ").foregroundColor(.secondary) + Text(whereText(next)).bold()).font(.subheadline) } else { Text("Story complete.").bold() }
                     }
                     .padding(.vertical, 6)
                 }
-                Section { Button(action: openLeft) { LeftLabel() } }
+                Section {
+                    Button(action: openLeft) {
+                        HStack { LeftLabel(); Spacer(); Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary) }.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
                 Section {
                     HStack {
                         Text("Completion on your save")
@@ -39,7 +44,7 @@ struct StoryView: View {
                             Text("%")
                         }
                         .font(.title3.weight(.semibold)).monospacedDigit()
-                        .padding(.horizontal, 12).frame(height: 44).background(Color.softFill, in: Capsule())
+                        .padding(.horizontal, 12).frame(height: Size.field).background(Color.softFill, in: Capsule())
                     }
                     if let p = Double(pct.replacingOccurrences(of: ",", with: ".")) {
                         let k = Story.missionsDone(p, total: ms.count)
@@ -52,8 +57,8 @@ struct StoryView: View {
                                 store.s.done = d
                                 focused = false
                             } label: {
-                                Label("Mark the first \(k) done", systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 48)
-                                    .foregroundStyle(.pink).background(Color.softFill, in: Capsule())
+                                Label("Mark the first \(k) done", systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
+                                    .foregroundStyle(Color.pink).background(Color.softFill, in: Capsule())
                             }
                             .buttonStyle(.plain)
                         }
@@ -61,7 +66,7 @@ struct StoryView: View {
                     } else {
                         Text("Enter the % from your save's pause menu and Flamingo guesses where you are.").font(.subheadline).foregroundStyle(.secondary)
                     }
-                } header: { Text("Where am I?") } footer: { Text("A guess. It assumes the story is about \(Int(Story.share))% of a 100% save, as in GTA V. Rockstar hasn't published the real weights.") }
+                } header: { Text("Where am I?") } footer: { Note("A guess. It assumes the story is about \(Int(Story.share))% of a 100% save, as in GTA V. Rockstar hasn't published the real weights.") }
                 ForEach(1...5, id: \.self) { ch in
                     let cm = ms.filter { $0.chapter == ch }
                     Section {
@@ -78,7 +83,7 @@ struct StoryView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(c.name)
                                 HStack(spacing: 8) {
-                                    ProgressView(value: Double(seen), total: Double(max(1, items.count))).tint(c.tint).frame(maxWidth: 110)
+                                    Bar(seen, of: max(1, items.count), c.tint).frame(maxWidth: 110)
                                     Text("\(seen) / \(items.count) \(c.done.lowercased())").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                                 }
                             }
@@ -118,12 +123,12 @@ struct StoryView: View {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundStyle(done ? Color.green : Color.faint)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(store.missionName(m)).foregroundStyle(done ? .secondary : .primary)
-                    (isNext ? Text("Next up · ").foregroundColor(.pink).bold() : Text("")) + Text(m.who.isEmpty ? "Jason or Lucia" : m.who.joined(separator: " and ")).foregroundColor(.secondary)
+                    (isNext ? Text("Next up · ").foregroundColor(Color.pink).bold() : Text("")) + Text(m.who.isEmpty ? "Jason or Lucia" : m.who.joined(separator: " and ")).foregroundColor(.secondary)
                         .font(.subheadline)
                 }
                 .font(.body)
                 Spacer()
-                if m.heist { Text("Heist").font(.caption2.weight(.bold)).foregroundStyle(.pink).padding(.horizontal, 7).padding(.vertical, 2).background(Color.pink.opacity(0.13), in: Capsule()) }
+                if m.heist { Text("Heist").font(.caption2.weight(.bold)).foregroundStyle(Color.pink).padding(.horizontal, 7).padding(.vertical, 2).background(Color.pink.opacity(0.13), in: Capsule()) }
             }
         }
         .buttonStyle(.plain)

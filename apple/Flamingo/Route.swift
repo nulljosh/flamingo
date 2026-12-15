@@ -81,7 +81,7 @@ struct TripScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "point.topleft.down.to.point.bottomright.curvepath.fill", color: region.tint, title: "Route through \(region.short)",
+                    Header(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: region.tint, title: "Route through \(region.short)",
                            sub: "\(stops.count) stops · about \(km < 10 ? String(format: "%.1f", km) : String(Int(km.rounded()))) km")
                     Text("The shortest order through every place you haven't visited, as the crow flies. Tick places off as you go and plan again.")
                 }
