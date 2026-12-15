@@ -1,6 +1,5 @@
-// Hero, after Keyrate's keyboard: Flamingo's own object under the title. The map of Leonida lies tilted on the desk,
-// and its pins drop in one by one, region by region, then a name card cycles through real places. Layers move at their
-// own speed on scroll.
+// Hero: the map of Leonida lies on the water under the title. Its pins drop in one by one, region by region, then the
+// chip under the buttons names a real place and lifts its pin. The map moves a little slower than the page.
 const NS = "http://www.w3.org/2000/svg"
 const ground = document.getElementById("mapboard"), card = document.getElementById("dPlace")
 const data = await (await fetch("/data/leonida.json")).json()
@@ -34,29 +33,39 @@ m.roads.forEach(r => el("path", { class: "h-road", d: smooth(r.pts, false) }, sv
 
 // pins, ordered from the Keys up to the park so they land like a wave
 const pins = data.places.filter(p => p.x != null && p.cat !== "people" && p.cat !== "vehicle").sort((a, b) => b.y - a.y)
-const g = el("g", {}, svg), dots = []
+// each place has a dot on the tilted map (unseen) and a pin laid over it, so the pins stay round at any angle
+const g = el("g", {}, svg), over = ground.appendChild(document.createElement("div")), dots = []
+over.className = "h-pins"
 pins.forEach((p, i) => {
-  const d = el("g", { class: "h-pin", transform: `translate(${p.x} ${p.y})` }, g)
+  const at = el("circle", { cx: p.x, cy: p.y, r: 1, fill: "none" }, g), d = document.createElement("i")
   d.style.setProperty("--c", cat[p.cat].color); d.style.animationDelay = `${.4 + i * .028}s`
-  el("circle", { r: 9.5, class: "h-pin-dot" }, d)
-  dots.push({ p, d })
+  over.append(d); dots.push({ p, d, at })
 })
+function lay() {
+  const o = ground.getBoundingClientRect()
+  const spots = dots.map(({ at }) => at.getBoundingClientRect())
+  dots.forEach(({ d }, i) => { const r = spots[i], y = r.top - o.top; d.style.left = `${r.left + r.width / 2 - o.left}px`; d.style.top = `${y}px`; d.style.zIndex = Math.round(y); d.style.setProperty("--k", Math.min(1.25, .72 + y / 620).toFixed(2)) })
+}
+lay(); addEventListener("resize", lay)
 
-// the name card: a real place, its pin lifted
+// the chip: a real place, its pin lifted. Only pins in plain view, not the ones under the dock or past the edge.
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-const tour = ["jasons-house", "ocean-beach", "allied-crystal", "starlet-motel", "watson-bay", "kalaga-lookout", "jack-of-hearts", "gellhorn-raceway", "leonida-penitentiary", "vercetti-estate"]
+const scene = document.querySelector(".hero-card"), dock = document.querySelector(".dock")
+function inView({ d }) {
+  const r = d.getBoundingClientRect(), s = scene.getBoundingClientRect(), k = dock.getBoundingClientRect()
+  return r.left > s.left + 16 && r.right < s.right - 16 && r.bottom < s.bottom - 16 && !(r.bottom > k.top - 8 && r.right > k.left && r.left < k.right)
+}
 let k = 0
 function next() {
-  const id = tour[k++ % tour.length], p = data.places.find(x => x.id === id), dot = dots.find(x => x.p.id === id)
-  dots.forEach(x => x.d.classList.remove("on")); dot?.d.classList.add("on")
-  if (card) { card.style.setProperty("--c", cat[p.cat].color); card.querySelector("b").textContent = p.name; card.querySelector("small").textContent = `${cat[p.cat].one} · ${region[p.region].short}`; card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap") }
+  const seen = dots.filter(inView); if (!seen.length) return
+  const { p, d } = seen[k = (k + 7) % seen.length]
+  dots.forEach(x => x.d.classList.toggle("on", x.d === d))
+  card.style.setProperty("--c", cat[p.cat].color); card.querySelector("b").textContent = p.name; card.querySelector("small").textContent = `${cat[p.cat].one} · ${region[p.region].short}`
+  card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap")
 }
 setTimeout(() => { next(); if (!still) setInterval(next, 2600) }, still ? 0 : 2400)
 
-// parallax: the board sinks slower than the page
-const sky = document.getElementById("hsky")
 if (!still) addEventListener("scroll", () => {
   const y = scrollY
-  ground.style.transform = `translateY(${y * .25}px)`
-  if (sky) sky.style.transform = `translateY(${y * .45}px)`
+  ground.style.transform = `translateY(${y * .12}px)`
 }, { passive: true })

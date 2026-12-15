@@ -11,7 +11,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const icon = id => `<svg class="i"><use href="#i-${id.startsWith("set:") ? (layer[id.slice(4)] ? id.slice(4) : "collectible") : id}"/></svg>`
 const NS = "http://www.w3.org/2000/svg"
 
-const data = await (await fetch("../data/leonida.json?v=20")).json()
+const data = await (await fetch("../data/leonida.json?v=21")).json()
 const cat = Object.fromEntries(data.categories.map(c => [c.id, c]))
 const region = Object.fromEntries(data.regions.map(r => [r.id, r]))
 const place = Object.fromEntries(data.places.map(p => [p.id, p]))
@@ -37,7 +37,7 @@ const foundOf = c => Math.min(c.total, Math.max(st.found[c.id] || 0, ticked(c)))
 const countBy = (c, k) => { st.found[c.id] = Math.max(ticked(c), Math.min(c.total, foundOf(c) + k)); save() }
 const huntPins = () => filter?.startsWith("set:") && !hits && !trip ? sets[filter.slice(4)] || [] : null
 async function loadSets(file, wait = 3000) {
-  const r = await fetch(`../data/${file}.json?v=20`).then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch(`../data/${file}.json?v=21`).then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => loadSets(file, Math.min(60000, wait * 2)), wait); return }
   for (const s of r.sets) {
     const note = (coll[s.id] || layer[s.id]).note
@@ -222,7 +222,7 @@ function drawWorld() {
 // Real streets and highways, traced from the GTADB tiles. They load after the map. One path per square of the map, so the
 // browser can skip the ones off screen.
 async function drawStreets(wait = 4000) {
-  const r = await fetch("../data/streets.json?v=20").then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch("../data/streets.json?v=21").then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => drawStreets(Math.min(60000, wait * 2)), wait); return }   // a dropped connection: try again, less and less often
   for (const [k, cls] of [["streets", "street"], ["highways", "highway"]]) {
     const cells = {}
