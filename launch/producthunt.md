@@ -31,3 +31,5 @@ Free.
 Links:
 Web: https://flamingo.jaybulb.com
 GitHub: https://github.com/nulljosh/flamingo
+
+Post: https://www.producthunt.com/posts/flamingo-7 (scheduled for 2026-12-16, 12:01 a.m. PT)
