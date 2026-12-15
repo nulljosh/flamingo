@@ -123,6 +123,21 @@ final class Drive {
         await key("\u{1b}", 53); await wait()
         check(model.filter == nil, "closing it puts the pins away")
 
+        // shops: a kind on the map, one of them, back to the list, and kept on the map with the places
+        model.open(.layer("gas")); await wait()
+        check(model.filter == "set:gas" && ui.side == .cat("service"), "a kind of shop puts its pins on the map", "\(model.filter ?? "nothing"), \(String(describing: ui.side))")
+        let g = Finds.sets["gas"]![0]
+        model.go(Cam(s: k, x: model.size.width / 2 - g.point.x * k, y: model.size.height / 2 - g.point.y * k), animated: false); await wait(0.4)
+        await click(spot(g.point.x, g.point.y))
+        check(model.selected == g.id, "clicking a gas station opens its card", model.selected ?? "nothing")
+        await key("[", 33, .command); await wait()
+        check(model.selected == nil && model.filter == "set:gas", "Back returns to the list", "\(model.selected ?? "none"), \(model.filter ?? "none")")
+        await key("\u{1b}", 53); await wait()
+        let gas = D.layers["gas"]!; store.setOn(gas, true); await wait(0.4)
+        await click(spot(g.point.x, g.point.y))
+        check(model.filter == nil && model.selected == g.id, "a kind kept on the map can be clicked", "\(model.filter ?? "none"), \(model.selected ?? "nothing")")
+        store.setOn(gas, false); await key("\u{1b}", 53); await wait()
+
         // your own pin
         let before = store.s.pins?.count ?? 0
         let id = store.addPin(x: 640, y: 540); model.open(.pin(id)); await wait(0.5)

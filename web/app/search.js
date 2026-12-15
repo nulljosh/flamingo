@@ -67,9 +67,18 @@ export function search(data, query, { spoilers = false, limit = 60 } = {}) {
     const s = score(c.name, q)
     if (s) out.push({ kind: "collectible", item: c, score: s })
   }
+  // a kind of shop by its name or what else people call it, then single shops by name
+  for (const l of data.layers || []) {
+    const s = Math.max(score(l.name, q), score(l.one, q), (" " + norm(l.also)).includes(" " + q) ? 55 : 0)
+    if (s) out.push({ kind: "layer", item: l, score: s + 5 })
+  }
+  for (const p of data.spots || []) {
+    const s = score(p.name, q) * .9
+    if (s) out.push({ kind: "spot", item: p, score: s })
+  }
   if (!out.length) {
     const add = (kind, list, name) => list.forEach(item => near(name(item), q) && out.push({ kind, item, score: 10 }))
-    add("region", data.regions, r => r.name); add("place", data.places, p => p.name); add("collectible", data.collectibles, c => c.name)
+    add("region", data.regions, r => r.name); add("place", data.places, p => p.name); add("collectible", data.collectibles, c => c.name); add("layer", data.layers || [], l => l.name)
     if (spoilers) add("mission", data.missions, m => m.name)
   }
   const seen = {}   // the limit is per kind, so many places can't push the missions out

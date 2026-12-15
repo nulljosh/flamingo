@@ -96,3 +96,8 @@ test("search: a typo still finds the place, and only when nothing else matches",
   assert.deepEqual(names("zzzz"), []); assert.deepEqual(names("xq"), [])
   assert.ok(names("pawn").every(n => search(data, "pawn").length > 5))
 })
+
+test("a kind of shop is found by its name and by what people call it", () => {
+  const first = q => search(data, q).find(r => r.kind === "layer")?.item.id
+  assert.deepEqual(["gas", "petrol", "ammunation", "respray", "cash machine", "haircut", "Pay n Spray"].map(first), ["gas", "gas", "guns", "spray", "atm", "hair", "spray"])
+})

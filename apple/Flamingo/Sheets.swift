@@ -5,8 +5,10 @@ struct SheetRoot: View {
     let start: Route
     @EnvironmentObject var model: MapModel
     @State private var path: [Route]
-    init(start: Route) {
-        if case .place(let id) = start, let set = D.places[id]?.set { self.start = .collectible(set); _path = State(initialValue: [start]) }
+    init(start: Route, filter: String? = nil) {
+        if case .place(let id) = start, let set = D.places[id]?.set, D.layers[set] == nil { self.start = .collectible(set); _path = State(initialValue: [start]) }
+        // a shop picked while its kind fills the map: the list stays one step back
+        else if case .place(let id) = start, let p = D.places[id], let set = p.set, p.cat == filter { self.start = .layer(set); _path = State(initialValue: [start]) }
         else { self.start = start; _path = State(initialValue: []) }
     }
     #if os(macOS)
@@ -45,6 +47,7 @@ struct SheetRoot: View {
         case .region(let id): RegionScreen(region: D.regions[id]!)
         case .mission(let id): MissionScreen(mission: D.missions[id]!)
         case .collectible(let id): CollectibleScreen(item: D.collectibles[id]!, onTop: path.isEmpty || path.last == r)
+        case .layer(let id): LayerScreen(layer: D.layers[id]!, onTop: path.isEmpty || path.last == r)
         case .list(let id): ListScreen(cat: D.cats[id]!)
         case .trip(let id): TripScreen(region: D.regions[id]!)
         }
@@ -158,6 +161,22 @@ struct CollectibleRow: View {
     }
 }
 
+struct LayerRow: View {
+    let l: Layer
+    @EnvironmentObject var store: Store
+    var body: some View {
+        RowLink(value: Route.layer(l.id)) {
+            HStack(spacing: 12) {
+                Badge(symbol: l.symbol, color: l.tint)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(l.name)
+                    Text("\(l.total) in Leonida\(store.isOn(l) ? " · on the map" : "")").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
 struct SearchScreen: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var model: MapModel
@@ -216,6 +235,20 @@ struct SearchScreen: View {
                     }
                     .padding(.vertical, 6)
                 }
+                Section("Shops & services") {
+                    LazyVGrid(columns: cols, spacing: 12) {
+                        ForEach(D.data.layers) { l in
+                            TileLink(value: Route.layer(l.id)) {
+                                VStack(spacing: 6) {
+                                    Badge(symbol: l.symbol, color: l.tint, size: Size.tile)
+                                    Text(l.shortName).font(.caption).multilineTextAlignment(.center).lineLimit(l.shortName.contains(" ") ? 2 : 1).minimumScaleFactor(0.7).foregroundStyle(.primary)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
                 Section("Regions") { ForEach(D.data.regions) { RegionRow(r: $0) } }
                 Section { } footer: { Note(D.data.disclaimer) }
             } else {
@@ -232,7 +265,10 @@ struct SearchScreen: View {
                     let regions: [Region] = hits.compactMap { if case .region(let r) = $0 { r } else { nil } }
                     let missions: [Mission] = hits.compactMap { if case .mission(let m) = $0 { m } else { nil } }
                     let colls: [Collectible] = hits.compactMap { if case .collectible(let c) = $0 { c } else { nil } }
-                    let lettered = places.filter(\.pinned).prefix(26).map(\.id)
+                    let kinds: [Layer] = hits.compactMap { if case .layer(let l) = $0 { l } else { nil } }
+                    let shops: [Place] = hits.compactMap { if case .shop(let p) = $0 { p } else { nil } }
+                    let lettered = (places.filter(\.pinned) + shops).prefix(26).map(\.id)
+                    if !kinds.isEmpty { Section { ForEach(kinds) { LayerRow(l: $0) } } }
                     if !lettered.isEmpty {
                         Section {
                             Button { model.peek = true; model.zoomTo(lettered.compactMap { D.places[$0] }, bottom: 440) } label: {
@@ -244,6 +280,7 @@ struct SearchScreen: View {
                         }
                     }
                     if !places.isEmpty { Section("Places") { ForEach(places) { PlaceRow(p: $0, letter: lettered.firstIndex(of: $0.id).map { String(UnicodeScalar(65 + $0)!) }) } } }
+                    if !shops.isEmpty { Section("Shops & services") { ForEach(shops) { PlaceRow(p: $0, letter: lettered.firstIndex(of: $0.id).map { String(UnicodeScalar(65 + $0)!) }) } } }
                     if !regions.isEmpty { Section("Regions") { ForEach(regions) { RegionRow(r: $0) } } }
                     if !missions.isEmpty { Section("Missions") { ForEach(missions) { MissionRow(m: $0) } } }
                     if !colls.isEmpty { Section("Collectibles") { ForEach(colls) { CollectibleRow(c: $0) } } }
@@ -278,7 +315,8 @@ struct SearchScreen: View {
 
 extension SearchScreen {
     func updateHits() {
-        let ids: [String] = Search.run(q, spoilers: store.s.spoilers).compactMap { if case .place(let p) = $0, p.pinned { p.id } else { nil } }
+        let found = Search.run(q, spoilers: store.s.spoilers)
+        let ids: [String] = found.compactMap { if case .place(let p) = $0, p.pinned { p.id } else { nil } } + found.compactMap { if case .shop(let p) = $0 { p.id } else { nil } }
         model.hits = ids.isEmpty ? nil : Array(ids.prefix(26))
         if ProcessInfo.processInfo.arguments.contains("-qaShowHits"), let h = model.hits {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { model.peek = true; model.zoomTo(h.compactMap { D.places[$0] }, bottom: 440) }
@@ -330,13 +368,15 @@ struct PlaceScreen: View {
                     Text(place.note).font(.body)
                     HStack(spacing: 8) {
                         let v = store.s.visited[place.id] != nil
-                        Button { store.toggleVisited(place.id) } label: {
-                            Label(v ? cat.done : cat.todo, systemImage: "checkmark").labelStyle(TightLabel()).frame(maxWidth: .infinity).frame(height: Size.button)
-                                .foregroundStyle(v ? .white : Color.pink).background(v ? Color.pink : Color.softFill, in: Capsule())
+                        if !cat.shop {
+                            Button { store.toggleVisited(place.id) } label: {
+                                Label(v ? cat.done : cat.todo, systemImage: "checkmark").labelStyle(TightLabel()).frame(maxWidth: .infinity).frame(height: Size.button)
+                                    .foregroundStyle(v ? .white : Color.pink).background(v ? Color.pink : Color.softFill, in: Capsule())
+                            }
                         }
                         let f = store.s.fav?[place.id] != nil
                         Button { store.toggleFav(place.id) } label: {
-                            Label(f ? "Saved" : "Save", systemImage: f ? "star.fill" : "star").labelStyle(TightLabel()).padding(.horizontal, 16).frame(height: Size.button)
+                            Label(f ? "Saved" : "Save", systemImage: f ? "star.fill" : "star").labelStyle(TightLabel()).padding(.horizontal, 16).frame(maxWidth: cat.shop ? .infinity : nil).frame(height: Size.button)
                                 .foregroundStyle(f ? .white : Color.pink).background(f ? Color.pink : Color.softFill, in: Capsule())
                         }
                         ShareLink(item: URL(string: "https://flamingo.jaybulb.com/app/#place/\(place.id)")!) {
@@ -351,7 +391,10 @@ struct PlaceScreen: View {
             if let code = place.code {
                 Section { LabeledContent("Safe code") { Text(code).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.primary).textSelection(.enabled) } }
             }
-            if place.pinned { NearbySection(at: place.point, count: 3, skip: place.id, set: place.set) }
+            if place.pinned {
+                NearbySection(at: place.point, count: 3, skip: place.id, set: place.set)
+                HandySection(at: place.point, skip: place.id, set: place.set)
+            }
             if let parent = place.at.flatMap({ D.places[$0] }) { Section("Found at") { PlaceRow(p: parent) } }
             if !here.isEmpty { Section("Here") { ForEach(here) { PlaceRow(p: $0) } } }
             if !ms.isEmpty { Section("Missions that start here") { ForEach(ms) { MissionRow(m: $0) } } }
@@ -362,6 +405,7 @@ struct PlaceScreen: View {
         .cardChrome()
         .onAppear {
             model.selected = place.id; model.focus(place)
+            if cat.shop { return }   // a shop from a search or a list leaves the map as it was
             if place.set != nil { model.filter = place.cat } else if !store.isQA { store.remember(place: place.id) }
         }
     }
@@ -520,6 +564,48 @@ struct CollectibleScreen: View {
     }
 }
 
+// one kind of shop: what it's for, a switch to keep it on the map with everything else, and where they all are
+struct LayerScreen: View {
+    let layer: Layer
+    var onTop = true
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var model: MapModel
+    var body: some View {
+        let pins = Finds.sets[layer.id] ?? [], cat = D.cats[layer.cat]!
+        CardList {
+            Section {
+                VStack(alignment: .leading, spacing: 14) {
+                    Header(symbol: layer.symbol, color: layer.tint, title: layer.name, sub: "\(layer.total) in Leonida")
+                    Text(layer.note)
+                    if layer.tick != nil {
+                        let seen = pins.filter { store.s.visited[$0.id] != nil }.count
+                        Bar(seen, of: max(1, layer.total), Color.pink)
+                        Text("\(seen) of \(layer.total) \(cat.done.lowercased())").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                }
+                .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+            }
+            Section {
+                Toggle(isOn: Binding(get: { store.isOn(layer) }, set: { store.setOn(layer, $0) })) {
+                    VStack(alignment: .leading, spacing: 2) { Text("Keep on the map"); Text("Show these along with everything else").font(.subheadline).foregroundStyle(.secondary) }
+                }
+                .tint(.green)
+            }
+            ForEach(D.data.regions) { r in
+                let g = pins.filter { $0.region == r.id }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+                if !g.isEmpty {
+                    Section { ForEach(g) { p in if layer.tick != nil { TickRow(p: p, cat: cat) } else { PlaceRow(p: p) } } } header: {
+                        HStack { Text(r.name); Spacer(); Text("\(layer.tick == nil ? "" : "\(g.filter { store.s.visited[$0.id] != nil }.count) / ")\(g.count)").monospacedDigit() }
+                    }
+                }
+            }
+            Section { } footer: { Text("Spots from [GTAVIMap](https://jeanropke.github.io/GTAVIMap/).") }
+        }
+        .cardChrome()
+        .onAppear { if onTop { model.showShops(layer) } }
+    }
+}
+
 struct ListScreen: View {
     let cat: Category
     @EnvironmentObject var store: Store
@@ -545,6 +631,8 @@ struct ListScreen: View {
                     let ms = D.data.missions.filter { $0.chapter == ch }
                     Section(store.chapterName(ms[0])) { ForEach(ms) { MissionRow(m: $0) } }
                 }
+            } else if cat.id == "service" {
+                ForEach(D.data.layerGroups) { g in Section(g.name) { ForEach(D.data.layers.filter { $0.group == g.id }) { LayerRow(l: $0) } } }
             } else if cat.id == "collectible" {
                 Section { ForEach(D.data.collectibles) { CollectibleRow(c: $0) } }
             } else {
@@ -568,6 +656,7 @@ struct ListScreen: View {
     @ViewBuilder func row(_ p: Place) -> some View { if cat.tick != nil { TickRow(p: p, cat: cat) } else { PlaceRow(p: p) } }
     var subtitle: String {
         cat.id == "mission" ? "\(D.data.missions.filter { store.s.done[$0.id] != nil }.count) of \(D.data.missions.count) done"
+            : cat.id == "service" ? "\(D.data.layers.reduce(0) { $0 + $1.total }.formatted()) in Leonida"
             : cat.id == "collectible" ? "\(D.data.collectibles.count) sets" : "\(D.data.places.filter { $0.cat == cat.id }.count) in Leonida"
     }
 }
@@ -575,15 +664,16 @@ struct ListScreen: View {
 // Every category on the map with its count, how many you've visited, and a switch. Show all / Hide all on top.
 struct LayersScreen: View {
     @EnvironmentObject var store: Store
+    var on: Int { D.data.layers.filter { store.isOn($0) }.count }
     var cats: [Category] { D.data.categories.filter { c in c.id != "people" && c.id != "vehicle" && D.pinned.contains { $0.cat == c.id } } }
     var body: some View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "square.3.layers.3d", color: Color.pink, title: "Layers", sub: "\(cats.filter { !store.s.hidden.contains($0.id) }.count) of \(cats.count) categories on the map")
+                    Header(symbol: "square.3.layers.3d", color: Color.pink, title: "Layers", sub: "\(cats.filter { !store.s.hidden.contains($0.id) }.count) of \(cats.count) categories\(on > 0 ? " and \(on) kind\(on > 1 ? "s" : "") of shop" : "") on the map")
                     HStack(spacing: 8) {
                         wide("Show all") { store.s.hidden = [] }
-                        wide("Hide all") { store.s.hidden = cats.map(\.id) }
+                        wide("Hide all") { store.s.hidden = cats.map(\.id); store.s.on = [] }
                     }
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
@@ -607,7 +697,23 @@ struct LayersScreen: View {
                     }
                     .tint(.green)
                 }
-            } header: { Text("Categories") } footer: { Note("Characters and vehicles show from their chips. The same switches live in Settings.") }
+            } header: { Text("Categories") }
+            ForEach(D.data.layerGroups) { g in
+                Section {
+                    ForEach(D.data.layers.filter { $0.group == g.id }) { l in
+                        Toggle(isOn: Binding(get: { store.isOn(l) }, set: { store.setOn(l, $0) })) {
+                            HStack(spacing: 12) {
+                                Badge(symbol: l.symbol, color: store.isOn(l) ? l.tint : Color.gray.opacity(0.5))
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(l.name).foregroundStyle(store.isOn(l) ? .primary : .secondary)
+                                    Text("\(l.total) in Leonida").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                }
+                            }
+                        }
+                        .tint(.green)
+                    }
+                } header: { Text(g.name) } footer: { if g.id == D.data.layerGroups.last?.id { Note("Shops show once you zoom in. Characters and vehicles show from their chips.") } }
+            }
         }
         .cardChrome()
     }
@@ -635,6 +741,7 @@ struct PinScreen: View {
                     TextField("A note: what's here, what to come back for", text: Binding(get: { index.flatMap { store.s.pins?[$0].note } ?? "" }, set: { v in if let i = index { store.s.pins?[i].note = v } }), axis: .vertical).lineLimit(3...6)
                 } footer: { Note("Only you see your pins. Sign in to keep them on every device.") }
                 NearbySection(at: CGPoint(x: pins[i].x, y: pins[i].y), count: 5)
+                HandySection(at: CGPoint(x: pins[i].x, y: pins[i].y))
                 Section {
                     Button("Delete pin", role: .destructive) { store.s.pins?.remove(at: i); model.route = nil; model.selected = nil }
                 }

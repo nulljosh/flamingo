@@ -46,8 +46,8 @@ enum Search {
         }
     }
     enum Hit: Hashable {
-        case place(Place), region(Region), mission(Mission), collectible(Collectible)
-        var type: Int { switch self { case .place: 0; case .region: 1; case .mission: 2; case .collectible: 3 } }
+        case place(Place), region(Region), mission(Mission), collectible(Collectible), layer(Layer), shop(Place)
+        var type: Int { switch self { case .place: 0; case .region: 1; case .mission: 2; case .collectible: 3; case .layer: 4; case .shop: 5 } }
     }
     // best first, at most `limit` of each type, so many places never push the missions out
     static func run(_ query: String, spoilers: Bool, limit: Int = 60) -> [Hit] {
@@ -75,13 +75,23 @@ enum Search {
             let s = score(c.name, q)
             if s > 0 { out.append((.collectible(c), s, c.name)) }
         }
+        // a kind of shop by its name or what else people call it, then single shops by name
+        for l in D.data.layers {
+            let s = max(score(l.name, q), score(l.one, q), (" " + norm(l.also)).contains(" " + q) ? 55 : 0)
+            if s > 0 { out.append((.layer(l), s + 5, l.name)) }
+        }
+        for p in D.shops {
+            let s = score(p.name, q) * 0.9
+            if s > 0 { out.append((.shop(p), s, p.name)) }
+        }
         if out.isEmpty {
+            for l in D.data.layers where near(l.name, q) { out.append((.layer(l), 10, l.name)) }
             for r in D.data.regions where near(r.name, q) { out.append((.region(r), 10, r.name)) }
             for p in D.data.places where near(p.name, q) { out.append((.place(p), 10, p.name)) }
             for c in D.data.collectibles where near(c.name, q) { out.append((.collectible(c), 10, c.name)) }
             if spoilers { for m in D.data.missions { if let name = m.name, near(name, q) { out.append((.mission(m), 10, name)) } } }
         }
-        var n = [0, 0, 0, 0]
+        var n = [0, 0, 0, 0, 0, 0]
         return out.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.2 < $1.2 }.map(\.0).filter { n[$0.type] += 1; return n[$0.type] <= limit }
     }
 }

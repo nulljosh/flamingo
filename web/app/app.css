@@ -326,3 +326,4 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 .field input:focus-visible, .acct-form input:focus-visible, .pin-form input:focus-visible, .pin-form textarea:focus-visible, .pct input:focus-visible { box-shadow: none !important; }
 .field:focus-within, .pct:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--pink) 30%, transparent); }
 .acct-form input:focus, .pin-form input:focus, .pin-form textarea:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--pink) 30%, transparent) !important; }
+.group.keep { margin-top: 16px; }

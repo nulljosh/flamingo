@@ -100,36 +100,39 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Only pins on screen are drawn, and the web app says so when a save fails.
 - Four older WAiNK pins moved to their real spots.
 
+## 6.0.0 (2026-12-15): the whole state
+- 1,139 shops and services in 22 kinds, from GTAVIMap: gas, Pay 'n' Spray, mod shops, garages, chargers, ATMs, banks, guns, clothes, food, bars, trains and more. They stay off the map until you pick a kind, and any kind can be kept on with everything else from Layers.
+- "Handy nearby" on every place and every pin of your own: the closest gas, Pay 'n' Spray, gun store, ATM and mod shop, with distances.
+- Search finds kinds by what people call them ("petrol", "haircut") and single shops by name.
+- A shop we already had as a place is the same pin and the same card, not a second one.
+- ATMs and chargers have no name in the source, so they take their neighbourhood's from GTADB.
+
 ## Road to 100
-How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
+How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned twice on 2026-12-15: after launch, and again for v6 to v10 once the shop and activity data turned out to be usable and GTA Online had no date.
 
-### v4 Make the run trackable
-No minor here needs a new sync column.
-- 4.0.1 Fixes from the 2026-12-15 QA pass (done, see Feature grades).
-- 4.1 (done) Robberies (Joshua's favourite): every smash-and-grab shop in a tracker by region, "Hit" ticks, tips and safe codes. Shops with a sourced position also get a pin; no invented pins. Also: an id ledger test (ticks depend on ids never changing), one hashed data URL so the code and the data can't mismatch offline, and the data tests in CI.
-- 4.2 What's near here (done).
-- 4.3 What's left and the three-way merge (done).
-- 4.4 The Mac app and the iPhone catch-up (done).
-- 5.1 (was 4.5) Share a run: a route or a set of pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep.
+### v4 and v5 (done)
+Robberies, what's near, what's left, sync that merges, the Mac app, and collectibles as pins.
 
-### v5 Find everything
-- 5.0 (done) Collectibles as pins you can tick, in their own `items` list so they don't swamp search and place counts. Needs positions we're allowed to use for at least one large set; without them, v8 takes this number. Ships with the fixes that size needs: draw only the pins on screen, cap route stops, and warn when a save fails.
-- 5.x One collectible set per minor, as each is sourced.
+### v6 The whole state (done)
+Shops and services as layers, and the closest of each from any pin.
 
-### v6 Story in order
-- Mission starts pinned, spoilers opened chapter by chapter, then races and activities. Needs sourced start points.
-
-### v7 Fix it together
-- Report a wrong pin from its card, a review queue in jaybulb-api, and credit for accepted fixes. Needs Joshua to review.
+### v7 Things to do
+Races, gang hideouts, fishing, sunken treasure, safes, cars worth finding and random encounters, with ticks where the game has an end to them. Easter eggs stay behind the spoiler switch.
 
 ### v8 Everyone
-- Keyboard and VoiceOver walk the map, higher contrast, colours that work for colour blindness, then Spanish first. Nothing blocks this, so it moves up whenever v6 or v7 stalls.
+Spanish, on the web, iPhone and Mac. The map works from a keyboard and VoiceOver, pins don't rely on colour alone, and there's a high-contrast mode.
 
-### v9 Apple everywhere
-- The App Store (2.0.0 went back to review on 2026-12-15 with a simulator recording), links that open the app, the Mac app in the store, widgets, Spotlight. Needs Joshua's login and a newer Xcode than the iMac has.
+### v9 Together
+Share a run, a list or your pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep. Report a wrong pin from its card, with everything needed to fix it filled in.
 
-### v10 GTA Online
-- Waits for Rockstar: properties, weekly events, Online progress.
+### v10 Your 100%
+What a 100% save really needs and how far along you are, and a planner: say how long you've got and it lines up what to do next.
+
+### Waiting
+- **GTA Online.** No official date as of 2026-12-15. It was v10; it takes the next number after Rockstar ships it.
+- **Story in order** (mission starts on the map). Needs start positions from a source we can use.
+- **The App Store.** 2.0.0 went back to review on 2026-12-15. No new build until Apple decides; its notes must then cover the GTADB and GTAVIMap data.
+- **Links that open the app, widgets, Spotlight.** Need the store release and a newer Xcode than the iMac has.
 
 ### v100
 About 90 more themes players noticed. At six a year that's 15 years, so it's a record of upkeep, not a target. Before it means anything: every pin has a source, date, licence and permanent id; an approved fix ships with one command and can be rolled back; reports are answered within a week; old app versions still read new data; and it takes Joshua under an hour a week.

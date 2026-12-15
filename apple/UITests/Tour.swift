@@ -60,13 +60,23 @@ final class Tour: XCTestCase {
         check(text("Next nearest").waitForExistence(timeout: 5) || app.staticTexts["NEXT NEAREST"].exists, "one of them opens, with the next nearest"); shot("find"); close()
         tap(app.buttons["All"].firstMatch, "All")
 
+        // shops: a kind of shop, kept on the map with everything else
+        tap(app.buttons["Shops"].firstMatch, "Shops"); shot("shops"); tap(button("Gas stations"), "Gas stations")
+        check(text("57 in Leonida").waitForExistence(timeout: 5), "gas stations open"); shot("gas")
+        let keep = app.switches.firstMatch
+        if keep.waitForExistence(timeout: 5) { keep.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 0.6) }
+        check((keep.value as? String) == "1", "its switch turns on"); close()
+        tap(app.buttons["All"].firstMatch, "All, with shops kept on")
+
         // a place card: visited, saved, what's near
         tap(app.buttons["Search"].firstMatch, "Search for a place")
         let field = app.textFields.firstMatch; tap(field, "the search field"); field.typeText("shore court"); shot("search")
         tap(button("Shore Court Garage"), "Shore Court Garage")
         tap(app.buttons["Mark visited"].firstMatch, "Mark visited")
         check(app.buttons["Visited"].firstMatch.waitForExistence(timeout: 5), "marking a place visited")
-        check(text("Left to do nearby").exists || app.staticTexts["LEFT TO DO NEARBY"].exists, "a place card lists what's near"); shot("place"); close()
+        check(text("Left to do nearby").exists || app.staticTexts["LEFT TO DO NEARBY"].exists, "a place card lists what's near"); shot("place")
+        for _ in 0..<3 where !(text("Handy nearby").exists || app.staticTexts["HANDY NEARBY"].exists) { app.swipeUp(velocity: .slow) }
+        check(text("Handy nearby").exists || app.staticTexts["HANDY NEARBY"].exists, "and the closest gas, guns and cash"); shot("handy"); close()
 
         // a route through a region
         tap(app.buttons["Show all of Leonida"].firstMatch, "Show all of Leonida"); shot("overview")

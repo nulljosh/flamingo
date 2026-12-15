@@ -5,6 +5,7 @@
 // https://map.gtadb.org, traced into our own shapes by scripts/trace-coast.py (scripts/geo/leonida-geo.json). `tag` says how sure we are: confirmed (named by Rockstar), spotted (seen in official
 // footage, named by signage), guide (found in the released game, per at least one published guide), speculation (fan read).
 import { readFileSync, writeFileSync } from "node:fs"
+import { LAYERS, GROUPS } from "./layers.mjs"
 
 const W = 1000, H = 1200
 
@@ -268,17 +269,38 @@ chapters.forEach(([title, list], ci) => list.forEach((s, mi) => {
     name: name || null, who: who ? [...who].map(c => c === "J" ? "Jason" : "Lucia") : [], heist, ...(at ? { at } : {}) })
 }))
 
+// Regions come from our own shapes; a wreck out at sea takes the nearest one.
+const within = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [e, f] = poly[j]; if ((b > y) !== (f > y) && x < (e - a) * (y - b) / (f - b) + a) c = !c } return c }
+const edge = (x, y, poly) => Math.min(...poly.map(([a, b], i) => { const [e, f] = poly[(i + 1) % poly.length], d = (e - a) ** 2 + (f - b) ** 2, t = d ? Math.max(0, Math.min(1, ((x - a) * (e - a) + (y - b) * (f - b)) / d)) : 0; return Math.hypot(x - a - t * (e - a), y - b - t * (f - b)) }))
+const regionOf = (x, y) => (regions.find(r => within(x, y, r.poly)) || regions.reduce((a, r) => edge(x, y, r.poly) < edge(x, y, a.poly) ? r : a)).id
+// Shops and services (scripts/layers.mjs) the same way, in spots.json. One that is already a place here is listed by that
+// place's id, so it's one pin and one card.
+const plain = s => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "")
+const already = i => places.find(p => p.x != null && Math.hypot(p.x - i.x, p.y - i.y) < 2.5 && (plain(i.name).includes(plain(p.name)) || plain(p.name).includes(plain(i.name))))
+const rowsOf = l => {
+  const rows = [], used = new Set()
+  for (const i of spotsOf[l.id]) {
+    const p = i.name.startsWith(l.one + ",") ? null : already(i), id = p ? p.id : i.id
+    if (!used.has(id)) { used.add(id); rows.push([id, p ? p.x : i.x, p ? p.y : i.y, p ? p.region : regionOf(i.x, i.y), p ? p.name : i.name]) }
+  }
+  return rows
+}
+
 const found = JSON.parse(readFileSync(new URL("geo/leonida-items.json", import.meta.url)))
 const mapped = Object.fromEntries(found.sets.map(s => [s.id, { pre: s.pre, one: s.one }]))   // sets with a pin for every one
+const spots = JSON.parse(readFileSync(new URL("geo/leonida-spots.json", import.meta.url)))
+const spotsOf = Object.fromEntries(spots.layers.map(l => [l.id, l.items]))
 const data = {
   version: 3, updated: "2026-12-15", size: [W, H],
   disclaimer: "Unofficial fan map. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Pins are approximate.",
   metresPerUnit: +(1 / geo.transform.ax).toFixed(2),   // game metres per map unit, for route lengths
-  credits: "Map and landmark positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), map.gtadb.org. Traced and simplified. Collectible positions: GTAVIMap, jeanropke.github.io/GTAVIMap.",
+  credits: "Map and landmark positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), map.gtadb.org. Traced and simplified. Collectible, shop and service positions: GTAVIMap, jeanropke.github.io/GTAVIMap.",
   map,
   regions, categories, places, missions,
   tips,
   collectibles: collectibles.map(([id, name, total, need, note]) => ({ id, name, total, ...(need ? { need } : {}), note, ...mapped[id] })),
+  layerGroups: GROUPS,
+  layers: LAYERS.map(({ from, ...l }) => ({ ...l, total: rowsOf(l).length })),
 }
 writeFileSync(new URL("../web/data/leonida.json", import.meta.url), JSON.stringify(data))
 console.log(`places ${places.length} (${places.filter(p => p.x != null).length} pinned), missions ${missions.length}, collectibles ${collectibles.length}`)
@@ -290,13 +312,13 @@ const steps = line => line.flatMap(([x, y], i) => { const [a, b] = i ? line[i - 
 writeFileSync(new URL("../web/data/streets.json", import.meta.url), JSON.stringify({ source: roads.source, highways: roads.highways.map(steps), streets: roads.streets.map(steps) }))
 
 // Collectibles with known spots go in a file of their own too, so 763 pins never weigh down the map or the search:
-// per set, one row for each: [id, x, y, region, name]. Regions come from our own shapes; a wreck out at sea takes the nearest one.
-const within = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [e, f] = poly[j]; if ((b > y) !== (f > y) && x < (e - a) * (y - b) / (f - b) + a) c = !c } return c }
-const edge = (x, y, poly) => Math.min(...poly.map(([a, b], i) => { const [e, f] = poly[(i + 1) % poly.length], d = (e - a) ** 2 + (f - b) ** 2, t = d ? Math.max(0, Math.min(1, ((x - a) * (e - a) + (y - b) * (f - b)) / d)) : 0; return Math.hypot(x - a - t * (e - a), y - b - t * (f - b)) }))
-const regionOf = (x, y) => (regions.find(r => within(x, y, r.poly)) || regions.reduce((a, r) => edge(x, y, r.poly) < edge(x, y, a.poly) ? r : a)).id
+// per set, one row for each: [id, x, y, region, name].
 const items = { source: found.source, sets: found.sets.map(({ id, pre, one, items }) => {
   if (items.length !== collectibles.find(c => c[0] === id)[2]) throw new Error(`${id}: the pins and the total don't match`)
   return { id, pre, one, items: items.map((p, i) => [p.id, p.x, p.y, regionOf(p.x, p.y), p.name || `${one} ${i + 1}`]) }
 }) }
 writeFileSync(new URL("../web/data/items.json", import.meta.url), JSON.stringify(items))
 console.log(`collectible pins ${items.sets.reduce((n, s) => n + s.items.length, 0)} in ${items.sets.length} sets`)
+const layerRows = LAYERS.map(l => ({ id: l.id, items: rowsOf(l) }))
+writeFileSync(new URL("../web/data/spots.json", import.meta.url), JSON.stringify({ source: spots.source, sets: layerRows }))
+console.log(`shops and services ${layerRows.reduce((n, l) => n + l.items.length, 0)} in ${layerRows.length} layers`)

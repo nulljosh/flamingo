@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Route: Hashable, Identifiable {
-    case search, layers, left, pin(String), place(String), region(String), mission(String), collectible(String), list(String), trip(String)
+    case search, layers, left, pin(String), place(String), region(String), mission(String), collectible(String), layer(String), list(String), trip(String)
     var id: String { "\(self)" }
 }
 
@@ -89,6 +89,14 @@ final class MapModel: ObservableObject {
         let pad = Self.pad, top = Self.top, avail = size.height - top - bottom
         let s = min((size.width - pad * 2) / max(30, x1 - x0), (avail - pad) / max(30, y1 - y0), maxS)
         go(Cam(s: s, x: size.width / 2 - (x0 + x1) / 2 * s, y: top + avail / 2 - (y0 + y1) / 2 * s))
+    }
+    // A kind of shop on the map. When some are already in view, stay put: you want the one near you.
+    func showShops(_ l: Layer) {
+        let ps = Finds.sets[l.id] ?? []
+        selected = nil; filter = l.cat
+        let room = CGRect(x: 20, y: Self.top, width: size.width - 40, height: size.height - Self.top - max(Self.bottom, covered))
+        if cam.s / fitS > 1.45, ps.contains(where: { room.contains(CGPoint(x: cam.x + $0.point.x * cam.s, y: cam.y + $0.point.y * cam.s)) }) { return }
+        zoomTo(ps, bottom: size.width < 700 ? 356 : nil)
     }
     // a tapped group zooms to its places; when that gets no closer, all the way in, where groups fan out
     func openGroup(_ items: [Place]) {
@@ -365,7 +373,10 @@ struct MapLayer: View, Animatable {
     func visible(_ p: Place) -> Bool {
         if p.id == selected { return true }
         if let h = hits { return h.contains(p.id) }
-        if let f = filter { return p.cat == f && !(p.set != nil && st.hideVisited && st.visited[p.id] != nil) }
+        let done = st.hideVisited && st.visited[p.id] != nil
+        if let f = filter, f.hasPrefix("set:") { return !(done && D.cats[f]?.tick != nil) }   // the pool is that set already
+        if let f = filter { return p.cat == f }
+        if let set = p.set { return st.on?.contains(set) == true && !(done && D.cats[p.cat]?.tick != nil) }
         if st.hidden.contains(p.cat) { return false }
         if st.hideVisited && st.visited[p.id] != nil { return false }
         return p.cat != "people" && p.cat != "vehicle"
@@ -375,9 +386,10 @@ struct MapLayer: View, Animatable {
         let hw = CGFloat(name.count) * 5.2 + 4, box = CGRect(x: p.x - hw, y: p.y - 9, width: hw * 2, height: 18)
         return groups.contains { CGRect(x: $0.at.x - 18, y: $0.at.y - 18, width: 36, height: 36).intersects(box) }
     }
-    // search and routes pick from the places; otherwise the filter's own pins, plus the one that's open
+    // what search found; otherwise the filter's own pins, or the places and any shops kept on the map; plus the one that's open
     var pool: [Place] {
-        let pins = hits == nil ? D.pins(for: filter) : D.pinned
+        var pins = hits.map { $0.compactMap { D.places[$0] } } ?? D.pins(for: filter)
+        if hits == nil, filter == nil, let on = st.on, !on.isEmpty { pins += on.flatMap { Finds.sets[$0] ?? [] }.filter { $0.set != nil } }
         guard let id = selected, let p = D.places[id], p.pinned, !pins.contains(where: { $0.id == id }) else { return pins }
         return pins + [p]
     }
@@ -493,6 +505,7 @@ struct Chips: View {
                 chip(nil, "All", nil, nil)
                 if let f = model.filter, f.hasPrefix("set:"), let c = D.cats[f] { chip(c.id, c.name, c.symbol, c.tint, closes: true) }
                 Button { model.filter = nil; model.open(.list("collectible")) } label: { face("Collectibles", "sparkles", Color(hex: "#ff9500"), on: false) }.buttonStyle(.plain)
+                Button { model.filter = nil; model.open(.list("service")) } label: { face("Shops", "basket.fill", Color(hex: "#0a84ff"), on: false) }.buttonStyle(.plain)
                 ForEach(Self.ids.compactMap { D.cats[$0] }) { c in chip(c.id, c.shortName, c.symbol, c.tint) }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
@@ -503,7 +516,7 @@ struct Chips: View {
         let on = model.filter == id
         return Button {
             model.filter = (on && id != nil) ? nil : id
-            if let f = model.filter { model.zoomTo(D.pins(for: f).filter { $0.cat == f }) }
+            if let f = model.filter { model.zoomTo(D.pins(for: f).filter { f.hasPrefix("set:") || $0.cat == f }) }
         } label: { face(title, symbol, color, on: on, all: id == nil, closes: closes) }
         .buttonStyle(.plain)
     }

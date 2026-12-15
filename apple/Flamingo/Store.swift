@@ -12,6 +12,7 @@ final class Store: ObservableObject {
         var spoilers = false
         var hideVisited = false
         var hidden: [String] = []
+        var on: [String]? = nil   // kinds of shop kept on the map
         var visited: [String: Double] = [:]
         var done: [String: Double] = [:]
         var found: [String: Int] = [:]
@@ -50,6 +51,7 @@ final class Store: ObservableObject {
         if args.contains("-qaLight") { s.theme = "light" }
         if let i = args.firstIndex(of: "-qaPct"), args.indices.contains(i + 1) { s.savePct = args[i + 1] }
         if args.contains("-qaPin") { s.pins = [MyPin(id: "uqa", name: "Hidden stash", note: "Check the water tower before the heist", x: 640, y: 540, at: Store.nowMs)]; s.fav = ["vercetti-estate": 1] }
+        if args.contains("-qaShops") { s.on = ["gas", "spray"] }
         if args.contains("-qaVisited") { s.visited["shore-court-garage"] = 1; s.visited["ocean-beach"] = 1; s.done["m1-01"] = 1; s.found["cocaine-flamingos"] = 12 }
     }
     private func save() { if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: key) } }
@@ -67,6 +69,8 @@ final class Store: ObservableObject {
     func addPin(x: Double, y: Double) -> String { let p = MyPin(id: "u\(Int(Date().timeIntervalSince1970 * 1000))", name: "My pin", note: "", x: x, y: y, at: Store.nowMs); s.pins = (s.pins ?? []) + [p]; return p.id }
     func remember(place id: String) { s.recentP = Array(([id] + (s.recentP ?? []).filter { $0 != id }).prefix(6)) }
     var isQA: Bool { qa }
+    func isOn(_ l: Layer) -> Bool { s.on?.contains(l.id) == true }
+    func setOn(_ l: Layer, _ on: Bool) { s.on = (s.on ?? []).filter { $0 != l.id } + (on ? [l.id] : []) }
     func reset() { s.visited = [:]; s.done = [:]; s.found = [:] }
 
     func missionName(_ m: Mission) -> String { s.spoilers && m.name != nil ? m.name! : m.name != nil ? "Mission \(m.n)" : "Mission \(m.n) (name withheld)" }

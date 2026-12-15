@@ -8,10 +8,10 @@ import { tour, pathLength, closest } from "./route.js"
 
 const $ = s => document.querySelector(s)
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
-const icon = id => `<svg class="i"><use href="#i-${id.startsWith("set:") ? "collectible" : id}"/></svg>`
+const icon = id => `<svg class="i"><use href="#i-${id.startsWith("set:") ? (layer[id.slice(4)] ? id.slice(4) : "collectible") : id}"/></svg>`
 const NS = "http://www.w3.org/2000/svg"
 
-const data = await (await fetch("../data/leonida.json?v=19")).json()
+const data = await (await fetch("../data/leonida.json?v=20")).json()
 const cat = Object.fromEntries(data.categories.map(c => [c.id, c]))
 const region = Object.fromEntries(data.regions.map(r => [r.id, r]))
 const place = Object.fromEntries(data.places.map(p => [p.id, p]))
@@ -25,31 +25,40 @@ const tally = id => { const t = cat[id]?.tick, items = (t ? data.places : pinned
 // is kept with the visited places under an id like "fl:001", so accounts merge it one by one. A count typed in by hand still
 // stands: whichever is higher shows.
 for (const c of data.collectibles) if (c.pre) cat[`set:${c.id}`] = { id: `set:${c.id}`, name: c.name, one: c.one, color: "#ff9500", tick: { todo: "Mark found", done: "Found" } }
+// Shops and services: more sets of pins, off the map until asked for. Most have no tick, because you never finish a gas station.
+const layer = Object.fromEntries(data.layers.map(l => [l.id, l]))
+for (const l of data.layers) cat[`set:${l.id}`] = { id: `set:${l.id}`, name: l.name, one: l.one, color: l.color, ...(l.tick ? { tick: l.tick } : { plain: true }) }
+cat.service = { id: "service", name: "Shops & services", one: "Service", color: "#0a84ff" }
+const setType = id => coll[id] ? "collectible" : "layer"
+const hasPins = v => v.type === "layer" || v.type === "collectible" && !!coll[v.id].pre
 const sets = {}   // set id: its pins, once items.json has loaded
 const ticked = c => c.pre ? Object.keys(st.visited).filter(k => k.startsWith(c.pre + ":")).length : 0
 const foundOf = c => Math.min(c.total, Math.max(st.found[c.id] || 0, ticked(c)))   // totals were corrected after launch, so an old count can be too high
 const countBy = (c, k) => { st.found[c.id] = Math.max(ticked(c), Math.min(c.total, foundOf(c) + k)); save() }
 const huntPins = () => filter?.startsWith("set:") && !hits && !trip ? sets[filter.slice(4)] || [] : null
-async function loadItems(wait = 3000) {
-  const r = await fetch("../data/items.json?v=19").then(r => r.ok ? r.json() : null).catch(() => null)
-  if (!r) { setTimeout(() => loadItems(Math.min(60000, wait * 2)), wait); return }
+async function loadSets(file, wait = 3000) {
+  const r = await fetch(`../data/${file}.json?v=20`).then(r => r.ok ? r.json() : null).catch(() => null)
+  if (!r) { setTimeout(() => loadSets(file, Math.min(60000, wait * 2)), wait); return }
   for (const s of r.sets) {
-    sets[s.id] = s.items.map(([id, x, y, region, name]) => ({ id, name, cat: `set:${s.id}`, set: s.id, region, x, y, tag: "guide", note: coll[s.id].note }))
-    for (const p of sets[s.id]) place[p.id] = p
+    const note = (coll[s.id] || layer[s.id]).note
+    // a row with a place's id is that place: one pin, one card
+    sets[s.id] = s.items.map(([id, x, y, region, name]) => place[id] || (place[id] = { id, name, cat: `set:${s.id}`, set: s.id, region, x, y, tag: "guide", note }))
   }
+  if (file === "spots") data.spots = r.sets.flatMap(s => sets[s.id].filter(p => p.set))   // for search
   const v = top()
-  if (v?.type === "collectible" && coll[v.id].pre) { drawCollectible(v); zoomToSet(v.id) }
+  if (v && hasPins(v) && r.sets.some(s => s.id === v.id)) { showSheet(); zoomToSet(v.id) }
+  else if (v?.type === "place" && file === "spots") drawPlace(v)   // its "Handy nearby" was waiting for these
   else if (!v && location.hash.startsWith("#place/")) route()   // a link to one of them, opened before they loaded
   queue()
 }
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "5.0.0"
+const VERSION = "6.0.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
-const DEF = { fav: {}, pins: [], recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, spoilers: false, hideVisited: false, hidden: [], visited: {}, done: {}, found: {} }
+const DEF = { fav: {}, pins: [], recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, spoilers: false, hideVisited: false, hidden: [], on: [], visited: {}, done: {}, found: {} }
 const st = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || "{}") } } catch { return { ...DEF } } })()
 const save = (progress = true) => {
   if (progress && acct.user) { st.dirty = true; changes++; schedulePush() }
@@ -213,7 +222,7 @@ function drawWorld() {
 // Real streets and highways, traced from the GTADB tiles. They load after the map. One path per square of the map, so the
 // browser can skip the ones off screen.
 async function drawStreets(wait = 4000) {
-  const r = await fetch("../data/streets.json?v=19").then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch("../data/streets.json?v=20").then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => drawStreets(Math.min(60000, wait * 2)), wait); return }   // a dropped connection: try again, less and less often
   for (const [k, cls] of [["streets", "street"], ["highways", "highway"]]) {
     const cells = {}
@@ -392,12 +401,15 @@ const rlabels = data.regions.map(r => {
 })
 const OVERVIEW = 1.45
 const PRIORITY = ["mypin", "district", "safehouse", "landmark", "race", "store", "robbery", "business", "activity", "transport", "nature", "weapons", "waink", "meditation", "vehicle", "people"]
-const prio = p => PRIORITY.indexOf(p.cat)
+const prio = p => { const i = PRIORITY.indexOf(p.cat); return i < 0 ? 99 : i }   // shops and collectibles come after the places
+let onIds = new Set()   // pins of the layers switched on in the Layers panel
 function visible(p) {
   if (p.id === selected) return true
   if (hits) return hits.includes(p.id)
   if (trip) return trip.ids.includes(p.id)
-  if (filter) return p.cat === filter && !(p.set && st.hideVisited && st.visited[p.id])
+  if (filter?.startsWith("set:")) return !(cat[filter].tick && st.hideVisited && st.visited[p.id])   // the pool is that set already
+  if (filter) return p.cat === filter
+  if (onIds.has(p.id)) return !(cat[p.cat].tick && st.hideVisited && st.visited[p.id])
   if (p.set) return false
   if (st.hidden.includes(p.cat)) return false
   if (st.hideVisited && st.visited[p.id]) return false
@@ -433,7 +445,8 @@ function render() {
     d.style.translate = c.style.translate = `calc(${view.x + r.label[0] * view.s}px - 50%) calc(${view.y + r.label[1] * view.s}px - 50%)`
     d.classList.toggle("hide", overview || z > 3.4); c.classList.toggle("hide", !overview)
   }
-  const pool = huntPins() || pinned, sel = selected && place[selected]
+  onIds = new Set(filter || hits || trip ? [] : st.on.flatMap(id => (sets[id] || []).map(p => p.id)))
+  const pool = hits ? hits.map(id => place[id]) : huntPins() || (onIds.size ? [...new Set([...pinned, ...st.on.flatMap(id => sets[id] || [])])] : pinned), sel = selected && place[selected]
   const list = overview ? [] : [...(sel?.x != null && !pool.includes(sel) ? [...pool, sel] : pool).filter(visible), ...myPins().filter(p => p.id === selected || (filter ? filter === "mypin" : !hits && !trip && !st.hidden.includes("mypin")))].sort((a, b) => trip ? trip.ids.indexOf(a.id) - trip.ids.indexOf(b.id) : prio(a) - prio(b))
   const pos = p => [view.x + p.x * view.s, view.y + p.y * view.s]
   // group pins that would overlap; the selected pin always stands alone
@@ -480,7 +493,7 @@ function render() {
     }
   }
   for (; ci < clusterPool.length; ci++) clusterPool[ci].hidden = true
-  for (const [id, b] of pinEls) if (!shown.has(id)) b.hidden = true
+  for (const [id, b] of pinEls) if (!shown.has(id)) { b.hidden = true; b.classList.remove("sel") }
   // a region's name gives way to pins on top of it
   if (!overview) for (const { r, d } of rlabels) {
     const x = view.x + r.label[0] * view.s, y = view.y + r.label[1] * view.s, hw = r.short.length * 5.2 + 4
@@ -518,16 +531,24 @@ function drawChips() {
   const c = $("#chips")
   const set = filter?.startsWith("set:") ? cat[filter] : null
   c.innerHTML = `<button class="chip all glass${filter ? "" : " on"}" data-c="">All</button>` +
-    (set ? `<button class="chip glass on" data-c="${set.id}" style="--c:${set.color}" aria-label="${esc(set.name)}. Stop showing them.">${icon("collectible")}${esc(set.name)}${icon("close")}</button>` : "") +
+    (set ? `<button class="chip glass on" data-c="${set.id}" style="--c:${set.color}" aria-label="${esc(set.name)}. Stop showing them.">${icon(set.id)}${esc(set.name)}${icon("close")}</button>` : "") +
     `<button class="chip glass" data-c="collectible" style="--c:#ff9500">${icon("collectible")}Collectibles</button>` +
+    `<button class="chip glass" data-c="service" style="--c:#0a84ff">${icon("service")}Shops</button>` +
     CHIPS.filter(id => cat[id] && pinned.some(p => p.cat === id)).map(id => `<button class="chip glass${filter === id ? " on" : ""}" data-c="${id}" style="--c:${cat[id].color}">${icon(id)}${esc(cat[id].name.split(" &")[0].split(",")[0])}</button>`).join("")
-  c.querySelectorAll(".chip").forEach(b => b.onclick = () => b.dataset.c === "collectible" ? (stack.length = 0, openList("collectible")) : setFilter(b.dataset.c || null))
+  c.querySelectorAll(".chip").forEach(b => b.onclick = () => ["collectible", "service"].includes(b.dataset.c) ? (stack.length = 0, openList(b.dataset.c)) : setFilter(b.dataset.c || null))
 }
-const zoomToSet = id => sets[id] && zoomToItems(sets[id], innerWidth < 900 ? sheetH() + 116 : 0)
+// A set's pins, fitted in the map. For shops, stay put when some are already in view: you want the one near you.
+function zoomToSet(id) {
+  if (!sets[id]) return
+  const { w, h } = size(), room = h - (innerWidth < 900 ? sheetH() : 0), near = p => { const x = view.x + p.x * view.s, y = view.y + p.y * view.s; return x > 20 && y > 70 && x < w - 20 && y < room - 20 }
+  if (cat[`set:${id}`].plain && view.s / fitS > OVERVIEW && sets[id].some(near)) return queue()
+  zoomToItems(sets[id], innerWidth < 900 ? sheetH() + 116 : 0)
+}
 // a set's card with its pins on the map; a set without pins is only a counter
 function openSet(id) {
-  push({ type: "collectible", id })
-  if (coll[id].pre) { filter = `set:${id}`; drawChips(); zoomToSet(id) }
+  const v = { type: setType(id), id }
+  push(v)
+  if (hasPins(v)) { filter = `set:${id}`; drawChips(); zoomToSet(id) }
 }
 function setFilter(id) {
   filter = id === filter ? null : id; drawChips(); queue()
@@ -548,8 +569,8 @@ function showSheet() {
   const v = top()
   sheet.classList.add("open"); document.body.classList.add("sheet-open")
   sheet.classList.toggle("full", v.type === "search" || v.type === "list" || v.type === "layers" || v.type === "route" || v.type === "left")
-  sheet.classList.toggle("set", v.type === "collectible" && !!coll[v.id].pre)
-  sheet.classList.toggle("card", v.type === "place" || v.type === "pin" || v.type === "collectible" && !!coll[v.id].pre)   // half height on a phone, so the pin stays in view
+  sheet.classList.toggle("set", hasPins(v))
+  sheet.classList.toggle("card", v.type === "place" || v.type === "pin" || hasPins(v))   // half height on a phone, so the pin stays in view
   sheet.classList.toggle("bare", v.type !== "search" && stack.length === 1)
   if (v.type !== "search") { hits = null; sheet.classList.remove("peek") }
   if (!stack.some(x => x.type === "route")) { trip = null; drawRouteLine() }
@@ -570,6 +591,7 @@ function showSheet() {
     else if (v.type === "region") drawRegion(v)
     else if (v.type === "mission") drawMission(v)
     else if (v.type === "collectible") drawCollectible(v)
+    else if (v.type === "layer") drawLayer(v)
     else if (v.type === "list") drawList(v)
     else if (v.type === "route") drawRoute(v)
     else if (v.type === "left") drawLeft()
@@ -588,9 +610,11 @@ function openPlace(id, { fromMap = false } = {}) {
   const p = place[id]; if (!p) return
   const q = top()?.type === "search" && top().q?.trim()
   if (q) remember("recentQ", q, 6)
-  if (p.set) {   // its set stays one step back, with the rest of its pins on the map
+  if (p.set && cat[p.cat].plain && (!fromMap || filter !== p.cat)) {   // a shop from a list or a search: back goes where you were
+    if (fromMap) stack.length = 0
+  } else if (p.set) {   // its set stays one step back, with the rest of its pins on the map
     if (filter !== p.cat) { filter = p.cat; drawChips() }
-    stack.length = 0; stack.push({ type: "collectible", id: p.set })
+    stack.length = 0; stack.push({ type: setType(p.set), id: p.set })
   } else {
     remember("recentP", id, 6)
     if (fromMap || top()?.type === "place") stack.length = 0
@@ -615,11 +639,13 @@ function showHits() {
   zoomToItems(hits.map(id => place[id]), wide ? 110 : innerHeight * .4 + 110)
 }
 const missionRow = m => row(`data-mission="${m.id}"`, "mission", m.heist ? "#ff3d8b" : "#8e8e93", esc(missionName(m)) + (m.heist ? " · Heist" : ""), esc(`${chapterName(m)} · ${who(m)}`), st.done[m.id] ? icon("check").replace('class="i"', 'class="i done"') : undefined)
+const layerRow = l => row(`data-set="${l.id}"`, `set:${l.id}`, l.color, esc(l.name), `${l.total} in Leonida${st.on.includes(l.id) ? " · on the map" : ""}`)
 const collRow = c => row(`data-coll="${c.id}"`, "collectible", "#ff9500", esc(c.name), `${foundOf(c)} of ${c.total} found`)
 function wire(root = body) {
   root.querySelectorAll("[data-place]").forEach(b => b.onclick = () => openPlace(b.dataset.place))
   root.querySelectorAll("[data-pin]").forEach(b => b.onclick = () => { const p = myPins().find(x => x.id === b.dataset.pin); push({ type: "pin", id: b.dataset.pin }); if (p) focus(p.x, p.y) })
   root.querySelectorAll("[data-mission]").forEach(b => b.onclick = () => push({ type: "mission", id: b.dataset.mission }))
+  root.querySelectorAll("[data-set]").forEach(b => b.onclick = () => openSet(b.dataset.set))
   root.querySelectorAll("[data-coll]").forEach(b => b.onclick = () => openSet(b.dataset.coll))
   root.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { push({ type: "region", id: b.dataset.region }); const r = region[b.dataset.region]; zoomToItems(pinned.filter(p => p.region === r.id)) })
   root.querySelectorAll("[data-list]").forEach(b => b.onclick = () => openList(b.dataset.list))
@@ -639,22 +665,25 @@ function drawSearch(v) {
     body.innerHTML = saved + (rq.length || rp.length ? `<p class="sec chap">Recents<button class="acct-link" id="clearRecents">Clear</button></p>
       ${rq.length ? `<div class="recent-q">${rq.map(x => `<button class="chip" data-q="${esc(x)}">${icon("search")}${esc(x)}</button>`).join("")}</div>` : ""}
       ${rp.length ? `<div class="group">${rp.map(p => placeRow(p)).join("")}</div>` : ""}` : "") + leftRow() + `<p class="sec">Browse</p><div class="grid">${data.categories.map(c => `<button class="tile" data-list="${c.id}"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span>${esc(c.name.split(" &")[0].split(",")[0])}<small style="color:var(--text2)">${counts(c.id)}</small></button>`).join("")}</div>
+      <p class="sec">Shops & services</p><div class="grid">${data.layers.map(l => `<button class="tile" data-set="${l.id}"><span class="ic" style="--c:${l.color}">${icon(`set:${l.id}`)}</span>${esc(l.name.split(" &")[0])}<small style="color:var(--text2)">${l.total}</small></button>`).join("")}</div>
       <p class="sec">Regions</p><div class="group">${data.regions.map(r => row(`data-region="${r.id}"`, "region", r.color, esc(r.name), `${data.places.filter(p => p.region === r.id && p.cat !== "people").length} places · ${esc(r.inspiration)}`, undefined, true)).join("")}</div>
       <p class="fine">${esc(data.disclaimer)}</p>`
   } else {
     const res = search(data, v.q, { spoilers: st.spoilers })
     const mineHit = myPins().filter(p => norm(p.name + " " + p.note).includes(norm(v.q)))
-    hits = res.filter(r => r.kind === "place" && r.item.x != null).slice(0, 26).map(r => r.item.id)
+    hits = res.filter(r => (r.kind === "place" || r.kind === "spot") && r.item.x != null).slice(0, 26).map(r => r.item.id)
     if (!hits.length) hits = null
     queue()
     if (!res.length && !mineHit.length) body.innerHTML = `<div class="empty"><b>No results</b>Nothing in Leonida matches “${esc(v.q)}”.${st.spoilers ? "" : "<br>Mission names are hidden. Turn on spoilers in Settings to search them."}</div>`
     else {
-      const parts = { region: [], place: [], mission: [], collectible: [] }
+      const parts = { region: [], place: [], spot: [], layer: [], mission: [], collectible: [] }, letter = p => hits && hits.includes(p.id) ? String.fromCharCode(65 + hits.indexOf(p.id)) : ""
       res.forEach(r => parts[r.kind].push(r.item))
       body.innerHTML = [
         mineHit.length && `<p class="sec">Your pins</p><div class="group">${mineHit.map(pinRow).join("")}</div>`,
+        parts.layer.length && `<div class="group">${parts.layer.map(layerRow).join("")}</div>`,
         hits && `<button class="act wide showmap" id="showHits">${icon("map")}Show ${hits.length} on the map</button>`,
-        parts.place.length && `<p class="sec">Places</p><div class="group">${parts.place.map(p => placeRow(p, hits && hits.includes(p.id) ? String.fromCharCode(65 + hits.indexOf(p.id)) : "")).join("")}</div>`,
+        parts.place.length && `<p class="sec">Places</p><div class="group">${parts.place.map(p => placeRow(p, letter(p))).join("")}</div>`,
+        parts.spot.length && `<p class="sec">Shops & services</p><div class="group">${parts.spot.map(p => placeRow(p, letter(p))).join("")}</div>`,
         parts.region.length && `<p class="sec">Regions</p><div class="group">${parts.region.map(r => row(`data-region="${r.id}"`, "region", r.color, esc(r.name), esc(r.inspiration), undefined, true)).join("")}</div>`,
         parts.mission.length && `<p class="sec">Missions</p><div class="group">${parts.mission.map(missionRow).join("")}</div>`,
         parts.collectible.length && `<p class="sec">Collectibles</p><div class="group">${parts.collectible.map(collRow).join("")}</div>`,
@@ -678,7 +707,7 @@ function drawPlace(v) {
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:${c.color}">${icon(p.cat)}</span><div><h2>${esc(p.name)}</h2><p>${esc(where(p))}</p><span class="badge ${p.tag}">${tagText}</span></div></div>
     <p class="note">${esc(p.note)}</p>
     <div class="actions">
-      <button class="act${st.visited[p.id] ? " on" : ""}" id="visit">${icon("check")}${st.visited[p.id] ? tick.done : tick.todo}</button>
+      ${c.plain ? "" : `<button class="act${st.visited[p.id] ? " on" : ""}" id="visit">${icon("check")}${st.visited[p.id] ? tick.done : tick.todo}</button>`}
       <button class="act${st.fav?.[p.id] ? " on" : ""}" id="fav" aria-pressed="${!!st.fav?.[p.id]}">${icon("landmark")}${st.fav?.[p.id] ? "Saved" : "Save"}</button>
       <button class="act" id="share">${icon("share")}Share</button>
     </div>
@@ -686,10 +715,10 @@ function drawPlace(v) {
     ${parent ? `<p class="sec">Found at</p><div class="group">${placeRow(parent)}</div>` : ""}
     ${here.length ? `<p class="sec">Here</p><div class="group">${here.map(p => placeRow(p)).join("")}</div>` : ""}
     ${ms.length ? `<p class="sec">Missions that start here</p><div class="group">${ms.map(missionRow).join("")}</div>` : ""}
-    ${p.x != null ? nearbyHTML(p, 3, p.id) : ""}
+    ${p.x != null ? nearbyHTML(p, 3, p.id) + handyHTML(p) : ""}
     ${p.region ? `<p class="sec">Region</p><div class="group">${row(`data-region="${p.region}"`, "region", region[p.region].color, esc(region[p.region].name), esc(region[p.region].inspiration), undefined, true)}</div>` : ""}
     <p class="fine">${p.x != null ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet."}</p>`
-  $("#visit").onclick = () => { toggleVisit(p.id); drawPlace(v) }
+  if (!c.plain) $("#visit").onclick = () => { toggleVisit(p.id); drawPlace(v) }
   $("#fav").onclick = () => { st.fav ||= {}; st.fav[p.id] ? delete st.fav[p.id] : st.fav[p.id] = Date.now(); save(); drawPlace(v) }
   $("#share").onclick = async () => {
     const url = `${location.origin}${location.pathname}#place/${p.id}`
@@ -730,6 +759,12 @@ const distance = u => { const m = u * (data.metresPerUnit || 15); return m < 950
 function nearbyHTML(at, n, skip = "") {
   const near = closest(at.set ? sets[at.set].filter(p => p.id !== skip && !st.visited[p.id]) : pinned.filter(p => p.id !== skip && !["people", "vehicle", "district"].includes(p.cat) && !st.visited[p.id] && !st.hidden.includes(p.cat)), at, n)
   return near.length ? `<p class="sec">${at.set ? "Next nearest" : "Left to do nearby"}</p><div class="group" id="nearby">${near.map(({ p, d }) => placeRow(p, "", `${distance(d)} · ${KIND[p.kind] || cat[p.cat].one}`)).join("")}</div>` : ""
+}
+// the closest of each thing you need on the way, from any spot on the map
+const HANDY = ["gas", "spray", "guns", "atm", "mod"]
+function handyHTML(at) {
+  const near = HANDY.filter(id => sets[id] && id !== at.set).map(id => ({ id, ...closest(sets[id].filter(p => p.id !== at.id), at, 1)[0] })).sort((a, b) => a.d - b.d)
+  return near.length ? `<p class="sec">Handy nearby</p><div class="group" id="handy">${near.map(({ id, p, d }) => row(`data-place="${p.id}"`, `set:${id}`, layer[id].color, esc(p.name), `${distance(d)} · ${esc(layer[id].one)}`)).join("")}</div>` : ""
 }
 // a run through what's left in a region: unvisited pins you can see, in the shortest order
 const routeStops = id => pinned.filter(p => p.region === id && p.cat !== "people" && p.cat !== "vehicle" && !st.visited[p.id] && !st.hidden.includes(p.cat))
@@ -774,6 +809,25 @@ function drawCollectible(v) {
   $("#dec").onclick = () => step(-1); $("#inc").onclick = () => step(1)
   wire(); wireTicks(() => drawCollectible(v))
 }
+// one kind of shop: what it's for, a switch to keep it on the map with everything else, and where they all are
+function drawLayer(v) {
+  const l = layer[v.id], c = cat[`set:${l.id}`], pins = sets[l.id], on = st.on.includes(l.id), seen = l.tick && pins ? pins.filter(p => st.visited[p.id]).length : 0
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:${l.color}">${icon(c.id)}</span><div><h2>${esc(l.name)}</h2><p>${l.total} in Leonida</p></div></div>
+    <p class="note">${esc(l.note)}</p>
+    ${l.tick ? `<div class="bar"><i style="width:${seen / l.total * 100}%"></i></div><p class="fine">${seen} of ${l.total} ${esc(l.tick.done.toLowerCase())}</p>` : ""}
+    <div class="group keep">${onRow(l, "Keep on the map", "Show these along with everything else")}</div>
+    ${pins ? data.regions.map(r => { const g = pins.filter(p => p.region === r.id).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); return g.length ? `<p class="sec chap">${esc(r.name)}<span>${l.tick ? `${g.filter(p => st.visited[p.id]).length} / ` : ""}${g.length}</span></p><div class="group">${g.map(p => l.tick ? tickRow(p, c) : placeRow(p, "", "")).join("")}</div>` : "" }).join("")
+      : `<p class="fine" role="status">Loading the pins…</p>`}
+    <p class="fine">Spots from <a href="https://jeanropke.github.io/GTAVIMap/" target="_blank" rel="noopener">GTAVIMap</a>.</p>`
+  wire(); wireTicks(() => drawLayer(v)); wireOn(() => drawLayer(v))
+}
+// a switch that puts a layer on the map or takes it off
+const onRow = (l, title = l.name, sub = `${l.total} in Leonida`) => `<button class="row layer-row${st.on.includes(l.id) || title !== l.name ? "" : " off"}" data-on="${l.id}" role="switch" aria-checked="${st.on.includes(l.id)}" style="--c:${l.color}">${title === l.name ? `<span class="ic">${icon(`set:${l.id}`)}</span>` : ""}<span class="t"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="toggle" aria-hidden="true"><input type="checkbox" tabindex="-1"${st.on.includes(l.id) ? " checked" : ""}><span></span></span></button>`
+const wireOn = draw => body.querySelectorAll("[data-on]").forEach(b => b.onclick = e => {
+  e.preventDefault(); const id = b.dataset.on, y = body.scrollTop
+  st.on = st.on.includes(id) ? st.on.filter(x => x !== id) : [...st.on, id]
+  save(false); draw(); body.scrollTop = y; body.querySelector(`[data-on="${id}"]`)?.focus({ preventScroll: true }); queue()
+})
 // a row with its own tick on the left that never leaves the list; the rest of it opens the card
 const tickRow = (p, c) => `<div class="row shop${st.visited[p.id] ? " on" : ""}"><button class="hit" data-hit="${p.id}" aria-pressed="${!!st.visited[p.id]}" aria-label="${esc(p.name)}: ${c.tick.todo.toLowerCase()}"><span class="chk">${icon("check")}</span></button><button class="go" data-place="${p.id}"><span class="t"><b>${esc(p.name)}</b><small>${esc([KIND[p.kind], p.x == null && "spot not mapped yet"].filter(Boolean).join(" · "))}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
 const wireTicks = draw => body.querySelectorAll("[data-hit]").forEach(b => b.onclick = () => { const y = body.scrollTop, id = b.dataset.hit; toggleVisit(id); draw(); body.scrollTop = y; body.querySelector(`[data-hit="${id}"]`)?.focus({ preventScroll: true }) })
@@ -785,6 +839,9 @@ function drawList(v) {
     const done = data.missions.filter(m => st.done[m.id]).length
     rows = `<div class="bar"><i style="width:${done / n * 100}%"></i></div><p class="fine">${done} of ${n} done${st.spoilers ? "" : " · names hidden"}</p>` +
       [1, 2, 3, 4, 5].map(ch => { const ms = data.missions.filter(m => m.chapter === ch); return `<p class="sec">${esc(chapterName(ms[0]))}</p><div class="group">${ms.map(missionRow).join("")}</div>` }).join("")
+  } else if (v.id === "service") {
+    n = data.layers.reduce((a, l) => a + l.total, 0)
+    rows = data.layerGroups.map(g => `<p class="sec">${esc(g.name)}</p><div class="group">${data.layers.filter(l => l.group === g.id).map(layerRow).join("")}</div>`).join("")
   } else if (v.id === "collectible") {
     n = data.collectibles.length
     rows = `<div class="group">${data.collectibles.map(collRow).join("")}</div>`
@@ -798,7 +855,7 @@ function drawList(v) {
     rows = data.regions.map(r => { const g = items.filter(p => p.region === r.id); return g.length ? `<p class="sec">${esc(r.name)}</p><div class="group">${g.map(p => placeRow(p)).join("")}</div>` : "" }).join("") +
       (items.some(p => !p.region) ? `<p class="sec">Not placed yet</p><div class="group">${items.filter(p => !p.region).map(p => placeRow(p)).join("")}</div>` : "")
   }
-  body.innerHTML = `<div class="ph"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span><div><h2>${esc(c.name)}</h2><p>${n} in Leonida</p></div></div>${rows}`
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span><div><h2>${esc(c.name)}</h2><p>${n.toLocaleString("en")} in Leonida</p></div></div>${rows}`
   wire()
   wireTicks(() => drawList(v))
 }
@@ -810,7 +867,7 @@ function drawPin(v) {
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("pin")}</span><div><h2>${esc(pin.name)}</h2><p>Your pin · ${new Date(pin.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</p></div></div>
     <div class="pin-form"><input id="pinName" value="${esc(pin.name)}" maxlength="60" aria-label="Name" placeholder="Name"><textarea id="pinNote" rows="3" maxlength="500" aria-label="Note" placeholder="A note: what's here, what to come back for">${esc(pin.note)}</textarea></div>
     <div class="actions"><button class="act" id="pinShare">${icon("share")}Share</button><button class="act danger" id="pinDel">${icon("close")}Delete</button></div>
-    ${nearbyHTML(pin, 5)}
+    ${nearbyHTML(pin, 5)}${handyHTML(pin)}
     <p class="fine">Only you see your pins.${acct.user ? " They sync with your account." : " Sign in to keep them on every device."}</p>`
   const name = $("#pinName"), note = $("#pinNote")
   if (v.fresh) { v.fresh = false; setTimeout(() => { name.focus(); name.select() }, 350) }
@@ -824,18 +881,20 @@ function drawPin(v) {
 // the layers panel: every category on the map, its count and how many you've visited, one switch each
 const LAYER_CATS = () => mapCats.filter(c => c.id !== "people" && c.id !== "vehicle")
 function drawLayers(v) {
-  const cats = LAYER_CATS(), shown = cats.filter(c => !st.hidden.includes(c.id)).length
-  body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("layers")}</span><div><h2>Layers</h2><p>${shown} of ${cats.length} categories on the map</p></div></div>
+  const cats = LAYER_CATS(), shown = cats.filter(c => !st.hidden.includes(c.id)).length, on = st.on.filter(id => layer[id]).length
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("layers")}</span><div><h2>Layers</h2><p>${shown} of ${cats.length} categories${on ? ` and ${on} kind${on > 1 ? "s" : ""} of shop` : ""} on the map</p></div></div>
     <div class="lay-all"><button class="act" id="showAll">Show all</button><button class="act" id="hideAll">Hide all</button></div>
     <p class="sec">Categories</p>
     <div class="group">${cats.map(c => {
       const { items, seen, word } = tally(c.id), on = !st.hidden.includes(c.id)
       return `<button class="row layer-row${on ? "" : " off"}" data-layer="${c.id}" role="switch" aria-checked="${on}" style="--c:${c.color}"><span class="ic">${icon(c.id)}</span><span class="t"><b>${esc(c.name)}</b><small><span class="lbar"><i style="width:${items.length ? seen / items.length * 100 : 0}%"></i></span>${seen} / ${items.length} ${word}</small></span><span class="toggle" aria-hidden="true"><input type="checkbox" tabindex="-1"${on ? " checked" : ""}><span></span></span></button>`
     }).join("")}</div>
-    <p class="fine">Characters and vehicles show from their chips. The same switches live in Settings.</p>`
+    ${data.layerGroups.map(g => `<p class="sec">${esc(g.name)}</p><div class="group">${data.layers.filter(l => l.group === g.id).map(l => onRow(l)).join("")}</div>`).join("")}
+    <p class="fine">Shops show once you zoom in. Characters and vehicles show from their chips.</p>`
+  wireOn(() => drawLayers(v))
   body.querySelectorAll("[data-layer]").forEach(b => b.onclick = e => { e.preventDefault(); const id = b.dataset.layer; st.hidden = st.hidden.includes(id) ? st.hidden.filter(x => x !== id) : [...st.hidden, id]; save(); drawLayers(v); queue() })
   $("#showAll").onclick = () => { st.hidden = []; save(); drawLayers(v); queue() }
-  $("#hideAll").onclick = () => { st.hidden = LAYER_CATS().map(c => c.id); save(); drawLayers(v); queue() }
+  $("#hideAll").onclick = () => { st.on = []; st.hidden = LAYER_CATS().map(c => c.id); save(); drawLayers(v); queue() }
 }
 $("#layers").onclick = () => { stack.length = 0; filter = null; drawChips(); push({ type: "layers", id: "all" }) }
 
@@ -881,7 +940,7 @@ function drawSettings() {
       <a class="row link" href="/brand/"><span class="t"><b>Brand kit</b></span></a>
       <a class="row link" href="mailto:info@jaybulb.com?subject=Flamingo%20map"><span class="t"><b>Report a wrong pin</b></span></a>
     </div>
-    <p class="foot">${esc(data.disclaimer)} Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from the game, its trailers and Rockstar's site, checked against community maps. Coastline and many pin positions: <a href="https://map.gtadb.org" target="_blank" rel="noopener">GTADB</a> map tiles and landmarks (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), traced and simplified. Collectible positions: <a href="https://jeanropke.github.io/GTAVIMap/" target="_blank" rel="noopener">GTAVIMap</a>.</p>`
+    <p class="foot">${esc(data.disclaimer)} Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from the game, its trailers and Rockstar's site, checked against community maps. Coastline and many pin positions: <a href="https://map.gtadb.org" target="_blank" rel="noopener">GTADB</a> map tiles and landmarks (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), traced and simplified. Collectible and shop positions: <a href="https://jeanropke.github.io/GTAVIMap/" target="_blank" rel="noopener">GTAVIMap</a>.</p>`
   const b = $("#settingsBody")
   wireAcct(b)
   b.querySelectorAll("[data-theme]").forEach(x => x.onclick = () => { st.theme = x.dataset.theme; save(false); applyTheme(); drawSettings() })
@@ -957,7 +1016,7 @@ $("#searchBtn").onclick = () => openSearch()
 
 // ---------- start ----------
 drawWorld(); drawChips(); applySettings()
-drawStreets(); loadItems()
+drawStreets(); loadSets("items"); loadSets("spots")
 // first run: three hints in one card, once
 if (!st.hinted) {
   const h = document.createElement("div"); h.className = "hint glass"; h.setAttribute("role", "dialog"); h.setAttribute("aria-label", "Getting started")
@@ -981,6 +1040,7 @@ function route() {
   else if (kind === "region" && region[id]) { stack.length = 0; push({ type: "region", id }); zoomToItems(pinned.filter(p => p.region === id)) }
   else if (kind === "mission" && mission[id]) { stack.length = 0; push({ type: "mission", id }) }
   else if (kind === "collectible" && coll[id]) { stack.length = 0; openSet(id) }
+  else if (kind === "layer" && layer[id]) { stack.length = 0; openSet(id) }
   else if (kind === "list" && cat[id]) { stack.length = 0; openList(id) }
   else if (kind === "left") { stack.length = 0; openLeft() }
   else if (kind === "search") { stack.length = 0; push({ type: "search", q: id }) }

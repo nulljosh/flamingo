@@ -10,6 +10,7 @@
 <p align="center"><img src="web/img/phone-vicecity-light.png" width="220" alt="Vice City, zoomed in"> <img src="docs/img/phone-robberies-light.png" width="220" alt="The robbery tracker"> <img src="web/img/phone-place-light.png" width="220" alt="A place card"></p>
 
 - **Map.** Six regions and 118 pins, from the Keys to Mount Kalaga.
+- **Shops.** 1,139 of them in 22 kinds, and the closest gas, guns, spray and cash from any pin.
 - **Robberies.** All 35 shops, with ticks, tips and safe codes.
 - **Progress.** Tick off places, missions and 763 collectibles on the map, plan a route. It stays on your device unless you sign in to sync.
 - **No spoilers.** Mission names stay hidden until you turn them on.
@@ -31,7 +32,7 @@ What's next is in [roadmap.md](roadmap.md). Found a wrong pin? Email [info@jaybu
 ## Credits
 Map shapes and many pin positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), [map.gtadb.org](https://map.gtadb.org), traced, simplified and regrouped into six regions. Pins are approximate.
 
-Collectible positions: [GTAVIMap](https://jeanropke.github.io/GTAVIMap/), reused under its terms, subject to the rights of the game's owners.
+Collectible and shop positions: [GTAVIMap](https://jeanropke.github.io/GTAVIMap/), reused under its terms, subject to the rights of the game's owners.
 
 Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto is a trademark of Take-Two Interactive.
 

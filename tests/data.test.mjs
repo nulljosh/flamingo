@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs"
 
 const d = JSON.parse(readFileSync(new URL("../web/data/leonida.json", import.meta.url)))
 const items = JSON.parse(readFileSync(new URL("../web/data/items.json", import.meta.url)))
+const spots = JSON.parse(readFileSync(new URL("../web/data/spots.json", import.meta.url)))
 const inside = ([x, y], poly) => {
   let c = false
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -39,14 +40,14 @@ test("every pin is inside its region", () => {
 // retired on purpose: stunt-jumps counted all four kinds of stunt; ramp-jumps replaced it and shows the old count
 const RETIRED = new Set(["stunt-jumps"])
 test("every id that ever shipped still exists", () => {
-  const now = new Set([...[...d.places, ...d.missions, ...d.collectibles].map(x => x.id), ...items.sets.flatMap(s => s.items.map(i => i[0]))])
+  const now = new Set([...[...d.places, ...d.missions, ...d.collectibles].map(x => x.id), ...[...items.sets, ...spots.sets].flatMap(s => s.items.map(i => i[0]))])
   const gone = JSON.parse(readFileSync(new URL("ids.json", import.meta.url))).filter(id => !now.has(id) && !RETIRED.has(id))
   assert.deepEqual(gone, [])
 })
 
 test("the page, the code, the offline cache and the data agree on one version", () => {
   const read = f => readFileSync(new URL(`../web/${f}`, import.meta.url), "utf8")
-  const vs = [...(read("app/index.html") + read("app/app.js") + read("sw.js")).matchAll(/(?:app\.css|app\.js|leonida\.json|streets\.json|items\.json)\?v=(\d+)/g)].map(m => m[1])
+  const vs = [...(read("app/index.html") + read("app/app.js") + read("sw.js")).matchAll(/(?:app\.css|app\.js|leonida\.json|streets\.json|items\.json|spots\.json)\?v=(\d+)/g)].map(m => m[1])
   assert.equal(vs.length, 10); assert.equal(new Set(vs).size, 1)
   assert.match(read("sw.js"), new RegExp(`flamingo-v${vs[0]}"`))
 })
@@ -86,3 +87,21 @@ test("collectible pins: every set is complete, ids are its own, and they sit whe
 })
 
 test("the map credits its sources", () => { assert.match(d.credits, /gtadb/i); assert.match(d.credits, /GTAVIMap/); assert.match(items.source, /GTAVIMap/) })
+
+test("shops and services: every layer is complete, ids are its own or a place's, and they're on dry land", () => {
+  const places = new Map(d.places.map(p => [p.id, p])), seen = new Set()
+  assert.deepEqual(spots.sets.map(s => s.id), d.layers.map(l => l.id))
+  for (const l of d.layers) {
+    const rows = spots.sets.find(s => s.id === l.id).items
+    assert.equal(rows.length, l.total, l.id); assert.ok(d.layerGroups.some(g => g.id === l.group), l.id); assert.ok(l.note && l.symbol && l.one, l.id)
+    for (const [id, x, y, region, name] of rows) {
+      const p = places.get(id)
+      if (p) assert.deepEqual([x, y, name], [p.x, p.y, p.name]); else { assert.ok(id.startsWith(l.id + ":"), id); assert.ok(!seen.has(id), id); seen.add(id) }
+      assert.ok(name && d.regions.some(r => r.id === region), id)
+    }
+    const wet = rows.filter(([, x, y]) => !shapes.some(s => inside([x, y], s) || near([x, y], s, 8)))
+    assert.ok(wet.length <= rows.length * .03, `${l.id}: ${wet.length} in the water`)
+  }
+  const pre = items.sets.map(s => s.pre)
+  assert.deepEqual(d.layers.filter(l => pre.includes(l.id)).map(l => l.id), [])
+})

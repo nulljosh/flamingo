@@ -72,6 +72,35 @@ struct NearbySection: View {
     }
 }
 
+// the closest of each thing you need on the way, from any spot on the map
+struct HandySection: View {
+    static let ids = ["gas", "spray", "guns", "atm", "mod"]
+    let at: CGPoint
+    var skip = ""
+    var set: String? = nil
+    var body: some View {
+        let near: [(l: Layer, p: Place, d: Double)] = Self.ids.filter { $0 != set }.compactMap { id in
+            guard let l = D.layers[id], let n = Trip.closest((Finds.sets[id] ?? []).filter { $0.id != skip }, to: at, 1).first else { return nil }
+            return (l, n.p, n.d)
+        }.sorted { $0.d < $1.d }
+        if !near.isEmpty {
+            Section("Handy nearby") {
+                ForEach(near, id: \.l.id) { n in
+                    RowLink(value: Route.place(n.p.id)) {
+                        HStack(spacing: 12) {
+                            Badge(symbol: n.l.symbol, color: n.l.tint)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(n.p.name).lineLimit(1)
+                                Text("\(Trip.distance(n.d)) · \(n.l.one)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct TripScreen: View {
     let region: Region
     @EnvironmentObject var store: Store

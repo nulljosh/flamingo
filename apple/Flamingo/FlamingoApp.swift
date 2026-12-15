@@ -37,7 +37,7 @@ struct RootView: View {
             MapScreen()
                 .inspector(isPresented: Binding(get: { model.route != nil && tab == .map }, set: { if !$0 { model.route = nil; model.selected = nil } })) {
                     if let r = model.route {
-                        SheetRoot(start: r).id(r.id)
+                        SheetRoot(start: r, filter: model.filter).id(r.id)
                             .background(GeometryReader { g in
                                 let h = hsize == .regular ? 0 : g.size.height + g.safeAreaInsets.bottom   // a column beside the map covers none of it
                                 Color.clear.onAppear { model.sheetInset = h }.onChange(of: h) { _, h in model.sheetInset = h }
