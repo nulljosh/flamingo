@@ -100,6 +100,11 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Only pins on screen are drawn, and the web app says so when a save fails.
 - Four older WAiNK pins moved to their real spots.
 
+## 5.1.0 (2026-12-15): a new front page
+- The landing page is rebuilt: a sunset with the map lying in it, every region and category, a wall of real screenshots, the story tracker, the apps and the numbers.
+- It fits phones better, and the test now catches sideways scroll, pieces covering each other, dead links and an old version in the footer.
+- Web only. The Mac app is still 5.0.0.
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 
