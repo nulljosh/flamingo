@@ -13,12 +13,14 @@ struct MapPointer: NSViewRepresentable {
         weak var model: MapModel?
         weak var store: Store?
         private var monitor: Any?
+        static weak var current: PointerView?
         override var isFlipped: Bool { true }
         override func hitTest(_ p: NSPoint) -> NSView? { nil }
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             if let m = monitor { NSEvent.removeMonitor(m); monitor = nil }
             guard window != nil else { return }
+            Self.current = self
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .magnify, .rightMouseDown]) { [weak self] e in
                 self?.take(e) == true ? nil : e
             }

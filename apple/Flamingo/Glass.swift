@@ -15,7 +15,7 @@ extension View {
     }
     func fallbackGlass<S: Shape>(_ shape: S) -> some View {
         #if os(macOS)
-        self.background(Color.mode("#ffffff", "#2b2f35").opacity(0.94), in: shape)
+        self.background(Color.mode("#ffffff", "#2b2f35"), in: shape)
             .overlay(shape.stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
             .shadow(color: .black.opacity(0.14), radius: 10, y: 3)
         #else
@@ -72,6 +72,6 @@ func polygon(_ pts: [[Double]]) -> Path {
 // Lists on iPad and Mac: a readable column (about 680 pt), centred on the grouped background.
 extension View {
     func readableColumn() -> some View {
-        self.formStyle(.grouped).frame(maxWidth: 720).frame(maxWidth: .infinity).background(Color.page.ignoresSafeArea())
+        self.formStyle(.grouped).scrollContentBackground(.hidden).frame(maxWidth: 720).frame(maxWidth: .infinity).background(Color.page.ignoresSafeArea())
     }
 }

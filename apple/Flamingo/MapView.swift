@@ -67,7 +67,7 @@ final class MapModel: ObservableObject {
     }
     func focus(_ p: Place) {
         guard p.pinned else { return }
-        let s = max(cam.s, fitS * 3.2)
+        let s = max(cam.s, fitS * 6)   // close enough that its neighbours stand apart
         #if os(macOS)
         let cy = size.height / 2
         #else
@@ -125,8 +125,11 @@ struct MapScreen: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
+                #if os(macOS)
+                MapPointer()   // trackpad, wheel and right click; underneath, so it never gets in the way of a click
+                #endif
                 MapLayer(cam: model.cam, size: geo.size, selected: model.selected, filter: model.filter, hits: model.trip ?? (model.route == .search ? model.hits : nil), numbered: model.trip != nil, st: store.s, fitS: model.fitS,
-                         tapPlace: { model.open(.place($0)) }, tapGroup: { model.openGroup($0) }, tapPin: { model.open(.pin($0)) })
+                         tapPlace: { model.open(.place($0)) }, tapGroup: { model.openGroup($0) }, tapPin: { model.open(.pin($0)) }, tapRegion: { openRegion($0, $1) })
                     #if os(macOS)
                     .gesture(pan)
                     #else
@@ -137,9 +140,6 @@ struct MapScreen: View {
                     #if !os(macOS)
                     .ignoresSafeArea()   // under the status bar; on Mac the toolbar sits above the map
                     #endif
-                #if os(macOS)
-                MapPointer()   // trackpad, wheel and right click
-                #endif
                 VStack(spacing: 0) {
                     #if !os(macOS)
                     Chips()   // the Mac window has a sidebar for these
@@ -155,6 +155,14 @@ struct MapScreen: View {
         .background(Color(hex: "#c2e7ee").opacity(0.0001))
     }
 
+    // on a phone a card would cover the region, so it only zooms in; the Mac has room beside the map
+    private func openRegion(_ id: String, _ places: [Place]) {
+        #if os(macOS)
+        model.open(.region(id))
+        #else
+        model.openGroup(places)
+        #endif
+    }
     private func setSize(_ s: CGSize, first: Bool) {
         let was = model.size, wasFit = model.fitS
         if !first && s == was { return }
@@ -223,6 +231,7 @@ struct MapLayer: View, Animatable {
     let tapPlace: (String) -> Void
     let tapGroup: ([Place]) -> Void
     var tapPin: (String) -> Void = { _ in }
+    var tapRegion: (String, [Place]) -> Void = { _, _ in }
     @Environment(\.colorScheme) private var scheme
 
     var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
@@ -258,7 +267,7 @@ struct MapLayer: View, Animatable {
                 let p = pt(r.label[0], r.label[1])
                 if overview {
                     let n = D.data.places.filter { $0.region == r.id && $0.cat != "people" }   // the same count as the region's page
-                    Button { tapGroup(n) } label: {
+                    Button { tapRegion(r.id, n) } label: {
                         HStack(spacing: 8) {
                             Text(r.short).font(.system(size: 16, weight: .semibold)).foregroundStyle(.primary)
                             Text("\(n.count)").font(.system(size: 14, weight: .bold)).monospacedDigit().foregroundStyle(.white)
@@ -288,6 +297,7 @@ struct MapLayer: View, Animatable {
                 if g.items.count == 1, let p = g.items.first {
                     PinView(place: p, selected: p.id == selected, visited: st.visited[p.id] != nil, letter: hits?.firstIndex(of: p.id).map { numbered ? String($0 + 1) : String(UnicodeScalar(65 + $0)!) })
                         .position(g.at)
+                        .zIndex(p.id == selected ? 1 : 0)
                         .onTapGesture { tapPlace(p.id) }
                         .hoverName(p.name)
                         .accessibilityAddTraits(.isButton)
@@ -413,7 +423,8 @@ struct MapLayer: View, Animatable {
             let w = Self.labelWidth(p)
             let box = CGRect(x: labelOnLeft(p, at) ? at.x - 20 - w : at.x + 20, y: at.y - 9, width: w, height: 18)
             let own = CGRect(x: at.x - 18, y: at.y - 18, width: 36, height: 36)
-            if boxes.contains(where: { $0.intersects(box) }) || pins.contains(where: { $0 != own && $0.intersects(box) }) { continue }
+            // the selected place always keeps its name
+            if p.id != selected && (boxes.contains(where: { $0.intersects(box) }) || pins.contains(where: { $0 != own && $0.intersects(box) })) { continue }
             boxes.append(box); out.append((p, at))
         }
         return out

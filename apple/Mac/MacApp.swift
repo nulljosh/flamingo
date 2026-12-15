@@ -148,6 +148,9 @@ struct MacRoot: View {
         let a = ProcessInfo.processInfo.arguments
         func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { a.indices.contains($0 + 1) ? a[$0 + 1] : nil } }
         guard store.isQA else { return }
+        #if DEBUG
+        if a.contains("-qaDrive") { Drive(model: model, ui: ui, store: store).start(); return }
+        #endif
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             if let s = arg("-qaSide")?.split(separator: "/").map(String.init) {
                 switch s[0] { case "story": ui.pick(.story, model); case "left": ui.pick(.left, model); case "region": ui.pick(.region(s[1]), model); case "cat": ui.pick(.cat(s[1]), model); default: break }

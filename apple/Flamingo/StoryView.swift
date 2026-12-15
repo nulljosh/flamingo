@@ -40,7 +40,7 @@ struct StoryView: View {
                         Text("Completion on your save")
                         Spacer()
                         HStack(spacing: 2) {
-                            TextField("0", text: $pct).numberField().multilineTextAlignment(.trailing).frame(width: 56).focused($focused)
+                            TextField("0", text: $pct).numberField().multilineTextAlignment(.trailing).frame(width: Size.phone ? 56 : 34).focused($focused)
                             Text("%")
                         }
                         .font(.title3.weight(.semibold)).monospacedDigit()
