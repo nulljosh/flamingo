@@ -30,6 +30,8 @@ final class SyncTests: XCTestCase {
     func testSearch() {
         let kinds = Search.run("jeweler", spoilers: false)
         XCTAssertFalse(kinds.isEmpty)
+        XCTAssertTrue(Search.run("vise city", spoilers: false).contains { if case .region(let r) = $0 { r.id == "vice-city" } else { false } })
+        XCTAssertTrue(Search.run("zzzz", spoilers: false).isEmpty)
         XCTAssertTrue(Search.run("garage", spoilers: false).contains { if case .place(let p) = $0 { p.id == "shore-court-garage" } else { false } })
     }
 }

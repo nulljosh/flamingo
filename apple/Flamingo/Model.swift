@@ -63,6 +63,11 @@ struct Place: Decodable, Identifiable, Hashable {
     let kind, code: String?   // robberies: pawn or jeweler, and the safe's code when known
     var kindName: String? { kind == "pawn" ? "Pawn shop" : kind == "jeweler" ? "Jeweller" : nil }
     var pinned: Bool { x != nil }
+    // the order lists use: by kind of place, then by name
+    static func before(_ a: Place, _ b: Place) -> Bool {
+        let i = MapLayer.priority.firstIndex(of: a.cat) ?? 99, j = MapLayer.priority.firstIndex(of: b.cat) ?? 99
+        return i != j ? i < j : a.name < b.name
+    }
     var point: CGPoint { CGPoint(x: x ?? 0, y: y ?? 0) }
 }
 

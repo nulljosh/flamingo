@@ -35,7 +35,13 @@ enum Trip {
     }
     // the n places closest to a point, nearest first, with the distance in map units
     static func closest(_ ps: [Place], to at: CGPoint, _ n: Int) -> [(p: Place, d: Double)] {
-        Array(ps.map { (p: $0, d: Double(hypot($0.point.x - at.x, $0.point.y - at.y))) }.sorted { $0.d != $1.d ? $0.d < $1.d : $0.p.id < $1.p.id }.prefix(n))
+        var all: [(p: Place, d: Double)] = []
+        for p in ps {
+            let dx = Double(p.point.x - at.x), dy = Double(p.point.y - at.y)
+            all.append((p: p, d: (dx * dx + dy * dy).squareRoot()))
+        }
+        all.sort { a, b in a.d != b.d ? a.d < b.d : a.p.id < b.p.id }
+        return Array(all.prefix(n))
     }
     static func distance(_ units: Double) -> String {
         let m = units * (D.data.metresPerUnit ?? 15)

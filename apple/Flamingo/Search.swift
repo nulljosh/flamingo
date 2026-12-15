@@ -20,6 +20,31 @@ enum Search {
         if words.count > 1 && words.allSatisfy({ w in tw.contains { $0.hasPrefix(w) } }) { return 30 }
         return 0
     }
+    // How many letters to change, add, drop or swap to turn one word into another.
+    static func typos(_ x: String, _ y: String) -> Int {
+        let a = Array(x), b = Array(y)
+        if a.isEmpty || b.isEmpty { return max(a.count, b.count) }
+        var prev2: [Int] = [], prev = Array(0...b.count)
+        for i in 1...a.count {
+            var row = [i]
+            for j in 1...b.count {
+                var v = min(prev[j] + 1, row[j - 1] + 1)
+                v = min(v, prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1))
+                if i > 1, j > 1, a[i - 1] == b[j - 2], a[i - 2] == b[j - 1] { v = min(v, prev2[j - 2] + 1) }
+                row.append(v)
+            }
+            prev2 = prev; prev = row
+        }
+        return prev[b.count]
+    }
+    // Only used when nothing matched: every query word is close to a word in the text. One slip from four letters, two from eight.
+    static func near(_ text: String, _ q: String) -> Bool {
+        let tw = norm(text).split(separator: " ").map(String.init)
+        return q.split(separator: " ").map(String.init).allSatisfy { w in
+            let ok = w.count >= 8 ? 2 : w.count >= 4 ? 1 : 0
+            return tw.contains { x in x.hasPrefix(w) || (ok > 0 && x.first == w.first && x.count >= 4 && typos(w, x) <= ok) }
+        }
+    }
     enum Hit: Hashable {
         case place(Place), region(Region), mission(Mission), collectible(Collectible)
         var type: Int { switch self { case .place: 0; case .region: 1; case .mission: 2; case .collectible: 3 } }
@@ -49,6 +74,12 @@ enum Search {
         for c in D.data.collectibles {
             let s = score(c.name, q)
             if s > 0 { out.append((.collectible(c), s, c.name)) }
+        }
+        if out.isEmpty {
+            for r in D.data.regions where near(r.name, q) { out.append((.region(r), 10, r.name)) }
+            for p in D.data.places where near(p.name, q) { out.append((.place(p), 10, p.name)) }
+            for c in D.data.collectibles where near(c.name, q) { out.append((.collectible(c), 10, c.name)) }
+            if spoilers { for m in D.data.missions { if let name = m.name, near(name, q) { out.append((.mission(m), 10, name)) } } }
         }
         var n = [0, 0, 0, 0]
         return out.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.2 < $1.2 }.map(\.0).filter { n[$0.type] += 1; return n[$0.type] <= limit }

@@ -334,12 +334,12 @@ struct Leftover {
     let places: [Place], missions: [Mission], sets: [Collectible]
     @MainActor init(_ store: Store) {
         places = D.data.places.filter { $0.cat != "people" && store.s.visited[$0.id] == nil }
-            .sorted { (MapLayer.priority.firstIndex(of: $0.cat) ?? 99, $0.name) < (MapLayer.priority.firstIndex(of: $1.cat) ?? 99, $1.name) }
+            .sorted { Place.before($0, $1) }
         missions = D.data.missions.filter { store.s.done[$0.id] == nil }
         sets = D.data.collectibles.filter { store.found($0) < ($0.need ?? $0.total) }
     }
     var text: String {
-        let parts = [(places.count, "place"), (missions.count, "mission"), (sets.count, "collectible")].filter { $0.0 > 0 }.map { "\($0.0) \($0.1)\($0.0 > 1 ? "s" : "")" }
+        let parts = [(places.count, "place"), (missions.count, "mission"), (sets.count, "set")].filter { $0.0 > 0 }.map { "\($0.0) \($0.1)\($0.0 > 1 ? "s" : "")" }
         return parts.isEmpty ? "All done" : parts.joined(separator: " · ")
     }
 }
@@ -385,7 +385,7 @@ struct RegionScreen: View {
     @EnvironmentObject var model: MapModel
     var body: some View {
         let items = D.data.places.filter { $0.region == region.id && $0.cat != "people" }
-            .sorted { (MapLayer.priority.firstIndex(of: $0.cat) ?? 99, $0.name) < (MapLayer.priority.firstIndex(of: $1.cat) ?? 99, $1.name) }
+            .sorted { Place.before($0, $1) }
         let seen = items.filter { store.s.visited[$0.id] != nil }.count
         List {
             Section {
