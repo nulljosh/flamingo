@@ -250,6 +250,36 @@ for (const theme of ["light", "dark"]) {
   await ctx.close()
 }
 
+// Spanish follows the browser, search finds both names, and Settings switches it
+{
+  const ctx = await browser.newContext({ ...devices["iPhone 13"], locale: "es-MX" }), page = await ctx.newPage(), errors = []
+  page.on("pageerror", e => errors.push(e.message))
+  await page.goto(`${base}/app/`); await page.click("#hintOk"); await page.waitForTimeout(400)
+  check(await page.evaluate(() => document.documentElement.lang) === "es" && (await page.textContent("#tabMap")).trim() === "Mapa", "Spanish: follows the browser")
+  await page.click("#searchBtn"); await page.waitForTimeout(400)
+  for (const q of ["gasolina", "gas station"]) { await page.fill("#q", q); await page.waitForTimeout(250); check((await page.textContent("#sheetBody")).includes("Gasolineras"), `Spanish: "${q}" finds gas stations`) }
+  await page.click("#sClose"); await page.evaluate(() => window.flamingo.openPlace("shore-court-garage")); await page.waitForTimeout(900); await shot(page, "phone-spanish")
+  await page.evaluate(() => document.querySelector("#tabSettings").click()); await page.waitForTimeout(300); await page.click('[data-lang="en"]'); await page.waitForSelector(".rcard"); await page.waitForTimeout(400)
+  check((await page.textContent("#tabMap")).trim() === "Map", "Spanish: Settings switches to English"); check(!errors.length, "Spanish: no errors", errors.join(" | "))
+  await ctx.close()
+}
+
+// keyboard only: open a card, tick it, and come back to the same pin
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage()
+  await page.addInitScript(() => localStorage["flamingo.v1"] ??= JSON.stringify({ hinted: true }))
+  await page.goto(`${base}/app/`); await page.waitForSelector(".rcard"); for (let i = 0; i < 4; i++) await page.keyboard.press("+"); await page.waitForTimeout(900)
+  const on = () => page.evaluate(() => { const e = document.activeElement; return { tag: e.tagName, id: e.id, pin: e.dataset?.pin, text: e.getAttribute("aria-label") || e.textContent } })
+  let f; for (let i = 0; i < 150 && !(f = await on()).pin; i++) await page.keyboard.press("Tab")
+  const pin = f.pin; check(pin, "keyboard: Tab reaches a pin"); await page.waitForTimeout(300); await page.keyboard.press("Enter"); await page.waitForTimeout(600)
+  check((await on()).tag === "H2", "keyboard: its card opens at the name"); for (let i = 0; i < 8 && (await on()).id !== "visit"; i++) await page.keyboard.press("Tab")
+  await page.keyboard.press("Enter"); await page.waitForTimeout(200); check((await on()).id === "visit", "keyboard: ticking keeps your place")
+  await page.keyboard.press("Escape"); await page.waitForTimeout(500); f = await on(); check(f.pin === pin && /visited|hit/i.test(f.text), "keyboard: Esc returns to the pin, now visited", JSON.stringify(f))
+  await page.evaluate(() => { const s = JSON.parse(localStorage["flamingo.v1"]); s.contrast = true; localStorage["flamingo.v1"] = JSON.stringify(s) }); await page.reload(); await page.waitForSelector(".rcard")
+  check(await page.locator("#map.mono").count() === 1, "black and white pins stay on"); await page.evaluate(() => location.hash = "region/vice-city"); await page.waitForTimeout(1200); await shot(page, "desktop-mono")
+  await ctx.close()
+}
+
 // desktop: the sheet is a left panel
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "light" })

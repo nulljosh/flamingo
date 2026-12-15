@@ -100,6 +100,13 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Only pins on screen are drawn, and the web app says so when a save fails.
 - Four older WAiNK pins moved to their real spots.
 
+## 8.0.0 (2026-12-15): everyone
+- Spanish on the web, iPhone, iPad and Mac, from one file (`scripts/es.mjs`). Shops, activities and collectibles use the game's own Spanish names; place names stay as they are on the signs. Search finds both. The site follows the browser, with a switch in Settings; the apps follow the system.
+- Keyboard and screen readers on the web: a card opens at its name, Esc returns to the pin you came from, ticking something keeps your place, pins say when they're done, and search reads out how many it found. A focus ring you can see.
+- Black and white pins: black is left to do, white is done, and the shape says what it is. On by itself when the system asks for more contrast (web) or for shapes instead of colours (apps).
+- A failed download of the map is tried again, then explained, instead of leaving an empty page.
+- `tests/words.test.mjs` fails when any phrase on the site, in the apps or in the data has no Spanish.
+
 ## 7.0.0 (2026-12-15): things to do
 - 1,564 things to do in 16 kinds: races and time trials, drone races, gang hideouts, fishing spots, nine rare animals, golf, random encounters, safes, relics, doubloons, rare vehicles, car parts, magazines, street art, book swaps and secrets.
 - Everything you can finish has a tick that says what you did ("Cleared", "Won", "Caught"), kept and synced like every other tick.
@@ -126,7 +133,7 @@ Shops and services as layers, and the closest of each from any pin.
 ### v7 Things to do (done)
 Races, gang hideouts, fishing, sunken treasure, safes, cars worth finding and random encounters, with ticks where the game has an end to them. Easter eggs stay behind the spoiler switch.
 
-### v8 Everyone
+### v8 Everyone (done)
 Spanish, on the web, iPhone and Mac. The map works from a keyboard and VoiceOver, pins don't rely on colour alone, and there's a high-contrast mode.
 
 ### v9 Together

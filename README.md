@@ -14,6 +14,8 @@
 - **Things to do.** 1,564 of them: races, hideouts, fishing, sunken treasure, safes, rare cars and random encounters.
 - **Robberies.** All 35 shops, with ticks, tips and safe codes.
 - **Progress.** Tick off places, missions and 763 collectibles on the map, plan a route. It stays on your device unless you sign in to sync.
+- **In Spanish too.** The whole map, following your device or switched in Settings.
+- **For everyone.** Works from a keyboard and a screen reader, with black and white pins if colours are hard to tell apart.
 - **No spoilers.** Mission names and easter eggs stay hidden until you turn them on.
 
 It runs in the browser on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is waiting for Apple's review. Both are built from `apple/`.

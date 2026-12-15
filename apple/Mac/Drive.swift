@@ -145,6 +145,10 @@ final class Drive {
         store.toggleVisited(den.id); check(store.seen(D.layers["hideout"]!) == 1, "clearing a hideout counts"); store.toggleVisited(den.id)
         let eggs = { (on: Bool) in Search.run("easter egg", spoilers: on).contains { if case .layer(let l) = $0 { l.id == "secret" } else { false } } }
         check(!eggs(false) && eggs(true), "secrets stay out of search until spoilers are on")
+        // Spanish, whichever language this run is in
+        var d = D.data; Words.load()?.translate(&d)
+        check(d.layers.first { $0.id == "gas" }?.name == "Gasolineras" && d.places.first { $0.id == "lake-leonida" }?.name == "Lago Leonida", "Spanish is in the app")
+        store.s.contrast = true; await wait(0.3); check(store.s.contrast == true, "black and white pins turn on"); store.s.contrast = nil
         await key("\u{1b}", 53); await wait()
 
         // your own pin

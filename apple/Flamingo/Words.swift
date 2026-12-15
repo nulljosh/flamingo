@@ -6,10 +6,11 @@ struct Words: Decodable {
     let ui, data, also, names, notes, spots: [String: String]
 
     static let lang = Bundle.main.preferredLocalizations.first?.hasPrefix("es") == true ? "es" : "en"
-    static let es: Words? = {
-        guard lang == "es", let url = Bundle.main.url(forResource: "es", withExtension: "json"), let d = try? Data(contentsOf: url) else { return nil }
+    static let es: Words? = lang == "es" ? load() : nil
+    static func load() -> Words? {
+        guard let url = Bundle.main.url(forResource: "es", withExtension: "json"), let d = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(Words.self, from: d)
-    }()
+    }
     // "won" after a count: Spanish needs the plural, "0 de 29 ganadas"
     static func many(_ done: String) -> String { done.lowercased() + (es == nil ? "" : "s") }
     static func spot(_ name: String) -> String { es?.spots[name] ?? name }
