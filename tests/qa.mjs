@@ -179,6 +179,17 @@ for (const theme of ["light", "dark"]) {
   await ctx.close()
 }
 
+// a dropped connection: the streets come back by themselves
+{
+  const ctx = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" }), page = await ctx.newPage()
+  let tries = 0
+  await page.route("**/streets.json*", r => ++tries === 1 ? r.abort() : r.continue())
+  await page.goto(`${base}/app/`); await page.waitForSelector(".rcard")
+  const back = await page.waitForSelector("#streets .highway", { state: "attached", timeout: 9000 }).then(() => true, () => false)
+  check(back && tries === 2, "streets: a failed download is tried again", `${tries} tries`)
+  await ctx.close()
+}
+
 // desktop: the sheet is a left panel
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "light" })

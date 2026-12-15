@@ -82,6 +82,10 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Fixed: a group of ten or more pins was drawn as a large blank circle, and cards on a wide screen had no space above the title.
 - The iPhone map needs the new file before it can take this data.
 
+## 4.3.3 (2026-12-15): small web fixes
+- If the streets fail to download, the map tries again instead of staying without them.
+- The FAQ says what's really out: the web now, iPhone and iPad waiting for Apple, a Mac app being built. The site has a tab icon in older browsers.
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 
