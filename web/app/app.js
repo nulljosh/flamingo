@@ -523,7 +523,7 @@ function drawChips() {
     CHIPS.filter(id => cat[id] && pinned.some(p => p.cat === id)).map(id => `<button class="chip glass${filter === id ? " on" : ""}" data-c="${id}" style="--c:${cat[id].color}">${icon(id)}${esc(cat[id].name.split(" &")[0].split(",")[0])}</button>`).join("")
   c.querySelectorAll(".chip").forEach(b => b.onclick = () => b.dataset.c === "collectible" ? (stack.length = 0, openList("collectible")) : setFilter(b.dataset.c || null))
 }
-const zoomToSet = id => sets[id] && zoomToItems(sets[id], innerWidth < 900 ? sheetH() + 100 : 0)
+const zoomToSet = id => sets[id] && zoomToItems(sets[id], innerWidth < 900 ? sheetH() + 116 : 0)
 // a set's card with its pins on the map; a set without pins is only a counter
 function openSet(id) {
   push({ type: "collectible", id })
