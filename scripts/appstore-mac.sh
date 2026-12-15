@@ -11,6 +11,17 @@ BEFORE=$(security list-keychains -d user | tr -d '" ')
 cleanup() { security list-keychains -d user -s $BEFORE; security delete-keychain "$KC" 2>/dev/null || true; rm -rf "${WORK:?}"; }
 trap cleanup EXIT
 
+# the certificates first, so a missing one doesn't cost a build
+security create-keychain -p "$KP" "$KC"; security unlock-keychain -p "$KP" "$KC"
+security import "$KEYS/ios/dist.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/codesign > /dev/null
+security import "$KEYS/temida/installer.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/productbuild -T /usr/bin/productsign > /dev/null
+security import "$KEYS/wwdr-g3.cer" -k "$KC" > /dev/null   # Apple's own, which the two certificates hang from
+security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
+security list-keychains -d user -s "$KC" $BEFORE
+WHO=$(security find-identity -v -p codesigning "$KC" | awk '/Apple Distribution/ {print $2; exit}')
+INST=$(security find-identity -v "$KC" | awk -F'"' '/Mac Developer Installer/ {print $2; exit}')
+[ -n "$WHO" ] && [ -n "$INST" ] || { echo "a signing certificate is missing"; exit 1; }
+
 echo "1. build"
 "${XCODEGEN:-xcodegen}" > /dev/null
 xcodebuild build -quiet -scheme FlamingoMac -configuration Release -destination "generic/platform=macOS" -derivedDataPath "$WORK/dd" \
@@ -20,14 +31,6 @@ VERSION=$(defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString)
 [ "$(lipo -archs "$APP/Contents/MacOS/Flamingo" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ] || { echo "not a universal build"; exit 1; }
 
 echo "2. sign $VERSION"
-security create-keychain -p "$KP" "$KC"; security unlock-keychain -p "$KP" "$KC"
-security import "$KEYS/ios/dist.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/codesign > /dev/null
-security import "$KEYS/temida/installer.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/productbuild -T /usr/bin/productsign > /dev/null
-security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
-security list-keychains -d user -s "$KC" $BEFORE
-WHO=$(security find-identity -v -p codesigning "$KC" | awk '/Apple Distribution/ {print $2; exit}')
-INST=$(security find-identity -v "$KC" | awk -F'"' '/Mac Developer Installer/ {print $2; exit}')
-[ -n "$WHO" ] && [ -n "$INST" ] || { echo "a signing certificate is missing"; exit 1; }
 cp "$KEYS/flamingo/MAC.profile" "$APP/Contents/embedded.provisionprofile"; xattr -cr "$APP"
 # the store needs the app and team ids in the signature, as the profile has them
 security cms -D -i "$KEYS/flamingo/MAC.profile" > "$WORK/p.plist"; cp Mac/Flamingo.entitlements "$WORK/e.plist"

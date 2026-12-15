@@ -15,6 +15,7 @@ mkdir "$WORK/Payload"; ditto -x -k "$ZIP" "$WORK/Payload"; APP="$WORK/Payload/Fl
 VERSION=$(defaults read "$APP/Info.plist" CFBundleShortVersionString)
 security create-keychain -p "$KP" "$KC"; security unlock-keychain -p "$KP" "$KC"
 security import "$KEYS/ios/dist.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/codesign > /dev/null
+security import "$KEYS/wwdr-g3.cer" -k "$KC" > /dev/null   # Apple's own, which the two certificates hang from
 security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
 security list-keychains -d user -s "$KC" $BEFORE
 WHO=$(security find-identity -v -p codesigning "$KC" | awk '/Apple Distribution/ {print $2; exit}')
