@@ -236,6 +236,8 @@ struct MapLayer: View, Animatable {
     let hits: [String]?
     var numbered = false               // hits are route stops: number them and join them
     let st: Store.State
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var byShape
+    private var mono: Bool { st.contrast == true || byShape }   // the switch in Settings, or the system's own
     let fitS: CGFloat
     let tapPlace: (String) -> Void
     let tapGroup: ([Place]) -> Void
@@ -305,22 +307,25 @@ struct MapLayer: View, Animatable {
             }
             ForEach(groups, id: \.key) { g in
                 if g.items.count == 1, let p = g.items.first {
-                    PinView(place: p, selected: p.id == selected, visited: st.visited[p.id] != nil, letter: hits?.firstIndex(of: p.id).map { numbered ? String($0 + 1) : String(UnicodeScalar(65 + $0)!) })
+                    PinView(place: p, selected: p.id == selected, visited: st.visited[p.id] != nil, mono: mono, letter: hits?.firstIndex(of: p.id).map { numbered ? String($0 + 1) : String(UnicodeScalar(65 + $0)!) })
                         .position(g.at)
                         .zIndex(p.id == selected ? 1 : 0)
                         .onTapGesture { tapPlace(p.id) }
                         .hoverName(p.name)
                         .accessibilityAddTraits(.isButton)
                         .accessibilityLabel("\(p.name), \(D.cats[p.cat]?.one ?? "")")
+                        .accessibilityValue(st.visited[p.id] != nil ? D.cats[p.cat]?.done ?? "" : "")
+                        .accessibilityAction { tapPlace(p.id) }
                 } else {
-                    let color = D.cats[g.items[0].cat]?.tint ?? .gray
+                    let all = g.items.allSatisfy { $0.set != nil && st.visited[$0.id] != nil }   // every one of them found
+                    let color = mono ? (all ? .white : Color.ink) : D.cats[g.items[0].cat]?.tint ?? .gray
                     let stop = numbered ? hits?.firstIndex(of: g.items[0].id).map { $0 + 1 } : nil   // "8+": stop 8 and more beside it
-                    Text(stop.map { "\($0)+" } ?? "\(g.items.count)").font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                    Text(stop.map { "\($0)+" } ?? "\(g.items.count)").font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(mono && all ? Color.ink : .white)
                         .frame(width: 36, height: 36).background(color, in: Circle())
-                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                        .overlay(Circle().stroke(mono && all ? Color.ink : .white, lineWidth: 2))
                         .background(Circle().fill(color.opacity(0.22)).frame(width: 46, height: 46))
                         .shadow(color: .black.opacity(0.25), radius: 5, y: 3)
-                        .opacity(g.items.allSatisfy { $0.set != nil && st.visited[$0.id] != nil } ? 0.5 : 1)   // every one of them found
+                        .opacity(all && !mono ? 0.5 : 1)
                         .position(g.at)
                         .onTapGesture { tapGroup(g.items) }
                         .accessibilityLabel(stop.map { tr("Stop {n} and {m} more. Zoom in.", ["n": $0, "m": g.items.count - 1]) } ?? tr("{n} places. Zoom in.", ["n": g.items.count]))
@@ -458,18 +463,19 @@ struct PinView: View {
     let place: Place
     let selected: Bool
     let visited: Bool
+    var mono = false   // black is left to do, white is done; the shape says what it is
     var letter: String? = nil
     var body: some View {
-        let cat = D.cats[place.cat]!
+        let cat = D.cats[place.cat]!, tint = mono ? (visited ? .white : Color.ink) : cat.tint, on = mono && visited ? Color.ink : .white
         Group {
             if let letter {
-                Text(letter).font(.system(size: 14, weight: .heavy)).foregroundStyle(.white).frame(width: 30, height: 30).background(cat.tint, in: Circle())
+                Text(letter).font(.system(size: 14, weight: .heavy)).foregroundStyle(on).frame(width: 30, height: 30).background(tint, in: Circle())
             } else {
-                Badge(symbol: cat.symbol, color: cat.tint, size: 30)
+                Badge(symbol: cat.symbol, color: tint, size: 30, ink: on)
             }
         }
-            .overlay(Circle().stroke(.white, lineWidth: 2))
-            .background(Circle().fill(cat.tint.opacity(selected ? 0.3 : 0)).frame(width: 48, height: 48))
+            .overlay(Circle().stroke(on, lineWidth: 2))
+            .background(Circle().fill((mono ? Color.pink : cat.tint).opacity(selected ? 0.3 : 0)).frame(width: 48, height: 48))
             .overlay(alignment: .bottomTrailing) {
                 if visited {
                     Image(systemName: "checkmark").font(.system(size: 7, weight: .black)).foregroundStyle(.white)

@@ -26,7 +26,10 @@ html, body { height: 100%; overflow: hidden; background: var(--water); color: va
 button, input { font: inherit; color: inherit; background: none; border: 0; }
 button { cursor: pointer; }
 svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-:focus-visible { outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--pink) 30%, transparent) !important; }
+/* a ring you can see on the map, on white and on pink: light inside, dark pink outside */
+:focus-visible { outline: 3px solid var(--pink-ink); outline-offset: 2px; }
+h2:focus { outline: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [hidden] { display: none !important; }
 
 /* Liquid Glass: blur and saturate what is under it, a bright rim on top, a soft shadow below */
@@ -81,6 +84,11 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .cluster.many { width: 42px; height: 42px; margin: -21px 0 0 -21px; font-size: 16px; }
 .fine a { color: var(--pink-ink, var(--pink)); text-decoration: underline; }
 .cluster.visited { opacity: .5; } /* every one of them found */
+/* black and white pins: the shape says what it is, black is left to do, white is done */
+#map.mono .pin, #map.mono .cluster { --c: #16181d !important; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #16181d; }
+#map.mono .pin.visited, #map.mono .cluster.visited { background: #fff; color: #16181d; opacity: 1; box-shadow: 0 0 0 2px #16181d, 0 0 0 3.5px #fff; }
+#map.mono .pin.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--pink-ink); }
+@media (hover: none) { .foot.keys { display: none; } }
 .plabel { position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 600; color: var(--label); white-space: nowrap; transform-origin: left center; will-change: transform;
           text-shadow: 0 0 2px var(--label-halo), 0 0 4px var(--label-halo), 0 0 6px var(--label-halo); }
 .plabel.district { font-size: 13px; font-weight: 700; }

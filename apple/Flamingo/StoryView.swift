@@ -25,7 +25,7 @@ struct StoryView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         (Text("\(n)").font(.system(size: 44, weight: .bold)) + Text(" / \(ms.count) " + tr("missions")).font(.body).foregroundColor(.secondary)).monospacedDigit()
                         Bar(n, of: ms.count, Color.pink).scaleEffect(y: 1.5)
-                        if let next { (Text(tr("Next up:") + " ").foregroundColor(.secondary) + Text(whereText(next)).bold()).font(.subheadline) } else { Text("Story complete.").bold() }
+                        if let next { (Text(tr("Next up:") + " ").foregroundColor(.secondary) + Text(whereText(next)).bold()).font(.subheadline) } else { Text(tr("Story complete.")).bold() }
                     }
                     .padding(.vertical, 6)
                 }

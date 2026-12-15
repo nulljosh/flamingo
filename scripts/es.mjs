@@ -82,6 +82,9 @@ export const UI = {
   "Coastline and many pin positions: {x} map tiles and landmarks ({y}), traced and simplified.": "Costa y muchas posiciones: mapa y lugares de {x} ({y}), trazados y simplificados.",
   "Collectible, shop and activity positions: {x}.": "Posiciones de coleccionables, tiendas y actividades: {x}.",
   "The map didn't load": "El mapa no cargó", "Check your connection, then try again.": "Revisa tu conexión e inténtalo de nuevo.", "Try again": "Reintentar",
+  "Black and white pins": "Pines en blanco y negro", "Told apart by shape, not colour. Finished ones turn white.": "Se distinguen por la forma, no por el color. Los terminados quedan blancos.",
+  "On a keyboard: / to search, arrows to move the map, + and − to zoom, Tab to go from pin to pin, Esc to close.": "Con teclado: / para buscar, flechas para mover el mapa, + y − para el zoom, Tab para ir de pin en pin, Esc para cerrar.",
+  "{n} result": "{n} resultado", "{n} results": "{n} resultados",
   // only in the apps
   "Cancel": "Cancelar",
   "Delete your account?": "¿Eliminar tu cuenta?",

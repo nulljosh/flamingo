@@ -25,6 +25,7 @@ final class Store: ObservableObject {
         var pins: [MyPin]? = nil
         var recentP: [String]? = nil
         var hinted: Bool? = nil
+        var contrast: Bool? = nil   // black and white pins, told apart by shape
     }
     @Published var s: State {
         didSet {

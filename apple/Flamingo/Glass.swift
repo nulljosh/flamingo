@@ -31,10 +31,11 @@ struct Badge: View {
     let symbol: String
     let color: Color
     var size: CGFloat = 32
+    var ink = Color.white
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.46, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(ink)
             .frame(width: size, height: size)
             .background(color, in: Circle())
     }

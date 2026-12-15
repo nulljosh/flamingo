@@ -203,4 +203,5 @@ extension Color {
         self.init(.sRGB, red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
     }
     static let pink = Color(hex: "#ff3d8b")
+    static let ink = Color(hex: "#16181d")   // black and white pins
 }

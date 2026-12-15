@@ -25,6 +25,7 @@ struct SettingsView: View {
                 Section(tr("Map")) {
                     Toggle(isOn: $store.s.labels) { row(tr("Place names"), tr("Show names next to pins when zoomed in")) }
                     Toggle(isOn: $store.s.regions) { row(tr("Region colours"), tr("Tint each of the six regions in its own colour")) }
+                    Toggle(isOn: Binding(get: { store.s.contrast ?? false }, set: { store.s.contrast = $0 })) { row(tr("Black and white pins"), tr("Told apart by shape, not colour. Finished ones turn white.")) }
                     Toggle(isOn: $store.s.cluster) { row(tr("Group nearby pins"), tr("Merge pins that overlap into a count")) }
                     Toggle(tr("Hide visited places"), isOn: $store.s.hideVisited)
                 }

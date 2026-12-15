@@ -76,7 +76,7 @@ const VERSION = "8.0.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
-const DEF = { fav: {}, pins: [], recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, spoilers: false, hideVisited: false, hidden: [], on: [], visited: {}, done: {}, found: {} }
+const DEF = { fav: {}, pins: [], recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, contrast: false, spoilers: false, hideVisited: false, hidden: [], on: [], visited: {}, done: {}, found: {} }
 const st = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || "{}") } } catch { return { ...DEF } } })()
 const save = (progress = true) => {
   if (progress && acct.user) { st.dirty = true; changes++; schedulePush() }
@@ -389,6 +389,7 @@ mapEl.addEventListener("wheel", e => {
 }, { passive: false })
 addEventListener("keydown", e => {
   if (document.body.classList.contains("on-page") || e.target.closest("input, textarea") || e.metaKey || e.ctrlKey) return
+  if (e.key.startsWith("Arrow") && e.target.closest("#sheet, #chips")) return   // there they scroll
   const { w, h } = size()
   if (e.key === "+" || e.key === "=") zoomAt(1.6, w / 2, h / 2, true)
   else if (e.key === "-") zoomAt(1 / 1.6, w / 2, h / 2, true)
@@ -399,6 +400,29 @@ addEventListener("keydown", e => {
 $("#zin").onclick = () => { const { w, h } = size(); zoomAt(1.8, w / 2, h / 2, true) }
 $("#zout").onclick = () => { const { w, h } = size(); zoomAt(1 / 1.8, w / 2, h / 2, true) }
 $("#fit").onclick = () => animateTo(fitView())
+
+// ---------- keyboard and screen readers ----------
+// Pressing something often redraws what it's in. Find the same button again afterwards, so nobody is sent back to the top.
+const mark = el => {
+  if (!el || el === document.body) return null
+  if (el.id) return `#${CSS.escape(el.id)}`
+  const d = Object.entries(el.dataset || {}).filter(([k]) => k !== "letter")
+  return d.length ? d.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => "-" + c.toLowerCase())}="${CSS.escape(v)}"]`).join("") : null
+}
+const refocus = sel => { const el = sel && document.querySelector(sel); if (el && !el.hidden) el.focus({ preventScroll: true }); return !!el }
+addEventListener("click", e => {
+  const b = e.target.closest?.("button"), at = mark(b), inside = b?.closest("#sheet") ? "#sheet " : ""
+  if (at) setTimeout(() => { if (document.activeElement === document.body) refocus(inside + at) }, 0)
+}, true)
+// Tab can reach a pin at the edge: move the map to it, where the browser would scroll the whole page instead
+mapEl.addEventListener("scroll", () => { mapEl.scrollTop = mapEl.scrollLeft = 0 }, true)
+mapEl.addEventListener("focusin", e => {
+  if (!e.target.matches(".pin:focus-visible, .cluster:focus-visible")) return
+  const r = e.target.getBoundingClientRect(), { w, h } = size(), x = r.x + r.width / 2, y = r.y + r.height / 2, L = w >= 900 && document.body.classList.contains("sheet-open") ? 420 : 24
+  const dx = x < L ? L + 60 - x : x > w - 70 ? w - 130 - x : 0, dy = y < 80 ? 140 - y : y > h - 110 ? h - 170 - y : 0
+  if (dx || dy) animateTo({ x: view.x + dx, y: view.y + dy }, 200)
+})
+const say = t => { if ($("#say").textContent !== t) $("#say").textContent = t }   // read out, never seen
 
 // ---------- pins, clusters and labels ----------
 const MYPIN = { id: "mypin", name: "My pins", one: tr("My pin"), color: "#ff3d8b", symbol: "mappin" }
@@ -441,7 +465,7 @@ function pinEl(p) {
   if (!b) {
     b = document.createElement("button"); b.className = "pin drop"; b.style.setProperty("--c", cat[p.cat].color)
     b.setAttribute("aria-label", `${p.name}, ${cat[p.cat].one}`); b.innerHTML = icon(p.mine ? "pin" : p.cat)
-    if (p.mine) b.classList.add("mine")
+    b.dataset.pin = p.id; if (p.mine) b.classList.add("mine")
     b.onclick = e => { e.stopPropagation(); p.mine ? (stack.length = 0, push({ type: "pin", id: p.id })) : openPlace(p.id, { fromMap: true }) }
     $("#pins").appendChild(b); pinEls.set(p.id, b)
   }
@@ -488,6 +512,8 @@ function render() {
       const p = g.items[0], b = pinEl(p); shown.add(p.id)
       b.style.translate = `${g.x}px ${g.y}px`
       b.classList.toggle("sel", p.id === selected); b.classList.toggle("visited", !!st.visited[p.id])
+      const told = `${p.name}, ${cat[p.cat].one}${st.visited[p.id] ? `, ${(cat[p.cat].tick?.done || tr("Visited")).toLowerCase()}` : ""}`
+      if (b._told !== told) b.setAttribute("aria-label", b._told = told)
       const letter = hits ? String.fromCharCode(65 + hits.indexOf(p.id)) : trip?.ids.includes(p.id) ? String(trip.ids.indexOf(p.id) + 1) : ""
       if (b.dataset.letter !== letter) { b.dataset.letter = letter; b.classList.toggle("lettered", !!letter) }
       b.hidden = false; boxesPins.push([g.x - 16, g.y - 16, g.x + 16, g.y + 16])
@@ -580,8 +606,11 @@ function setFilter(id) {
 const sheet = $("#sheet"), head = $("#sheetHead"), body = $("#sheetBody")
 const stack = []
 const top = () => stack[stack.length - 1]
-function push(v) { stack.push(v); showSheet() }
+let opener = null, seen = null   // what to go back to when the sheet closes, and the card that's open
+function push(v) { if (!sheet.classList.contains("open")) opener = mark(document.activeElement); stack.push(v); showSheet() }
 function closeSheet() {
+  const back = sheet.contains(document.activeElement) || document.activeElement === document.body
+  seen = null; if (back) setTimeout(() => refocus(opener), 0)
   stack.length = 0; selected = null; hits = null; trip = null; drawRouteLine(); sheet.classList.remove("peek"); sheet.classList.remove("open", "full"); document.body.classList.remove("sheet-open")
   history.replaceState(null, "", location.pathname + location.search); queue()
 }
@@ -623,6 +652,10 @@ function showSheet() {
   $("#sClose").onclick = closeSheet
   const hash = v.type === "search" ? "" : v.id ? `#${v.type}/${v.id}` : ""
   history.replaceState(null, "", location.pathname + location.search + hash)
+  const title = body.querySelector("h2")
+  sheet.setAttribute("aria-label", title?.textContent || tr("Search"))
+  if (title && v !== seen) { title.tabIndex = -1; title.focus({ preventScroll: true }) }   // a screen reader starts at the card's name
+  seen = v
   queue()
 }
 function openSearch() { if (top()?.type === "search") { $("#q")?.focus(); return } stack.length = 0; push({ type: "search", q: "", focus: true }) }
@@ -696,6 +729,7 @@ function drawSearch(v) {
     const mineHit = myPins().filter(p => norm(p.name + " " + p.note).includes(norm(v.q)))
     hits = res.filter(r => (r.kind === "place" || r.kind === "spot") && r.item.x != null).slice(0, 26).map(r => r.item.id)
     if (!hits.length) hits = null
+    say(count(res.length + mineHit.length, "{n} result", "{n} results"))
     queue()
     if (!res.length && !mineHit.length) body.innerHTML = `<div class="empty"><b>${tr("No results")}</b>${tr("Nothing in Leonida matches “{q}”.", { q: esc(v.q) })}${st.spoilers ? "" : `<br>${tr("Mission names are hidden. Turn on spoilers in Settings to search them.")}`}</div>`
     else {
@@ -957,7 +991,8 @@ function drawSettings() {
     <p class="sec">${tr("Language")}</p>
     <div class="group"><div class="seg" role="group" aria-label="${tr("Language")}">${LANGS.map(([id, name]) => `<button data-lang="${id}" aria-pressed="${(st.lang || "") === id}"${id ? ` lang="${id}"` : ""}>${id ? name : tr(name)}</button>`).join("")}</div></div>
     <p class="sec">${tr("Map")}</p>
-    <div class="group">${toggleRow("labels", tr("Place names"), tr("Show names next to pins when zoomed in"))}${toggleRow("regions", tr("Region colours"), tr("Tint each of the six regions in its own colour"))}${toggleRow("cluster", tr("Group nearby pins"), tr("Merge pins that overlap into a count"))}${toggleRow("hideVisited", tr("Hide visited places"))}</div>
+    <div class="group">${toggleRow("labels", tr("Place names"), tr("Show names next to pins when zoomed in"))}${toggleRow("regions", tr("Region colours"), tr("Tint each of the six regions in its own colour"))}${toggleRow("contrast", tr("Black and white pins"), tr("Told apart by shape, not colour. Finished ones turn white."))}${toggleRow("cluster", tr("Group nearby pins"), tr("Merge pins that overlap into a count"))}${toggleRow("hideVisited", tr("Hide visited places"))}</div>
+    <p class="foot keys">${tr("On a keyboard: / to search, arrows to move the map, + and − to zoom, Tab to go from pin to pin, Esc to close.")}</p>
     <p class="sec">${tr("Show on the map")}</p>
     <div class="group">${mapCats.filter(c => c.id !== "people" && c.id !== "vehicle").map(c => `<label class="row"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span><span class="t"><b>${esc(c.name)}</b></span><span class="toggle"><input type="checkbox" data-cat="${c.id}"${st.hidden.includes(c.id) ? "" : " checked"}><span></span></span></label>`).join("")}</div>
     <p class="foot">${tr("Characters and vehicles show from their chips, or on the place they belong to.")}</p>
@@ -991,7 +1026,8 @@ function drawSettings() {
     st.visited = {}; st.done = {}; st.found = {}; save(); drawSettings(); queue()
   }
 }
-function applySettings() { mapEl.classList.toggle("tints", !!st.regions); queue() }
+const moreContrast = matchMedia("(prefers-contrast: more)"); moreContrast.onchange = () => applySettings()
+function applySettings() { mapEl.classList.toggle("tints", !!st.regions); mapEl.classList.toggle("mono", st.contrast || moreContrast.matches); queue() }
 
 // ---------- story: the mission checklist, and a guess from the save's completion % ----------
 function drawStory() {
