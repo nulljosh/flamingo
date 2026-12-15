@@ -289,6 +289,7 @@ struct MapLayer: View, Animatable {
                 ForEach(st.pins ?? []) { p in
                     MyPinView(selected: p.id == selected)
                         .position(pt(p.x, p.y))
+                        .zIndex(p.id == selected ? 2 : 0)
                         .onTapGesture { tapPin(p.id) }
                         .accessibilityLabel("\(p.name), your pin").accessibilityAddTraits(.isButton)
                 }

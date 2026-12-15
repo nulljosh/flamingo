@@ -259,6 +259,7 @@ struct SearchScreen: View {
                 #endif
             }
             .padding(.horizontal, 16).padding(.top, Size.phone ? 16 : 8).padding(.bottom, 8)
+            .background(Color.page)   // the list scrolls under this, not through it
         }
         .noNavigationBar()
         .onAppear { if ProcessInfo.processInfo.environment["QA_QUERY"].map({ q = $0 }) == nil { focused = true }; updateHits() }

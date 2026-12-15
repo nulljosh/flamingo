@@ -38,11 +38,13 @@ final class Tour: XCTestCase {
 
         // robberies: a tick counts, and the list stays put
         tap(app.buttons["Search"].firstMatch, "Search again")
-        app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 0.8)   // scrolling puts the keyboard away
         tap(button("Robberies"), "Robberies")
         check(text("0 of 35 hit").waitForExistence(timeout: 5), "35 shops, none hit")
+        // a list only holds the rows near the screen: scroll down to the first shop, then back up to the count
+        for _ in 0..<3 where !app.buttons.matching(NSPredicate(format: "label CONTAINS 'Mark hit'")).firstMatch.exists { app.swipeUp(velocity: .slow) }
         tap(button("Mark hit"), "the first shop's tick")
-        check(text("1 of 35 hit").waitForExistence(timeout: 5), "a tick counts"); shot("robberies"); close()
+        for _ in 0..<3 where !text("1 of 35 hit").waitForExistence(timeout: 2) { app.swipeDown(velocity: .slow) }
+        check(text("1 of 35 hit").exists, "a tick counts"); shot("robberies"); close()
 
         // a place card: visited, saved, what's near
         tap(app.buttons["Search"].firstMatch, "Search for a place")
