@@ -153,7 +153,8 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
 | Collectibles | A- | 763 pins to tick, by region. Watches, cards and meditation spots are still counts | 5.0, rest open |
 | Data | C+ | Mostly from before launch | 4.1 to 5.x |
 | Sync | A | Merges item by item; tested with two offline devices on the web. iPhone still to come | 4.3 |
-| iPhone app | not graded | Needs a simulator pass | next |
+| iPhone app | A- | Every screen checked in light and dark on GitHub's simulators, not on a real phone yet | open: a real phone |
+| Mac app | A- | Its self-test clicks, drags, scrolls and types through it. No trackpad pass by hand yet | open |
 
 ## Ingested 2026-12-13
 - [ ] (Note "Flamingo") Refresh it. The game has been out for a month and Joshua is almost done with it: check places, missions and collectibles against what is known now.
