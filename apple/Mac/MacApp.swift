@@ -37,22 +37,22 @@ struct FlamingoMacApp: App {
 
     @CommandsBuilder private var commands: some Commands {
         CommandGroup(after: .textEditing) {
-            Button("Find a Place…") { ui.show(.search, model) }.keyboardShortcut("f")
+            Button(tr("Find a Place…")) { ui.show(.search, model) }.keyboardShortcut("f")
         }
         CommandGroup(before: .sidebar) {
-            Button("Map") { ui.pick(.map, model) }.keyboardShortcut("1")
-            Button("Story") { ui.pick(.story, model) }.keyboardShortcut("2")
-            Button("What's Left") { ui.pick(.left, model) }.keyboardShortcut("3")
+            Button(tr("Map")) { ui.pick(.map, model) }.keyboardShortcut("1")
+            Button(tr("Story")) { ui.pick(.story, model) }.keyboardShortcut("2")
+            Button(tr("What's Left")) { ui.pick(.left, model) }.keyboardShortcut("3")
             Divider()
-            Button("Zoom In") { model.zoom(1.6, at: model.middle) }.keyboardShortcut("+").disabled(ui.side == .story)
-            Button("Zoom Out") { model.zoom(1 / 1.6, at: model.middle) }.keyboardShortcut("-").disabled(ui.side == .story)
-            Button("Show All of Leonida") { ui.showAll(model) }.keyboardShortcut("0")
-            Button("Choose Layers…") { ui.show(.layers, model) }.keyboardShortcut("l")
+            Button(tr("Zoom In")) { model.zoom(1.6, at: model.middle) }.keyboardShortcut("+").disabled(ui.side == .story)
+            Button(tr("Zoom Out")) { model.zoom(1 / 1.6, at: model.middle) }.keyboardShortcut("-").disabled(ui.side == .story)
+            Button(tr("Show All of Leonida")) { ui.showAll(model) }.keyboardShortcut("0")
+            Button(tr("Choose Layers…")) { ui.show(.layers, model) }.keyboardShortcut("l")
             Divider()
         }
         CommandGroup(replacing: .help) {
-            Link("Flamingo on the Web", destination: URL(string: "https://flamingo.jaybulb.com")!)
-            Link("Report a Wrong Pin", destination: URL(string: "mailto:info@jaybulb.com?subject=Flamingo%20map")!)
+            Link(tr("Flamingo on the Web"), destination: URL(string: "https://flamingo.jaybulb.com")!)
+            Link(tr("Report a Wrong Pin"), destination: URL(string: "mailto:info@jaybulb.com?subject=Flamingo%20map")!)
         }
     }
 }
@@ -120,12 +120,12 @@ struct MacRoot: View {
                 }
                 if ui.side == .story { StoryView(openLeft: { ui.pick(.left, model) }).background(Color.page) }
             }
-            .navigationTitle(ui.side == .story ? "Story" : "Leonida")
+            .navigationTitle(ui.side == .story ? tr("Story") : "Leonida")
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
-                    Button { ui.showAll(model) } label: { Label("Show all of Leonida", systemImage: "arrow.up.left.and.arrow.down.right") }.help("Show all of Leonida")
-                    Button { ui.show(.layers, model) } label: { Label("Layers", systemImage: "square.3.layers.3d") }.help("Choose what shows on the map")
-                    Button { ui.show(.search, model) } label: { Label("Search", systemImage: "magnifyingglass") }.help("Find any place, mission or collectible")
+                    Button { ui.showAll(model) } label: { Label(tr("Show all of Leonida"), systemImage: "arrow.up.left.and.arrow.down.right") }.help(tr("Show all of Leonida"))
+                    Button { ui.show(.layers, model) } label: { Label(tr("Layers"), systemImage: "square.3.layers.3d") }.help(tr("Choose what shows on the map"))
+                    Button { ui.show(.search, model) } label: { Label(tr("Search"), systemImage: "magnifyingglass") }.help(tr("Find any place, mission or collectible"))
                 }
             }
         }
@@ -137,11 +137,11 @@ struct MacRoot: View {
 
     private var hint: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Welcome to Leonida").font(.title3.bold())
-            ForEach([("map", "Pick a region on the left, or click a pin for its card."), ("hand.draw", "Scroll to move, pinch to zoom, right-click to drop your own pin."), ("checklist", "Story tracks your run. Type your save % to jump in.")], id: \.0) { sym, text in
+            Text(tr("Welcome to Leonida")).font(.title3.bold())
+            ForEach([("map", tr("Pick a region on the left, or click a pin for its card.")), ("hand.draw", tr("Scroll to move, pinch to zoom, right-click to drop your own pin.")), ("checklist", tr("Story tracks your run. Type your save % to jump in."))], id: \.0) { sym, text in
                 HStack(alignment: .top, spacing: 12) { Image(systemName: sym).foregroundStyle(Color.pink).frame(width: 22); Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             }
-            HStack { Spacer(); Button("Got it") { withAnimation { store.s.hinted = true } }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction) }
+            HStack { Spacer(); Button(tr("Got it")) { withAnimation { store.s.hinted = true } }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction) }
         }
         .padding(20).frame(width: 380)
         .glass(RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: false)
@@ -180,21 +180,21 @@ struct Sidebar: View {
     var body: some View {
         List(selection: Binding(get: { ui.side }, set: { if let s = $0 { ui.pick(s, model) } })) {
             Section {
-                Label("Map", systemImage: "map").tag(MacUI.Side.map)
-                Label("Story", systemImage: "checklist").badge(Text("\(D.data.missions.filter { store.s.done[$0.id] != nil }.count)/\(D.data.missions.count)")).tag(MacUI.Side.story)
-                Label("Collectibles", systemImage: "sparkles").badge(Text("\(D.data.collectibles.reduce(0) { $0 + store.found($1) })/\(D.data.collectibles.reduce(0) { $0 + $1.total })")).tag(MacUI.Side.cat("collectible"))
-                Label("Things to do", systemImage: "flag.2.crossed.fill").badge(Text(D.kinds(todo: true, spoilers: store.s.spoilers).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("todo"))
-                Label("Shops & services", systemImage: "basket.fill").badge(Text(D.kinds(todo: false, spoilers: true).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("service"))
-                Label("What's left", systemImage: "circle.dashed").tag(MacUI.Side.left)
+                Label(tr("Map"), systemImage: "map").tag(MacUI.Side.map)
+                Label(tr("Story"), systemImage: "checklist").badge(Text("\(D.data.missions.filter { store.s.done[$0.id] != nil }.count)/\(D.data.missions.count)")).tag(MacUI.Side.story)
+                Label(tr("Collectibles"), systemImage: "sparkles").badge(Text("\(D.data.collectibles.reduce(0) { $0 + store.found($1) })/\(D.data.collectibles.reduce(0) { $0 + $1.total })")).tag(MacUI.Side.cat("collectible"))
+                Label(tr("Things to do"), systemImage: "flag.2.crossed.fill").badge(Text(D.kinds(todo: true, spoilers: store.s.spoilers).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("todo"))
+                Label(tr("Shops & services"), systemImage: "basket.fill").badge(Text(D.kinds(todo: false, spoilers: true).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("service"))
+                Label(tr("What's left"), systemImage: "circle.dashed").tag(MacUI.Side.left)
             }
-            Section("Regions") {
+            Section(tr("Regions")) {
                 ForEach(D.data.regions) { r in
                     let spots = D.data.places.filter { $0.region == r.id && $0.cat != "people" }
                     Label { Text(r.short) } icon: { Image(systemName: "map.fill").foregroundStyle(r.tint) }
                         .badge(count(spots)).tag(MacUI.Side.region(r.id))
                 }
             }
-            Section("Places") {
+            Section(tr("Places")) {
                 ForEach(MacUI.cats) { c in
                     Label { Text(c.shortName) } icon: { Image(systemName: c.symbol).foregroundStyle(c.tint) }
                         .badge(count(D.data.places.filter { $0.cat == c.id })).tag(MacUI.Side.cat(c.id))

@@ -91,23 +91,23 @@ final class Account: ObservableObject {
         busy = true; defer { busy = false }
         do {
             let _: Empty = try await call("POST", "/auth/signup", body: ["email": email, "password": password, "redirect_to": "https://flamingo.jaybulb.com/app/#settings"], authed: false)
-            message = "Check your email to confirm, then sign in here."
+            message = tr("Check your email to confirm, then sign in here.")
         } catch { message = error.localizedDescription }
     }
     func reset(_ email: String) async {
         _ = try? await call("POST", "/auth/recover", body: ["email": email, "redirect_to": "https://flamingo.jaybulb.com/app/#settings"], authed: false) as Empty
-        message = "If that email has an account, a reset link is on its way."
+        message = tr("If that email has an account, a reset link is on its way.")
     }
     func signOut() async {
         _ = try? await call("POST", "/auth/logout", body: [String: String](), authed: true) as Empty
         session = nil; email = nil; syncedAt = nil; store?.s.linked = false; store?.s.dirty = false; store?.s.base = nil
-        message = "Signed out. Your progress stays on this device."
+        message = tr("Signed out. Your progress stays on this device.")
     }
     func deleteAccount() async {
         do {
             let _: Empty = try await call("DELETE", "/auth/user", body: nil as [String: String]?, authed: true)
             session = nil; email = nil; syncedAt = nil; store?.s.linked = false; store?.s.dirty = false; store?.s.base = nil
-            message = "Account deleted. Your progress stays on this device."
+            message = tr("Account deleted. Your progress stays on this device.")
         } catch { message = error.localizedDescription }
     }
 
@@ -133,7 +133,7 @@ final class Account: ObservableObject {
     }
     private func failed(_ error: Error) {
         if error is CancellationError || (error as? URLError)?.code == .cancelled { return }   // a newer change took over
-        message = "Couldn't sync: \(error.localizedDescription)"
+        message = tr("Couldn't sync: {x}", ["x": error.localizedDescription])
     }
     // one pull at a time; whoever asks while it runs waits for it
     func pull() async {
@@ -179,7 +179,7 @@ final class Account: ObservableObject {
         if code >= 300 {
             if code == 401 && authed { session = nil; email = nil; store?.s.linked = false; store?.s.base = nil }   // the next sign-in may be another account: merge again
             let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-            throw APIError(errorDescription: msg ?? "Request failed (\(code))")
+            throw APIError(errorDescription: msg ?? tr("Request failed ({n})", ["n": code]))
         }
         if R.self == Empty.self || data.isEmpty { return Empty() as! R }
         return try JSONDecoder().decode(R.self, from: data)
@@ -211,28 +211,28 @@ struct AccountSection: View {
                     Badge(symbol: "person.fill", color: Color.pink)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(email).lineLimit(1)
-                        Text(account.syncedAt.map { "Synced \($0.formatted(.relative(presentation: .named)))" } ?? "Signed in").font(.subheadline).foregroundStyle(.secondary)
+                        Text(account.syncedAt.map { tr("Synced {x}", ["x": $0.formatted(.relative(presentation: .named))]) } ?? "Signed in").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
-                Button("Sync now") { Task { await account.pull() } }
-                Button("Sign out") { Task { await account.signOut() } }
-                Button("Delete account", role: .destructive) { confirmDelete = true }
-                    .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                        Button("Delete account", role: .destructive) { Task { await account.deleteAccount() } }
-                    } message: { Text("Your synced progress is deleted. This device keeps its own copy.") }
+                Button(tr("Sync now")) { Task { await account.pull() } }
+                Button(tr("Sign out")) { Task { await account.signOut() } }
+                Button(tr("Delete account"), role: .destructive) { confirmDelete = true }
+                    .confirmationDialog(tr("Delete your account?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button(tr("Delete account"), role: .destructive) { Task { await account.deleteAccount() } }
+                    } message: { Text(tr("Your synced progress is deleted. This device keeps its own copy.")) }
             } else {
                 Button { showForm = true } label: {
                     HStack(spacing: 12) {
                         Badge(symbol: "person.fill", color: Color.pink)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Sign in or create an account").foregroundStyle(.primary)
-                            Text("Keep your progress on every device").font(.subheadline).foregroundStyle(.secondary)
+                            Text(tr("Sign in or create an account")).foregroundStyle(.primary)
+                            Text(tr("Keep your progress on every device")).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                 }
                 .buttonStyle(.plain)
             }
-        } header: { Text("Account") } footer: { if let m = account.message { Text(m) } }
+        } header: { Text(tr("Account")) } footer: { if let m = account.message { Text(m) } }
         .sheet(isPresented: $showForm) { AccountForm().presentationDetents([.medium]) }
     }
 }
@@ -246,13 +246,13 @@ struct AccountForm: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Email", text: $email).emailField()
-                    SecureField("Password", text: $password).textContentType(.password)
+                    TextField(tr("Email"), text: $email).emailField()
+                    SecureField(tr("Password"), text: $password).textContentType(.password)
                 } footer: { if let m = account.message { Text(m) } }
                 Section {
-                    Button { Task { await account.signIn(email, password); if account.email != nil { dismiss() } } } label: { Text("Sign in").bold().frame(maxWidth: .infinity) }
-                    Button { Task { await account.signUp(email, password) } } label: { Text("Create account").frame(maxWidth: .infinity) }
-                    Button("Forgot password?") { Task { await account.reset(email) } }.font(.subheadline)
+                    Button { Task { await account.signIn(email, password); if account.email != nil { dismiss() } } } label: { Text(tr("Sign in")).bold().frame(maxWidth: .infinity) }
+                    Button { Task { await account.signUp(email, password) } } label: { Text(tr("Create account")).frame(maxWidth: .infinity) }
+                    Button(tr("Forgot password?")) { Task { await account.reset(email) } }.font(.subheadline)
                 }
                 .disabled(account.busy || email.isEmpty)
             }
@@ -260,8 +260,8 @@ struct AccountForm: View {
             #if os(macOS)
             .frame(width: 400, height: 300)
             #endif
-            .navigationTitle("Account").inlineTitle()
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .navigationTitle(tr("Account")).inlineTitle()
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
         }
     }
 }

@@ -5,17 +5,17 @@ struct Leonida: Decodable {
     let version: Int
     let updated: String
     let size: [Double]
-    let disclaimer: String
+    var disclaimer: String
     let metresPerUnit: Double?   // game metres per map unit
     let map: Geo
-    let regions: [Region]
-    let categories: [Category]
-    let places: [Place]
+    var regions: [Region]
+    var categories: [Category]
+    var places: [Place]
     let missions: [Mission]
-    let collectibles: [Collectible]
-    let tips: [String: [String]]?   // by category id; added in 4.1, so optional for older data files
-    let layers: [Layer]             // shops and services, off the map until asked for
-    let layerGroups: [LayerGroup]
+    var collectibles: [Collectible]
+    var tips: [String: [String]]?   // by category id; added in 4.1, so optional for older data files
+    var layers: [Layer]             // shops and services, off the map until asked for
+    var layerGroups: [LayerGroup]
 
     struct Geo: Decodable {
         let land: [[Double]]
@@ -32,7 +32,8 @@ struct Leonida: Decodable {
     static let shared: Leonida = {
         guard let url = Bundle.main.url(forResource: "leonida", withExtension: "json"),
               let data = try? Data(contentsOf: url),
-              let d = try? JSONDecoder().decode(Leonida.self, from: data) else { fatalError("leonida.json missing from the bundle") }
+              var d = try? JSONDecoder().decode(Leonida.self, from: data) else { fatalError("leonida.json missing from the bundle") }
+        Words.es?.translate(&d)
         return d
     }()
 
@@ -69,7 +70,8 @@ struct Streets {
 }
 
 struct Region: Decodable, Identifiable, Hashable {
-    let id, name, short, color, blurb, inspiration: String
+    let id, name, short, color: String
+    var blurb, inspiration: String
     let label: [Double]
     let poly: [[Double]]
     var tint: Color { Color(hex: color) }
@@ -77,22 +79,29 @@ struct Region: Decodable, Identifiable, Hashable {
 
 struct Category: Decodable, Identifiable, Hashable {
     struct Tick: Decodable, Hashable { let todo, done: String }
-    let id, name, one, color, symbol: String
-    let tick: Tick?   // its own words for "Mark visited" and "Visited" (robberies: "Mark hit", "Hit")
-    var todo: String { tick?.todo ?? "Mark visited" }
-    var done: String { tick?.done ?? "Visited" }
+    let id: String
+    var name, one: String
+    let color, symbol: String
+    var tick: Tick?   // its own words for "Mark visited" and "Visited" (robberies: "Mark hit", "Hit")
+    var en: String? = nil   // its English name, for search when the app is in Spanish
+    var todo: String { tick?.todo ?? tr("Mark visited") }
+    var done: String { tick?.done ?? tr("Visited") }
     var tint: Color { Color(hex: color) }
     var shop: Bool { id.hasPrefix("set:") && tick == nil }   // nothing to tick off
-    var shortName: String { String(name.split(separator: "&")[0].split(separator: ",")[0]).trimmingCharacters(in: .whitespaces) }
+    var shortName: String { Words.short(name) }
 }
 
 struct Place: Decodable, Identifiable, Hashable {
-    let id, name, cat, tag, note: String
+    let id: String
+    var name: String
+    let cat, tag: String
+    var note: String
     let region: String?
     let x, y: Double?
     let at: String?
     let kind, code: String?   // robberies: pawn or jeweler, and the safe's code when known
-    var kindName: String? { kind == "pawn" ? "Pawn shop" : kind == "jeweler" ? "Jeweller" : nil }
+    var en: String? = nil     // its English name, for search when the app is in Spanish
+    var kindName: String? { kind == "pawn" ? tr("Pawn shop") : kind == "jeweler" ? tr("Jeweller") : nil }
     var pinned: Bool { x != nil }
     var set: String? { cat.hasPrefix("set:") ? String(cat.dropFirst(4)) : nil }   // one of a set of collectibles
     // the order lists use: by kind of place, then by name
@@ -113,25 +122,29 @@ struct Mission: Decodable, Identifiable, Hashable {
 }
 
 struct Collectible: Decodable, Identifiable, Hashable {
-    let id, name, note: String
+    let id: String
+    var name, note: String
     let total: Int
     let need: Int?   // how many a 100% save needs
-    let pre, one: String?   // only for a set with a pin for each: what its ids start with, and the word for one of them
+    var en: String? = nil
+    let pre: String?
+    var one: String?   // only for a set with a pin for each: what its ids start with, and the word for one of them
     var cat: String { "set:\(id)" }
 }
 
 // A kind of shop or service: a set of pins of its own. Most have no tick, because you never finish a gas station.
 struct Layer: Decodable, Identifiable, Hashable {
-    let id, group, name, one, color, symbol, also, note: String
+    let id, group, color, symbol: String
+    var name, one, also, note: String
     let total: Int
-    let tick: Category.Tick?
+    var tick: Category.Tick?
     let spoiler: Bool?   // secrets stay hidden until spoilers are on
     var todo: Bool { D.todoGroups.contains(group) }
     var cat: String { "set:\(id)" }
     var tint: Color { Color(hex: color) }
-    var shortName: String { String(name.split(separator: "&")[0]).trimmingCharacters(in: .whitespaces) }
+    var shortName: String { Words.short(name) }
 }
-struct LayerGroup: Decodable, Identifiable, Hashable { let id, name: String; let todo: Bool? }
+struct LayerGroup: Decodable, Identifiable, Hashable { let id: String; var name: String; let todo: Bool? }
 
 // Collectibles (web/data/items.json) and shops (spots.json): per set, one row for each: id, x, y, region, name. Each is a pin
 // like any place, in a category of its own, and its tick is kept with the visited places, as on the web. A row with a
@@ -155,7 +168,7 @@ enum Finds {
         let notes = Dictionary(uniqueKeysWithValues: Leonida.shared.collectibles.map { ($0.id, $0.note) } + Leonida.shared.layers.map { ($0.id, $0.note) })
         let known = Dictionary(uniqueKeysWithValues: Leonida.shared.places.map { ($0.id, $0) })
         return Dictionary(uniqueKeysWithValues: files.flatMap(\.sets).map { s in
-            (s.id, s.items.map { known[$0.id] ?? Place(id: $0.id, name: $0.name, cat: "set:\(s.id)", tag: "guide", note: notes[s.id] ?? "", region: $0.region, x: $0.x, y: $0.y, at: nil, kind: nil, code: nil) })
+            (s.id, s.items.map { known[$0.id] ?? Place(id: $0.id, name: Words.spot($0.name), cat: "set:\(s.id)", tag: "guide", note: notes[s.id] ?? "", region: $0.region, x: $0.x, y: $0.y, at: nil, kind: nil, code: nil, en: $0.name) })
         })
     }()
 }
@@ -163,10 +176,10 @@ enum Finds {
 enum D {
     static let data = Leonida.shared
     static let cats: [String: Category] = Dictionary(uniqueKeysWithValues: data.categories.map { ($0.id, $0) } + data.collectibles.filter { $0.pre != nil }.map {
-        ($0.cat, Category(id: $0.cat, name: $0.name, one: $0.one ?? $0.name, color: "#ff9500", symbol: "sparkles", tick: .init(todo: "Mark found", done: "Found"))) }
+        ($0.cat, Category(id: $0.cat, name: $0.name, one: $0.one ?? $0.name, color: "#ff9500", symbol: "sparkles", tick: .init(todo: tr("Mark found"), done: tr("Found")))) }
         + data.layers.map { ($0.cat, Category(id: $0.cat, name: $0.name, one: $0.one, color: $0.color, symbol: $0.symbol, tick: $0.tick)) }
-        + [("service", Category(id: "service", name: "Shops & services", one: "Service", color: "#0a84ff", symbol: "basket.fill", tick: nil)),
-           ("todo", Category(id: "todo", name: "Things to do", one: "Thing to do", color: "#d6246e", symbol: "flag.2.crossed.fill", tick: nil))])
+        + [("service", Category(id: "service", name: tr("Shops & services"), one: tr("Service"), color: "#0a84ff", symbol: "basket.fill", tick: nil)),
+           ("todo", Category(id: "todo", name: tr("Things to do"), one: tr("Thing to do"), color: "#d6246e", symbol: "flag.2.crossed.fill", tick: nil))])
     static let regions: [String: Region] = Dictionary(uniqueKeysWithValues: data.regions.map { ($0.id, $0) })
     static let places: [String: Place] = Dictionary(uniqueKeysWithValues: (data.places + Finds.sets.values.flatMap { $0 }.filter { $0.set != nil }).map { ($0.id, $0) })
     static let missions: [String: Mission] = Dictionary(uniqueKeysWithValues: data.missions.map { ($0.id, $0) })

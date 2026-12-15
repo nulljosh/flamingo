@@ -49,7 +49,7 @@ struct MapPointer: NSViewRepresentable {
         private func menu(at p: CGPoint, _ e: NSEvent) {
             spot = p
             let m = NSMenu()
-            for (t, a) in [("Drop a Pin Here", #selector(dropPin)), ("Zoom In Here", #selector(zoomIn)), ("Show All of Leonida", #selector(showAll))] {
+            for (t, a) in [(tr("Drop a Pin Here"), #selector(dropPin)), (tr("Zoom In Here"), #selector(zoomIn)), (tr("Show All of Leonida"), #selector(showAll))] {
                 let i = NSMenuItem(title: t, action: a, keyEquivalent: ""); i.target = self; m.addItem(i)
             }
             NSMenu.popUpContextMenu(m, with: e, for: self)

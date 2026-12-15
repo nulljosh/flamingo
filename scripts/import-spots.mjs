@@ -5,13 +5,14 @@
 // An id is the layer's id plus the source's key, kept in tests/ids.json like every other id.
 import { readFileSync, writeFileSync } from "node:fs"
 import { LAYERS } from "./layers.mjs"
+import { DATA } from "./es.mjs"
 const BASE = "https://jeanropke.github.io/GTAVIMap/", MARKS = "https://raw.githubusercontent.com/rolux/gtadb.org/main/map/data/6/landmarks.json"
 const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json() }
 const { ax, bx, ay, by } = JSON.parse(readFileSync(new URL("geo/leonida-geo.json", import.meta.url))).transform
 const FILES = ["gas-stations", "vehicle-services", "transport-garages", "shop-regions", "charger-regions", "catalog-locations", "world-activities", "establishments", "story-venues", "style-regions", "thrift-regions", "cafes-convenience", "food-regions", "shop-name-fallbacks",
   "races", "criminal-compounds", "operation-regions", "fishing-hotspots", "golf-courses", "minigolf-venues", "random-encounters", "safes-vehicles", "kenton-relics", "doubloons", "story-standout-vehicles", "vehicle-locations",
   "style-magazines", "magazine-collections", "scanning-collections", "1010-murals", "book-swaps", "easter-eggs"]
-const names = await get(BASE + "locales/en.json"), groups = {}
+const names = await get(BASE + "locales/en.json"), spanish = await get(BASE + "locales/es-419.json"), groups = {}
 for (const f of FILES) for (const g of await get(`${BASE}data/gtavi/native-${f}.json`)) if (g.markers) (groups[g.key] ||= []).push(...g.markers)
 
 // One animal each, seen in several places: the pin goes on the sighting nearest the middle of them all.
@@ -34,6 +35,15 @@ const marks = Object.values(await get(MARKS)).map(m => ({ x: m[1]?.[0], y: m[1]?
 const hood = p => { let best = null, d = 900; for (const m of marks) { const e = Math.hypot(m.x - p.x, m.y - p.y); if (e < d) { d = e; best = m.hood } } return best }
 const short = k => k.replace(/^native_(world_entity|catalog|script_rpf|shop_region|service|activity_location|gas_station|story_venue|big_bank)_/, "").replaceAll("_", "-")
 
+// The game's own Spanish for every name here that has one, part by part: "Attempted Carjacking, Little Cuba" keeps its neighbourhood
+const es = {}
+for (const [k, v] of Object.entries(names)) if (k.endsWith(".name") && spanish[k] && spanish[k] !== v && !/^[A-ZÁÉÍÓÚÑ ]+$/.test(spanish[k])) es[v] ??= spanish[k].replace(/[\])]$/, m => v.endsWith(")") || spanish[k].includes("(") ? ")" : m)
+const inSpanish = name => {
+  const whole = es[name] || es[name.replace(", ", " - ")]?.replace(" - ", ", ") || es[name.replace(/^Trash art, /, "Geographies of Trash - ")]?.replace("Geographies of Trash - ", "Arte con basura, ")
+  if (whole) return whole
+  const [first, ...rest] = name.split(", "), f = DATA[first] || es[first] || (first === "Trash art" ? "Arte con basura" : first.startsWith("Rare ") && es[first.replace("Rare ", "Unique ")])
+  return f ? [f, ...rest].join(", ") : name
+}
 const NUMBERED = new Set(["safe", "coin", "swap"])   // the source has no name for most of these, so the neighbourhood names them all
 const layers = LAYERS.map(l => {
   const items = []
@@ -50,6 +60,9 @@ const layers = LAYERS.map(l => {
   for (const i of items) if (!i.name) { const h = hood({ x: i.gx, y: i.gy }); i.name = h ? `${l.one}, ${h}` : l.one }
   return { id: l.id, items: items.map(({ id, name, gx, gy }) => ({ id, x: +(gx * ax + bx).toFixed(1), y: +(gy * ay + by).toFixed(1), name })) }
 })
+const distinct = [...new Set(layers.flatMap(l => l.items.map(i => i.name)))].map(n => [n, inSpanish(n)]).filter(([a, b]) => a !== b)
+writeFileSync(new URL("geo/leonida-es.json", import.meta.url), `{\n${distinct.map(([a, b]) => `${JSON.stringify(a)}: ${JSON.stringify(b)}`).join(",\n")}\n}\n`)
+console.log(`${distinct.length} names in Spanish`)
 writeFileSync(new URL("geo/leonida-spots.json", import.meta.url), `{"source":"GTAVIMap, ${BASE}; neighbourhood names from GTADB (CC BY 4.0)","fetched":"${new Date().toISOString().slice(0, 10)}","layers":[\n` +
   layers.map(l => `{"id":"${l.id}","items":[\n${l.items.map(i => JSON.stringify(i)).join(",\n")}\n]}`).join(",\n") + "\n]}\n")
 console.log(layers.map(l => `${l.id} ${l.items.length}`).join(", "), "=", layers.reduce((n, l) => n + l.items.length, 0))

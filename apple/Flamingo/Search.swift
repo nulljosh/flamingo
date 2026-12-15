@@ -55,8 +55,8 @@ enum Search {
         if q.isEmpty { return [] }
         var out: [(Hit, Double, String)] = []
         for p in D.data.places {
-            var s = score(p.name, q)
-            if s == 0 { s = max(score(D.cats[p.cat]?.one, q), score(D.cats[p.cat]?.name, q), score(p.kind, q)) * 0.5 }
+            var s = max(score(p.name, q), score(p.en, q))
+            if s == 0 { s = max(score(D.cats[p.cat]?.one, q), score(D.cats[p.cat]?.name, q), score(D.cats[p.cat]?.en, q), score(p.kind, q)) * 0.5 }
             if s == 0 { s = score(p.region.flatMap { D.regions[$0]?.name }, q) * 0.4 }
             if s == 0 { s = score(p.note, q) * 0.3 }
             if s > 0 { out.append((.place(p), s + (p.pinned ? 1 : 0) + (p.cat == "district" ? 2 : 0), p.name)) }
@@ -67,12 +67,12 @@ enum Search {
         }
         for m in D.data.missions {
             var s = spoilers && m.name != nil ? score(m.name, q) : 0
-            if s == 0 { s = score("chapter \(m.chapter) mission \(m.n)", q) * 0.6 }
+            if s == 0 { s = max(score("chapter \(m.chapter) mission \(m.n)", q), score("capitulo \(m.chapter) mision \(m.n)", q)) * 0.6 }
             if s == 0 && spoilers { s = score(m.chapterTitle, q) * 0.3 }
             if s > 0 { out.append((.mission(m), s, m.name ?? "")) }
         }
         for c in D.data.collectibles {
-            let s = score(c.name, q)
+            let s = max(score(c.name, q), score(c.en, q))
             if s > 0 { out.append((.collectible(c), s, c.name)) }
         }
         // a kind of shop by its name or what else people call it, then single shops by name
@@ -81,7 +81,7 @@ enum Search {
             if s > 0 { out.append((.layer(l), s + 5, l.name)) }
         }
         for p in D.shops where spoilers || D.layers[p.set ?? ""]?.spoiler != true {
-            let s = score(p.name, q) * 0.9
+            let s = max(score(p.name, q), score(p.en, q)) * 0.9
             if s > 0 { out.append((.shop(p), s, p.name)) }
         }
         if out.isEmpty {

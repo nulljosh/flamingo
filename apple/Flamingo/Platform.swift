@@ -47,7 +47,7 @@ struct Bar: View {
             if n > 0 { Capsule().fill(tint).frame(width: max(g.size.height, g.size.width * min(1, n / of))) }
         }
         .frame(height: 5)
-        .accessibilityElement().accessibilityLabel("Progress").accessibilityValue("\(Int(n)) of \(Int(of))")
+        .accessibilityElement().accessibilityLabel(tr("Progress")).accessibilityValue(tr("{n} of {t}", ["n": Int(n), "t": Int(of)]))
     }
 }
 

@@ -65,7 +65,7 @@ struct NearbySection: View {
         let left = set.flatMap { Finds.sets[$0] }?.filter { $0.id != skip && store.s.visited[$0.id] == nil } ?? D.pinned.filter { $0.id != skip && !["people", "vehicle", "district"].contains($0.cat) && store.s.visited[$0.id] == nil && !store.s.hidden.contains($0.cat) }
         let near = Trip.closest(left, to: at, count)
         if !near.isEmpty {
-            Section(set == nil ? "Left to do nearby" : "Next nearest") {
+            Section(set == nil ? tr("Left to do nearby") : tr("Next nearest")) {
                 ForEach(near, id: \.p.id) { n in PlaceRow(p: n.p, sub: "\(Trip.distance(n.d)) · \(n.p.kindName ?? D.cats[n.p.cat]!.one)") }
             }
         }
@@ -84,7 +84,7 @@ struct HandySection: View {
             return (l, n.p, n.d)
         }.sorted { $0.d < $1.d }
         if !near.isEmpty {
-            Section("Handy nearby") { ForEach(near, id: \.l.id) { NearRow(l: $0.l, p: $0.p, d: $0.d) } }
+            Section(tr("Handy nearby")) { ForEach(near, id: \.l.id) { NearRow(l: $0.l, p: $0.p, d: $0.d) } }
         }
     }
 }
@@ -100,7 +100,7 @@ struct TodoSection: View {
             guard let n = Trip.closest((Finds.sets[l.id] ?? []).filter { $0.id != skip && store.s.visited[$0.id] == nil }, to: at, 1).first else { return nil }
             return (l, n.p, n.d)
         }.sorted { $0.d < $1.d }.prefix(4)
-        if !near.isEmpty { Section("To do nearby") { ForEach(near, id: \.l.id) { NearRow(l: $0.l, p: $0.p, d: $0.d) } } }
+        if !near.isEmpty { Section(tr("To do nearby")) { ForEach(near, id: \.l.id) { NearRow(l: $0.l, p: $0.p, d: $0.d) } } }
     }
 }
 
@@ -129,9 +129,9 @@ struct TripScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: region.tint, title: "Route through \(region.short)",
-                           sub: "\(stops.count) stops · about \(km < 10 ? String(format: "%.1f", km) : String(Int(km.rounded()))) km")
-                    Text("The shortest order through every place you haven't visited, as the crow flies. Tick places off as you go and plan again.")
+                    Header(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: region.tint, title: tr("Route through {x}", ["x": region.short]),
+                           sub: tr("{n} stops · about {km} km", ["n": stops.count, "km": km < 10 ? String(format: "%.1f", km) : String(Int(km.rounded()))]))
+                    Text(tr("The shortest order through every place you haven't visited, as the crow flies. Tick places off as you go and plan again."))
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }

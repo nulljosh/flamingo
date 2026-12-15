@@ -6,6 +6,7 @@
 // footage, named by signage), guide (found in the released game, per at least one published guide), speculation (fan read).
 import { readFileSync, writeFileSync } from "node:fs"
 import { LAYERS, GROUPS } from "./layers.mjs"
+import { UI, DATA, NOTES, SAME_NOTES, NAMES, ALSO } from "./es.mjs"
 
 const W = 1000, H = 1200
 
@@ -323,3 +324,14 @@ console.log(`collectible pins ${items.sets.reduce((n, s) => n + s.items.length, 
 const layerRows = LAYERS.map(l => ({ id: l.id, items: rowsOf(l) }))
 writeFileSync(new URL("../web/data/spots.json", import.meta.url), JSON.stringify({ source: spots.source, sets: layerRows }))
 console.log(`shops and services ${layerRows.reduce((n, l) => n + l.items.length, 0)} in ${layerRows.length} layers`)
+
+// Spanish: our own words from es.mjs, and the game's Spanish for the names of shops, activities and collectibles.
+const shown = new Set([...layerRows, ...items.sets].flatMap(l => l.items.map(i => i[4])))
+const gameNames = JSON.parse(readFileSync(new URL("geo/leonida-es.json", import.meta.url)))
+const es = {
+  ui: UI, data: DATA, also: ALSO, names: NAMES,
+  notes: { ...Object.fromEntries(places.filter(p => SAME_NOTES[p.note]).map(p => [p.id, SAME_NOTES[p.note]])), ...NOTES },
+  spots: Object.fromEntries(Object.entries(gameNames).filter(([en]) => shown.has(en))),
+}
+writeFileSync(new URL("../web/data/es.json", import.meta.url), JSON.stringify(es))
+console.log(`Spanish: ${Object.keys(UI).length} phrases, ${Object.keys(DATA).length} from the map, ${Object.keys(es.notes).length} notes, ${Object.keys(es.spots).length} names`)

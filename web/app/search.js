@@ -47,8 +47,8 @@ export function search(data, query, { spoilers = false, limit = 60 } = {}) {
   const regs = Object.fromEntries(data.regions.map(r => [r.id, r]))
   const out = []
   for (const p of data.places) {
-    let s = score(p.name, q)
-    if (!s) s = Math.max(score(cats[p.cat]?.one, q), score(cats[p.cat]?.name, q), score(p.kind, q)) * .5
+    let s = Math.max(score(p.name, q), score(p.en, q))
+    if (!s) s = Math.max(score(cats[p.cat]?.one, q), score(cats[p.cat]?.name, q), score(cats[p.cat]?.en, q), score(p.kind, q)) * .5
     if (!s) s = score(regs[p.region]?.name, q) * .4
     if (!s) s = score(p.note, q) * .3
     if (s) out.push({ kind: "place", item: p, score: s + (p.x != null ? 1 : 0) + (p.cat === "district" ? 2 : 0) })
@@ -64,7 +64,7 @@ export function search(data, query, { spoilers = false, limit = 60 } = {}) {
     if (s) out.push({ kind: "mission", item: m, score: s })
   }
   for (const c of data.collectibles) {
-    const s = score(c.name, q)
+    const s = Math.max(score(c.name, q), score(c.en, q))
     if (s) out.push({ kind: "collectible", item: c, score: s })
   }
   const secret = new Set()
@@ -76,7 +76,7 @@ export function search(data, query, { spoilers = false, limit = 60 } = {}) {
   }
   for (const p of data.spots || []) {
     if (secret.has(p.set)) continue
-    const s = score(p.name, q) * .9
+    const s = Math.max(score(p.name, q), score(p.en, q)) * .9
     if (s) out.push({ kind: "spot", item: p, score: s })
   }
   if (!out.length) {

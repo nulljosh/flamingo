@@ -1,0 +1,2 @@
+/* Having this file tells the system the app speaks this language. The words themselves are in es.json (see Words.swift). */
+CFBundleDisplayName = "Flamingo";

@@ -66,7 +66,7 @@ final class Store: ObservableObject {
     func step(_ c: Collectible, _ k: Int) { s.found[c.id] = max(ticked(c), min(c.total, found(c) + k)) }
     func remember(query q: String) { let t = q.trimmingCharacters(in: .whitespaces); guard !t.isEmpty else { return }; s.recentQ = Array(([t] + (s.recentQ ?? []).filter { $0 != t }).prefix(6)) }
     func toggleFav(_ id: String) { var f = s.fav ?? [:]; f[id] = f[id] == nil ? Store.nowMs : nil; s.fav = f }
-    func addPin(x: Double, y: Double) -> String { let p = MyPin(id: "u\(Int(Date().timeIntervalSince1970 * 1000))", name: "My pin", note: "", x: x, y: y, at: Store.nowMs); s.pins = (s.pins ?? []) + [p]; return p.id }
+    func addPin(x: Double, y: Double) -> String { let p = MyPin(id: "u\(Int(Date().timeIntervalSince1970 * 1000))", name: tr("My pin"), note: "", x: x, y: y, at: Store.nowMs); s.pins = (s.pins ?? []) + [p]; return p.id }
     func remember(place id: String) { s.recentP = Array(([id] + (s.recentP ?? []).filter { $0 != id }).prefix(6)) }
     var isQA: Bool { qa }
     func seen(_ l: Layer) -> Int { (Finds.sets[l.id] ?? []).filter { s.visited[$0.id] != nil }.count }
@@ -74,6 +74,7 @@ final class Store: ObservableObject {
     func setOn(_ l: Layer, _ on: Bool) { s.on = (s.on ?? []).filter { $0 != l.id } + (on ? [l.id] : []) }
     func reset() { s.visited = [:]; s.done = [:]; s.found = [:] }
 
-    func missionName(_ m: Mission) -> String { s.spoilers && m.name != nil ? m.name! : m.name != nil ? "Mission \(m.n)" : "Mission \(m.n) (name withheld)" }
-    func chapterName(_ m: Mission) -> String { s.spoilers ? "Chapter \(m.chapter): \(m.chapterTitle)" : "Chapter \(m.chapter)" }
+    func missionName(_ m: Mission) -> String { s.spoilers && m.name != nil ? m.name! : m.name != nil ? tr("Mission {n}", ["n": m.n]) : tr("Mission {n} (name withheld)", ["n": m.n]) }
+    func chapterName(_ m: Mission) -> String { tr("Chapter {n}", ["n": m.chapter]) + (s.spoilers ? ": \(m.chapterTitle)" : "") }
+    func who(_ m: Mission) -> String { m.who.count > 1 ? tr("{a} and {b}", ["a": m.who.dropLast().joined(separator: ", "), "b": m.who.last!]) : m.who.first ?? tr("Jason or Lucia") }
 }

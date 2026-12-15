@@ -23,9 +23,9 @@ struct StoryView: View {
             CardList {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
-                        (Text("\(n)").font(.system(size: 44, weight: .bold)) + Text(" / \(ms.count) missions").font(.body).foregroundColor(.secondary)).monospacedDigit()
+                        (Text("\(n)").font(.system(size: 44, weight: .bold)) + Text(" / \(ms.count) " + tr("missions")).font(.body).foregroundColor(.secondary)).monospacedDigit()
                         Bar(n, of: ms.count, Color.pink).scaleEffect(y: 1.5)
-                        if let next { (Text("Next up: ").foregroundColor(.secondary) + Text(whereText(next)).bold()).font(.subheadline) } else { Text("Story complete.").bold() }
+                        if let next { (Text(tr("Next up:") + " ").foregroundColor(.secondary) + Text(whereText(next)).bold()).font(.subheadline) } else { Text("Story complete.").bold() }
                     }
                     .padding(.vertical, 6)
                 }
@@ -37,7 +37,7 @@ struct StoryView: View {
                 }
                 Section {
                     HStack {
-                        Text("Completion on your save")
+                        Text(tr("Completion on your save"))
                         Spacer()
                         HStack(spacing: 2) {
                             TextField("0", text: $pct).numberField().multilineTextAlignment(.trailing).frame(width: Size.phone ? 56 : 34).focused($focused)
@@ -49,24 +49,24 @@ struct StoryView: View {
                     if let p = Double(pct.replacingOccurrences(of: ",", with: ".")) {
                         let k = Story.missionsDone(p, total: ms.count)
                         VStack(alignment: .leading, spacing: 12) {
-                            if k >= ms.count { Text("That's past the end of the story: all \(ms.count) missions are probably done.") }
-                            else { Text("About ") + Text("\(k) of \(ms.count)").bold() + Text(" missions done. You're probably on ") + Text(whereText(ms[k])).bold() + Text(".") }
+                            if k >= ms.count { Text(tr("That's past the end of the story: all {n} missions are probably done.", ["n": ms.count])) }
+                            else { Text(.init(tr("About {n} of {t} missions done. You're probably on {x}.", ["n": k, "t": ms.count, "x": "**\(whereText(ms[k]))**"]))) }
                             Button {
                                 var d = store.s.done
                                 for (i, m) in ms.enumerated() { if i < k { if d[m.id] == nil { d[m.id] = Store.nowMs } } else { d[m.id] = nil } }
                                 store.s.done = d
                                 focused = false
                             } label: {
-                                Label("Mark the first \(k) done", systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
+                                Label(tr("Mark the first {n} done", ["n": k]), systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
                                     .foregroundStyle(Color.pink).background(Color.softFill, in: Capsule())
                             }
                             .buttonStyle(.plain)
                         }
                         .font(.subheadline).foregroundStyle(.secondary)
                     } else {
-                        Text("Enter the % from your save's pause menu and Flamingo guesses where you are.").font(.subheadline).foregroundStyle(.secondary)
+                        Text(tr("Enter the % from your save's pause menu and Flamingo guesses where you are.")).font(.subheadline).foregroundStyle(.secondary)
                     }
-                } header: { Text("Where am I?") } footer: { Note("A guess. It assumes the story is about \(Int(Story.share))% of a 100% save, as in GTA V. Rockstar hasn't published the real weights.") }
+                } header: { Text(tr("Where am I?")) } footer: { Note(tr("A guess. It assumes the story is about {n}% of a 100% save, as in GTA V. Rockstar hasn't published the real weights.", ["n": Int(Story.share)])) }
                 ForEach(1...5, id: \.self) { ch in
                     let cm = ms.filter { $0.chapter == ch }
                     Section {
@@ -75,7 +75,7 @@ struct StoryView: View {
                         HStack { Text(store.chapterName(cm[0])); Spacer(); Text("\(cm.filter { store.s.done[$0.id] != nil }.count) / \(cm.count)").monospacedDigit() }
                     }
                 }
-                Section("Places") {
+                Section(tr("Places")) {
                     ForEach(D.data.categories.filter { c in c.id != "people" && c.id != "vehicle" && D.pinned.contains { $0.cat == c.id } }) { c in
                         let items = D.counted(c), seen = items.filter { store.s.visited[$0.id] != nil }.count
                         HStack(spacing: 12) {
@@ -84,17 +84,17 @@ struct StoryView: View {
                                 Text(c.name)
                                 HStack(spacing: 8) {
                                     Bar(seen, of: max(1, items.count), c.tint).frame(maxWidth: 110)
-                                    Text("\(seen) / \(items.count) \(c.done.lowercased())").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                    Text("\(seen) / \(items.count) \(Words.many(c.done))").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                                 }
                             }
                         }
                     }
                 }
-                Section("Collectibles") {
+                Section(tr("Collectibles")) {
                     ForEach(D.data.collectibles) { c in
                         HStack(spacing: 12) {
                             Badge(symbol: "sparkles", color: Color(hex: "#ff9500"))
-                            VStack(alignment: .leading, spacing: 1) { Text(c.name); Text("\(c.total) in Leonida").font(.subheadline).foregroundStyle(.secondary) }
+                            VStack(alignment: .leading, spacing: 1) { Text(c.name); Text(tr("{n} in Leonida", ["n": c.total])).font(.subheadline).foregroundStyle(.secondary) }
                             Spacer()
                             Stepper("\(store.found(c))/\(c.total)", onIncrement: { store.step(c, 1) }, onDecrement: { store.step(c, -1) }).fixedSize().monospacedDigit()
                         }
@@ -105,16 +105,16 @@ struct StoryView: View {
                 #endif
             }
             .readableColumn()
-            .navigationTitle("Story")
+            .navigationTitle(tr("Story"))
             .onAppear { pct = store.s.savePct ?? "" }
             .onChange(of: pct) { store.s.savePct = $0.isEmpty ? nil : $0 }
             #if os(iOS)
-            .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { focused = false } } }
+            .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button(tr("Done")) { focused = false } } }
             #endif
         }
     }
 
-    func whereText(_ m: Mission) -> String { "\(store.chapterName(m)), mission \(m.n)" + (store.s.spoilers && m.name != nil ? ": \(m.name!)" : "") }
+    func whereText(_ m: Mission) -> String { tr("{chapter}, mission {n}", ["chapter": store.chapterName(m), "n": m.n]) + (store.s.spoilers && m.name != nil ? ": \(m.name!)" : "") }
 
     func row(_ m: Mission, isNext: Bool) -> some View {
         let done = store.s.done[m.id] != nil
@@ -123,12 +123,12 @@ struct StoryView: View {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundStyle(done ? Color.green : Color.faint)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(store.missionName(m)).foregroundStyle(done ? .secondary : .primary)
-                    (isNext ? Text("Next up · ").foregroundColor(Color.pink).bold() : Text("")) + Text(m.who.isEmpty ? "Jason or Lucia" : m.who.joined(separator: " and ")).foregroundColor(.secondary)
+                    (isNext ? Text(tr("Next up:") + " ").foregroundColor(Color.pink).bold() : Text("")) + Text(store.who(m)).foregroundColor(.secondary)
                         .font(.subheadline)
                 }
                 .font(.body)
                 Spacer()
-                if m.heist { Text("Heist").font(.caption2.weight(.bold)).foregroundStyle(Color.pink).padding(.horizontal, 7).padding(.vertical, 2).background(Color.pink.opacity(0.13), in: Capsule()) }
+                if m.heist { Text(tr("Heist")).font(.caption2.weight(.bold)).foregroundStyle(Color.pink).padding(.horizontal, 7).padding(.vertical, 2).background(Color.pink.opacity(0.13), in: Capsule()) }
             }
         }
         .buttonStyle(.plain)

@@ -17,7 +17,7 @@ struct SheetRoot: View {
         VStack(spacing: 0) {
             HStack {
                 if !path.isEmpty {
-                    Button { path.removeLast() } label: { Label("Back", systemImage: "chevron.left").font(.system(size: 13, weight: .medium)).padding(.vertical, 6).contentShape(Rectangle()) }
+                    Button { path.removeLast() } label: { Label(tr("Back"), systemImage: "chevron.left").font(.system(size: 13, weight: .medium)).padding(.vertical, 6).contentShape(Rectangle()) }
                         .keyboardShortcut("[", modifiers: .command)
                 }
                 Spacer()
@@ -61,7 +61,7 @@ struct CloseButton: View {
             Image(systemName: "xmark").font(.system(size: Size.close * 0.45, weight: .bold)).foregroundStyle(Color.secondary)
                 .frame(width: Size.close, height: Size.close).background(Color.softFill, in: Circle())
         }
-        .accessibilityLabel("Close")
+        .accessibilityLabel(tr("Close"))
     }
 }
 
@@ -106,7 +106,7 @@ struct TickRow: View {
             RowLink(value: Route.place(p.id)) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(p.name).foregroundStyle(on ? .secondary : .primary).lineLimit(1)
-                    let sub = [p.kindName, p.pinned ? nil : "Spot not mapped yet"].compactMap { $0 }.joined(separator: " · ")
+                    let sub = [p.kindName, p.pinned ? nil : tr("Spot not mapped yet")].compactMap { $0 }.joined(separator: " · ")
                     if !sub.isEmpty { Text(sub).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                 }
             }
@@ -123,7 +123,7 @@ struct MissionRow: View {
                 Badge(symbol: "flag.fill", color: m.heist ? Color.pink : .gray)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(store.missionName(m) + (m.heist ? " · Heist" : "")).lineLimit(1)
-                    Text("\(store.chapterName(m)) · \(m.who.isEmpty ? "Jason or Lucia" : m.who.joined(separator: " and "))").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text("\(store.chapterName(m)) · \(store.who(m))").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
                 if store.s.done[m.id] != nil { Image(systemName: "checkmark").font(.body.bold()).foregroundStyle(.green) }
@@ -154,7 +154,7 @@ struct CollectibleRow: View {
                 Badge(symbol: "sparkles", color: Color(hex: "#ff9500"))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(c.name)
-                    Text("\(store.found(c)) of \(c.total) found").font(.subheadline).foregroundStyle(.secondary)
+                    Text(tr("{n} of {t} found", ["n": store.found(c), "t": c.total])).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
         }
@@ -170,7 +170,7 @@ struct LayerRow: View {
                 Badge(symbol: l.symbol, color: l.tint)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(l.name)
-                    Text((l.tick.map { "\(store.seen(l)) of \(l.total) \($0.done.lowercased())" } ?? "\(l.total) in Leonida") + (store.isOn(l) ? " · on the map" : "")).font(.subheadline).foregroundStyle(.secondary)
+                    Text((l.tick.map { tr("{n} of {t} {done}", ["n": store.seen(l), "t": l.total, "done": Words.many($0.done)]) } ?? tr("{n} in Leonida", ["n": l.total])) + (store.isOn(l) ? " · " + tr("on the map") : "")).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
         }
@@ -188,13 +188,13 @@ struct SearchScreen: View {
             if q.trimmingCharacters(in: .whitespaces).isEmpty {
                 let favs = (store.s.fav ?? [:]).keys.sorted().compactMap { D.places[$0] }, mine = store.s.pins ?? []
                 if !favs.isEmpty || !mine.isEmpty {
-                    Section("Saved") {
+                    Section(tr("Saved")) {
                         ForEach(favs) { PlaceRow(p: $0) }
                         ForEach(mine) { p in
                             RowLink(value: Route.pin(p.id)) {
                                 HStack(spacing: 12) {
                                     Badge(symbol: "mappin", color: Color.pink)
-                                    VStack(alignment: .leading, spacing: 1) { Text(p.name).lineLimit(1); Text(p.note.isEmpty ? "Your pin" : p.note).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+                                    VStack(alignment: .leading, spacing: 1) { Text(p.name).lineLimit(1); Text(p.note.isEmpty ? tr("Your pin") : p.note).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                                 }
                             }
                         }
@@ -216,11 +216,11 @@ struct SearchScreen: View {
                         }
                         ForEach(rp) { PlaceRow(p: $0) }
                     } header: {
-                        HStack { Text("Recents"); Spacer(); Button("Clear") { store.s.recentQ = []; store.s.recentP = [] }.font(.footnote.weight(.semibold)).textCase(nil) }
+                        HStack { Text(tr("Recents")); Spacer(); Button(tr("Clear")) { store.s.recentQ = []; store.s.recentP = [] }.font(.footnote.weight(.semibold)).textCase(nil) }
                     }
                 }
                 Section { RowLink(value: Route.left) { LeftLabel() } }
-                Section("Browse") {
+                Section(tr("Browse")) {
                     LazyVGrid(columns: cols, spacing: 12) {
                         ForEach(D.data.categories) { c in
                             TileLink(value: Route.list(c.id)) {
@@ -235,7 +235,7 @@ struct SearchScreen: View {
                     }
                     .padding(.vertical, 6)
                 }
-                ForEach([true, false], id: \.self) { todo in Section(todo ? "Things to do" : "Shops & services") {
+                ForEach([true, false], id: \.self) { todo in Section(todo ? tr("Things to do") : tr("Shops & services")) {
                     LazyVGrid(columns: cols, spacing: 12) {
                         ForEach(D.kinds(todo: todo, spoilers: store.s.spoilers)) { l in
                             TileLink(value: Route.layer(l.id)) {
@@ -249,15 +249,15 @@ struct SearchScreen: View {
                     }
                     .padding(.vertical, 6)
                 } }
-                Section("Regions") { ForEach(D.data.regions) { RegionRow(r: $0) } }
+                Section(tr("Regions")) { ForEach(D.data.regions) { RegionRow(r: $0) } }
                 Section { } footer: { Note(D.data.disclaimer) }
             } else {
                 let hits = Search.run(q, spoilers: store.s.spoilers)
                 if hits.isEmpty {
                     VStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").font(.system(size: 36, weight: .medium)).foregroundStyle(.tertiary)
-                        Text("Nothing called “\(q)”").font(.headline).multilineTextAlignment(.center)
-                        Text("Check the spelling, or browse by category.").font(.subheadline).foregroundStyle(.secondary)
+                        Text(tr("Nothing called “{q}”", ["q": q])).font(.headline).multilineTextAlignment(.center)
+                        Text(tr("Check the spelling, or browse by category.")).font(.subheadline).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear)
                 } else {
@@ -272,21 +272,21 @@ struct SearchScreen: View {
                     if !lettered.isEmpty {
                         Section {
                             Button { model.peek = true; model.zoomTo(lettered.compactMap { D.places[$0] }, bottom: 440) } label: {
-                                Label("Show \(lettered.count) on the map", systemImage: "map").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
+                                Label(tr("Show {n} on the map", ["n": lettered.count]), systemImage: "map").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
                                     .foregroundStyle(Color.pink).background(Color.softFill, in: Capsule())
                             }
                             .buttonStyle(.plain)
                             .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                         }
                     }
-                    if !places.isEmpty { Section("Places") { ForEach(places) { PlaceRow(p: $0, letter: lettered.firstIndex(of: $0.id).map { String(UnicodeScalar(65 + $0)!) }) } } }
+                    if !places.isEmpty { Section(tr("Places")) { ForEach(places) { PlaceRow(p: $0, letter: lettered.firstIndex(of: $0.id).map { String(UnicodeScalar(65 + $0)!) }) } } }
                     ForEach([true, false], id: \.self) { todo in
                         let some = shops.filter { D.layers[$0.set ?? ""]?.todo == todo }
-                        if !some.isEmpty { Section(todo ? "Things to do" : "Shops & services") { ForEach(some) { PlaceRow(p: $0, letter: lettered.firstIndex(of: $0.id).map { String(UnicodeScalar(65 + $0)!) }) } } }
+                        if !some.isEmpty { Section(todo ? tr("Things to do") : tr("Shops & services")) { ForEach(some) { PlaceRow(p: $0, letter: lettered.firstIndex(of: $0.id).map { String(UnicodeScalar(65 + $0)!) }) } } }
                     }
-                    if !regions.isEmpty { Section("Regions") { ForEach(regions) { RegionRow(r: $0) } } }
-                    if !missions.isEmpty { Section("Missions") { ForEach(missions) { MissionRow(m: $0) } } }
-                    if !colls.isEmpty { Section("Collectibles") { ForEach(colls) { CollectibleRow(c: $0) } } }
+                    if !regions.isEmpty { Section(tr("Regions")) { ForEach(regions) { RegionRow(r: $0) } } }
+                    if !missions.isEmpty { Section(tr("Missions")) { ForEach(missions) { MissionRow(m: $0) } } }
+                    if !colls.isEmpty { Section(tr("Collectibles")) { ForEach(colls) { CollectibleRow(c: $0) } } }
                 }
             }
         }
@@ -294,7 +294,7 @@ struct SearchScreen: View {
             HStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Search Leonida", text: $q).focused($focused).submitLabel(.search).autocorrectionDisabled().textFieldStyle(.plain)
+                    TextField(tr("Search Leonida"), text: $q).focused($focused).submitLabel(.search).autocorrectionDisabled().textFieldStyle(.plain)
                     if !q.isEmpty { Button { q = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }.buttonStyle(.plain) }
                 }
                 .padding(.horizontal, 12).frame(height: Size.field)
@@ -360,8 +360,8 @@ struct PlaceScreen: View {
     @EnvironmentObject var model: MapModel
     var body: some View {
         let cat = D.cats[place.cat]!
-        let tag: (String, Color) = place.tag == "confirmed" ? ("Confirmed by Rockstar", .green) : place.tag == "spotted" ? ("Seen in official footage", .blue)
-            : place.tag == "guide" ? ("Found in the game by players", .teal) : ("Fan theory", .orange)
+        let tag: (String, Color) = place.tag == "confirmed" ? (tr("Confirmed by Rockstar"), .green) : place.tag == "spotted" ? (tr("Seen in official footage"), .blue)
+            : place.tag == "guide" ? (tr("Found in the game by players"), .teal) : (tr("Fan theory"), .orange)
         let here = D.data.places.filter { $0.at == place.id }
         let ms = D.data.missions.filter { $0.at == place.id }
         CardList {
@@ -379,11 +379,11 @@ struct PlaceScreen: View {
                         }
                         let f = store.s.fav?[place.id] != nil
                         Button { store.toggleFav(place.id) } label: {
-                            Label(f ? "Saved" : "Save", systemImage: f ? "star.fill" : "star").labelStyle(TightLabel()).padding(.horizontal, 16).frame(maxWidth: cat.shop ? .infinity : nil).frame(height: Size.button)
+                            Label(f ? tr("Saved") : tr("Save"), systemImage: f ? "star.fill" : "star").labelStyle(TightLabel()).padding(.horizontal, 16).frame(maxWidth: cat.shop ? .infinity : nil).frame(height: Size.button)
                                 .foregroundStyle(f ? .white : Color.pink).background(f ? Color.pink : Color.softFill, in: Capsule())
                         }
                         ShareLink(item: URL(string: "https://flamingo.jaybulb.com/app/#place/\(place.id)")!) {
-                            Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly).frame(width: Size.button, height: Size.button)
+                            Label(tr("Share"), systemImage: "square.and.arrow.up").labelStyle(.iconOnly).frame(width: Size.button, height: Size.button)
                                 .foregroundStyle(Color.pink).background(Color.softFill, in: Capsule())
                         }
                     }
@@ -392,18 +392,18 @@ struct PlaceScreen: View {
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
             if let code = place.code {
-                Section { LabeledContent("Safe code") { Text(code).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.primary).textSelection(.enabled) } }
+                Section { LabeledContent(tr("Safe code")) { Text(code).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.primary).textSelection(.enabled) } }
             }
             if place.pinned {
                 NearbySection(at: place.point, count: 3, skip: place.id, set: place.set)
                 TodoSection(at: place.point, skip: place.id, set: place.set)
                 HandySection(at: place.point, skip: place.id, set: place.set)
             }
-            if let parent = place.at.flatMap({ D.places[$0] }) { Section("Found at") { PlaceRow(p: parent) } }
-            if !here.isEmpty { Section("Here") { ForEach(here) { PlaceRow(p: $0) } } }
-            if !ms.isEmpty { Section("Missions that start here") { ForEach(ms) { MissionRow(m: $0) } } }
+            if let parent = place.at.flatMap({ D.places[$0] }) { Section(tr("Found at")) { PlaceRow(p: parent) } }
+            if !here.isEmpty { Section(tr("Here")) { ForEach(here) { PlaceRow(p: $0) } } }
+            if !ms.isEmpty { Section(tr("Missions that start here")) { ForEach(ms) { MissionRow(m: $0) } } }
             if let r = place.region.flatMap({ D.regions[$0] }) {
-                Section { RegionRow(r: r) } header: { Text("Region") } footer: { Note(place.pinned ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet.") }
+                Section { RegionRow(r: r) } header: { Text(tr("Region")) } footer: { Note(place.pinned ? tr("Pin positions are approximate.") : tr("It's in the game, but we don't have its exact spot yet.")) }
             }
         }
         .cardChrome()
@@ -425,8 +425,8 @@ struct Leftover {
         sets = D.data.collectibles.filter { store.found($0) < ($0.need ?? $0.total) }
     }
     var text: String {
-        let parts = [(places.count, "place"), (missions.count, "mission"), (sets.count, "set")].filter { $0.0 > 0 }.map { "\($0.0) \($0.1)\($0.0 > 1 ? "s" : "")" }
-        return parts.isEmpty ? "All done" : parts.joined(separator: " · ")
+        let parts = [(places.count, "{n} place", "{n} places"), (missions.count, "{n} mission", "{n} missions"), (sets.count, "{n} set", "{n} sets")].filter { $0.0 > 0 }.map { tr($0.0 > 1 ? $0.2 : $0.1, ["n": $0.0]) }
+        return parts.isEmpty ? tr("All done") : parts.joined(separator: " · ")
     }
 }
 struct LeftLabel: View {
@@ -434,7 +434,7 @@ struct LeftLabel: View {
     var body: some View {
         HStack(spacing: 12) {
             Badge(symbol: "checklist", color: Color.pink)
-            VStack(alignment: .leading, spacing: 1) { Text("What's left").foregroundStyle(Color.primary); Text(Leftover(store).text).font(.subheadline).foregroundStyle(Color.secondary) }
+            VStack(alignment: .leading, spacing: 1) { Text(tr("What's left")).foregroundStyle(Color.primary); Text(Leftover(store).text).font(.subheadline).foregroundStyle(Color.secondary) }
         }
     }
 }
@@ -443,26 +443,26 @@ struct LeftScreen: View {
     var body: some View {
         let l = Leftover(store)
         CardList {
-            Section { Header(symbol: "checklist", color: Color.pink, title: "What's left", sub: l.text).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)) }
+            Section { Header(symbol: "checklist", color: Color.pink, title: tr("What's left"), sub: l.text).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)) }
             if !l.missions.isEmpty {
                 Section {
                     ForEach(l.missions.prefix(3)) { MissionRow(m: $0) }
-                    if l.missions.count > 3, D.cats["mission"] != nil { RowLink(value: Route.list("mission")) { Text("All missions").foregroundStyle(Color.pink) } }
-                } header: { head("Missions", l.missions.count) }
+                    if l.missions.count > 3, D.cats["mission"] != nil { RowLink(value: Route.list("mission")) { Text(tr("All missions")).foregroundStyle(Color.pink) } }
+                } header: { head(tr("Missions"), l.missions.count) }
             }
-            if !l.sets.isEmpty { Section { ForEach(l.sets) { CollectibleRow(c: $0) } } header: { head("Collectibles", l.sets.count) } }
+            if !l.sets.isEmpty { Section { ForEach(l.sets) { CollectibleRow(c: $0) } } header: { head(tr("Collectibles"), l.sets.count) } }
             let todo = D.kinds(todo: true, spoilers: store.s.spoilers).filter { $0.tick != nil && store.seen($0) < $0.total }
-            if !todo.isEmpty { Section { ForEach(todo) { LayerRow(l: $0) } } header: { head("Things to do", todo.reduce(0) { $0 + $1.total - store.seen($1) }) } }
+            if !todo.isEmpty { Section { ForEach(todo) { LayerRow(l: $0) } } header: { head(tr("Things to do"), todo.reduce(0) { $0 + $1.total - store.seen($1) }) } }
             ForEach(D.data.regions) { r in
                 let g = l.places.filter { $0.region == r.id }
                 if !g.isEmpty { Section { ForEach(g) { PlaceRow(p: $0) } } header: { head(r.name, g.count) } }
             }
             let un = l.places.filter { $0.region == nil }
-            if !un.isEmpty { Section { ForEach(un) { PlaceRow(p: $0) } } header: { head("Not placed yet", un.count) } }
+            if !un.isEmpty { Section { ForEach(un) { PlaceRow(p: $0) } } header: { head(tr("Not placed yet"), un.count) } }
         }
         .cardChrome()
     }
-    private func head(_ name: String, _ n: Int) -> some View { HStack { Text(name); Spacer(); Text("\(n) left").monospacedDigit().textCase(nil) } }
+    private func head(_ name: String, _ n: Int) -> some View { HStack { Text(name); Spacer(); Text(tr("{n} left", ["n": n])).monospacedDigit().textCase(nil) } }
 }
 
 struct RegionScreen: View {
@@ -476,17 +476,17 @@ struct RegionScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "map.fill", color: region.tint, title: region.name, sub: "Inspired by \(region.inspiration)")
+                    Header(symbol: "map.fill", color: region.tint, title: region.name, sub: tr("Inspired by {x}", ["x": region.inspiration]))
                     Text(region.blurb)
                     Bar(seen, of: max(1, items.count), Color.pink)
-                    Text("\(seen) of \(items.count) visited").font(.footnote).foregroundStyle(.secondary)
+                    Text(tr("{n} of {t} visited", ["n": seen, "t": items.count])).font(.footnote).foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
             if Trip.stops(region.id, store.s).count > 1 {
-                Section { RowLink(value: Route.trip(region.id)) { Label("Plan a route", systemImage: "point.topleft.down.curvedto.point.bottomright.up").foregroundStyle(Color.pink) } }
+                Section { RowLink(value: Route.trip(region.id)) { Label(tr("Plan a route"), systemImage: "point.topleft.down.curvedto.point.bottomright.up").foregroundStyle(Color.pink) } }
             }
-            Section("Places") { ForEach(items) { PlaceRow(p: $0) } }
+            Section(tr("Places")) { ForEach(items) { PlaceRow(p: $0) } }
         }
         .cardChrome()
         .onAppear { model.selected = nil; model.zoomTo(items) }
@@ -501,17 +501,17 @@ struct MissionScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "flag.fill", color: mission.heist ? Color.pink : .gray, title: store.missionName(mission), sub: "\(store.chapterName(mission)) · Mission \(mission.n)", badge: mission.heist ? ("Heist", Color.pink) : nil)
-                    Text("Played as \(mission.who.isEmpty ? "Jason or Lucia" : mission.who.joined(separator: " and ")).\(store.s.spoilers ? "" : " The name is hidden; turn on spoilers in Settings to see it.")")
+                    Header(symbol: "flag.fill", color: mission.heist ? Color.pink : .gray, title: store.missionName(mission), sub: "\(store.chapterName(mission)) · " + tr("Mission {n}", ["n": mission.n]), badge: mission.heist ? ("Heist", Color.pink) : nil)
+                    Text(tr("Played as {x}.", ["x": store.who(mission)]) + (store.s.spoilers ? "" : " " + tr("The name is hidden; turn on spoilers in Settings to see it.")))
                     Button { store.toggleDone(mission.id) } label: {
-                        Label(done ? "Done" : "Mark done", systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
+                        Label(done ? tr("Done") : tr("Mark done"), systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
                             .foregroundStyle(done ? .white : Color.pink).background(done ? Color.pink : Color.softFill, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
-            if let at = mission.at.flatMap({ D.places[$0] }) { Section("Starts at") { PlaceRow(p: at) } }
+            if let at = mission.at.flatMap({ D.places[$0] }) { Section(tr("Starts at")) { PlaceRow(p: at) } }
         }
         .cardChrome()
     }
@@ -527,7 +527,7 @@ struct CollectibleScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 16) {
-                    Header(symbol: "sparkles", color: Color(hex: "#ff9500"), title: item.name, sub: "Collectible · \(item.total) in Leonida")
+                    Header(symbol: "sparkles", color: Color(hex: "#ff9500"), title: item.name, sub: tr("Collectible · {n} in Leonida", ["n": item.total]))
                     Text(item.note)
                     HStack {
                         stepButton("minus", -1)
@@ -537,13 +537,13 @@ struct CollectibleScreen: View {
                         stepButton("plus", 1)
                     }
                     Bar(n, of: item.total, Color.pink)
-                    if let need = item.need { Text("\(need) of \(item.total) needed for 100%\(n >= need ? ". You have enough." : ", so \(need - n) to go.")").font(.footnote.weight(.semibold)).monospacedDigit() }
+                    if let need = item.need { Text(tr("{n} of {t} needed for a 100% save", ["n": need, "t": item.total]) + ". " + (n >= need ? tr("You have enough.") : tr("{n} to go.", ["n": need - n]))).font(.footnote.weight(.semibold)).monospacedDigit() }
                     // ramp jumps were counted with every other stunt until 4.2; that count stays saved under its old id
                     if item.id == "ramp-jumps", let old = store.s.found["stunt-jumps"], old > 0 {
-                        Text("You'd counted \(old) stunts before they were split into four kinds.").font(.footnote).foregroundStyle(.secondary)
+                        Text(tr("You'd counted {n} stunts before they were split into four kinds.", ["n": old])).font(.footnote).foregroundStyle(.secondary)
                     }
-                    if pins.isEmpty { Text("We don't have their exact spots yet. Count them here as you find them.").font(.footnote).foregroundStyle(.secondary) }
-                    else { Text("\(t > 0 && n > t ? "\(t) ticked on the map; the rest you counted yourself. " : "")Tick them off below or on the map. Spots from [GTAVIMap](https://jeanropke.github.io/GTAVIMap/).").font(.footnote).foregroundStyle(.secondary) }
+                    if pins.isEmpty { Text(tr("We don't have their exact spots yet. Count them here as you find them.")).font(.footnote).foregroundStyle(.secondary) }
+                    else { Text(.init((t > 0 && n > t ? tr("{n} ticked on the map; the rest you counted yourself.", ["n": t]) + " " : "") + tr("Tick them off below or on the map.") + " " + tr("Spots from {x}.", ["x": "[GTAVIMap](https://jeanropke.github.io/GTAVIMap/)"]))).font(.footnote).foregroundStyle(.secondary) }
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
@@ -566,7 +566,7 @@ struct CollectibleScreen: View {
             Image(systemName: s).font(.title3.bold()).foregroundStyle(Color.pink).frame(width: 52, height: 52).background(Color.softFill, in: Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(k > 0 ? "One more" : "One fewer")
+        .accessibilityLabel(k > 0 ? tr("One more") : tr("One fewer"))
     }
 }
 
@@ -581,19 +581,19 @@ struct LayerScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: layer.symbol, color: layer.tint, title: layer.name, sub: "\(layer.total) in Leonida")
+                    Header(symbol: layer.symbol, color: layer.tint, title: layer.name, sub: tr("{n} in Leonida", ["n": layer.total]))
                     Text(layer.note)
                     if layer.tick != nil {
                         let seen = pins.filter { store.s.visited[$0.id] != nil }.count
                         Bar(seen, of: max(1, layer.total), Color.pink)
-                        Text("\(seen) of \(layer.total) \(cat.done.lowercased())").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                        Text(tr("{n} of {t} {done}", ["n": seen, "t": layer.total, "done": Words.many(cat.done)])).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
             Section {
                 Toggle(isOn: Binding(get: { store.isOn(layer) }, set: { store.setOn(layer, $0) })) {
-                    VStack(alignment: .leading, spacing: 2) { Text("Keep on the map"); Text("Show these along with everything else").font(.subheadline).foregroundStyle(.secondary) }
+                    VStack(alignment: .leading, spacing: 2) { Text(tr("Keep on the map")); Text(tr("Show these along with everything else")).font(.subheadline).foregroundStyle(.secondary) }
                 }
                 .tint(.green)
             }
@@ -605,7 +605,7 @@ struct LayerScreen: View {
                     }
                 }
             }
-            Section { } footer: { Text("Spots from [GTAVIMap](https://jeanropke.github.io/GTAVIMap/).") }
+            Section { } footer: { Text(.init(tr("Spots from {x}.", ["x": "[GTAVIMap](https://jeanropke.github.io/GTAVIMap/)"]))) }
         }
         .cardChrome()
         .onAppear { if onTop { model.showShops(layer) } }
@@ -624,13 +624,13 @@ struct ListScreen: View {
                     if cat.tick != nil {
                         let items = D.counted(cat), hit = items.filter { store.s.visited[$0.id] != nil }.count
                         Bar(hit, of: max(1, items.count), Color.pink)
-                        Text("\(hit) of \(items.count) \(cat.done.lowercased())").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                        Text(tr("{n} of {t} {done}", ["n": hit, "t": items.count, "done": Words.many(cat.done)])).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
             if let tips = D.data.tips?[cat.id], !tips.isEmpty {
-                Section("Tips") { ForEach(tips, id: \.self) { Text($0).font(.subheadline) } }
+                Section(tr("Tips")) { ForEach(tips, id: \.self) { Text($0).font(.subheadline) } }
             }
             if cat.id == "mission" {
                 ForEach(1...5, id: \.self) { ch in
@@ -639,7 +639,7 @@ struct ListScreen: View {
                 }
             } else if cat.id == "service" || cat.id == "todo" {
                 ForEach(D.data.layerGroups.filter { ($0.todo == true) == (cat.id == "todo") }) { g in Section(g.name) { ForEach(D.kinds(todo: cat.id == "todo", spoilers: store.s.spoilers).filter { $0.group == g.id }) { LayerRow(l: $0) } } }
-                if cat.id == "todo", !store.s.spoilers { Section { } footer: { Note("Secrets and easter eggs are hidden. Turn on spoilers in Settings to see them.") } }
+                if cat.id == "todo", !store.s.spoilers { Section { } footer: { Note(tr("Secrets and easter eggs are hidden. Turn on spoilers in Settings to see them.")) } }
             } else if cat.id == "collectible" {
                 Section { ForEach(D.data.collectibles) { CollectibleRow(c: $0) } }
             } else {
@@ -654,7 +654,7 @@ struct ListScreen: View {
                     }
                 }
                 let un = items.filter { $0.region == nil }
-                if !un.isEmpty { Section("Not placed yet") { ForEach(un) { row($0) } } }
+                if !un.isEmpty { Section(tr("Not placed yet")) { ForEach(un) { row($0) } } }
             }
         }
         .cardChrome()
@@ -662,9 +662,9 @@ struct ListScreen: View {
     }
     @ViewBuilder func row(_ p: Place) -> some View { if cat.tick != nil { TickRow(p: p, cat: cat) } else { PlaceRow(p: p) } }
     var subtitle: String {
-        cat.id == "mission" ? "\(D.data.missions.filter { store.s.done[$0.id] != nil }.count) of \(D.data.missions.count) done"
-            : ["service", "todo"].contains(cat.id) ? "\(D.kinds(todo: cat.id == "todo", spoilers: store.s.spoilers).reduce(0) { $0 + $1.total }.formatted()) in Leonida"
-            : cat.id == "collectible" ? "\(D.data.collectibles.count) sets" : "\(D.data.places.filter { $0.cat == cat.id }.count) in Leonida"
+        cat.id == "mission" ? tr("{n} of {t} done", ["n": D.data.missions.filter { store.s.done[$0.id] != nil }.count, "t": D.data.missions.count])
+            : ["service", "todo"].contains(cat.id) ? tr("{n} in Leonida", ["n": D.kinds(todo: cat.id == "todo", spoilers: store.s.spoilers).reduce(0) { $0 + $1.total }.formatted()])
+            : cat.id == "collectible" ? tr("{n} sets", ["n": D.data.collectibles.count]) : tr("{n} in Leonida", ["n": D.data.places.filter { $0.cat == cat.id }.count])
     }
 }
 
@@ -677,10 +677,10 @@ struct LayersScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "square.3.layers.3d", color: Color.pink, title: "Layers", sub: "\(cats.filter { !store.s.hidden.contains($0.id) }.count) of \(cats.count) categories\(on > 0 ? " and \(on) extra\(on > 1 ? "s" : "")" : "") on the map")
+                    Header(symbol: "square.3.layers.3d", color: Color.pink, title: tr("Layers"), sub: tr(on > 1 ? "{n} of {t} categories and {m} extras on the map" : on > 0 ? "{n} of {t} categories and {m} extra on the map" : "{n} of {t} categories on the map", ["n": cats.filter { !store.s.hidden.contains($0.id) }.count, "t": cats.count, "m": on]))
                     HStack(spacing: 8) {
-                        wide("Show all") { store.s.hidden = [] }
-                        wide("Hide all") { store.s.hidden = cats.map(\.id); store.s.on = [] }
+                        wide(tr("Show all")) { store.s.hidden = [] }
+                        wide(tr("Hide all")) { store.s.hidden = cats.map(\.id); store.s.on = [] }
                     }
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
@@ -697,14 +697,14 @@ struct LayersScreen: View {
                                 Text(c.name).foregroundStyle(store.s.hidden.contains(c.id) ? .secondary : .primary)
                                 HStack(spacing: 8) {
                                     Bar(seen, of: max(1, items.count), c.tint).frame(maxWidth: 110)
-                                    Text("\(seen) / \(items.count) \(c.done.lowercased())").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                    Text("\(seen) / \(items.count) \(Words.many(c.done))").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                                 }
                             }
                         }
                     }
                     .tint(.green)
                 }
-            } header: { Text("Categories") }
+            } header: { Text(tr("Categories")) }
             ForEach(D.data.layerGroups) { g in
                 Section {
                     ForEach(D.kinds(todo: g.todo == true, spoilers: store.s.spoilers).filter { $0.group == g.id }) { l in
@@ -713,13 +713,13 @@ struct LayersScreen: View {
                                 Badge(symbol: l.symbol, color: store.isOn(l) ? l.tint : Color.gray.opacity(0.5))
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(l.name).foregroundStyle(store.isOn(l) ? .primary : .secondary)
-                                    Text("\(l.total) in Leonida").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                    Text(tr("{n} in Leonida", ["n": l.total])).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                                 }
                             }
                         }
                         .tint(.green)
                     }
-                } header: { Text(g.name) } footer: { if g.id == D.data.layerGroups.last?.id { Note("Shops and things to do show once you zoom in. Characters and vehicles show from their chips.") } }
+                } header: { Text(g.name) } footer: { if g.id == D.data.layerGroups.last?.id { Note(tr("Shops and things to do show once you zoom in. Characters and vehicles show from their chips.")) } }
             }
         }
         .cardChrome()
@@ -740,18 +740,18 @@ struct PinScreen: View {
         if let i = index, let pins = store.s.pins {
             CardList {
                 Section {
-                    Header(symbol: "mappin", color: Color.pink, title: pins[i].name, sub: "Your pin")
+                    Header(symbol: "mappin", color: Color.pink, title: pins[i].name, sub: tr("Your pin"))
                         .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
                 }
                 Section {
-                    TextField("Name", text: Binding(get: { index.flatMap { store.s.pins?[$0].name } ?? "" }, set: { v in if let i = index { store.s.pins?[i].name = v.isEmpty ? "My pin" : v } }))
-                    TextField("A note: what's here, what to come back for", text: Binding(get: { index.flatMap { store.s.pins?[$0].note } ?? "" }, set: { v in if let i = index { store.s.pins?[i].note = v } }), axis: .vertical).lineLimit(3...6)
-                } footer: { Note("Only you see your pins. Sign in to keep them on every device.") }
+                    TextField(tr("Name"), text: Binding(get: { index.flatMap { store.s.pins?[$0].name } ?? "" }, set: { v in if let i = index { store.s.pins?[i].name = v.isEmpty ? tr("My pin") : v } }))
+                    TextField(tr("A note: what's here, what to come back for"), text: Binding(get: { index.flatMap { store.s.pins?[$0].note } ?? "" }, set: { v in if let i = index { store.s.pins?[i].note = v } }), axis: .vertical).lineLimit(3...6)
+                } footer: { Note(tr("Only you see your pins.") + " " + tr("Sign in to keep them on every device.")) }
                 NearbySection(at: CGPoint(x: pins[i].x, y: pins[i].y), count: 5)
                 TodoSection(at: CGPoint(x: pins[i].x, y: pins[i].y))
                 HandySection(at: CGPoint(x: pins[i].x, y: pins[i].y))
                 Section {
-                    Button("Delete pin", role: .destructive) { store.s.pins?.remove(at: i); model.route = nil; model.selected = nil }
+                    Button(tr("Delete pin"), role: .destructive) { store.s.pins?.remove(at: i); model.route = nil; model.selected = nil }
                 }
             }
             .cardChrome()

@@ -182,6 +182,9 @@ body.on-page .search-btn { opacity: 0; pointer-events: none; transform: scale(.6
 .note { font-size: 17px; line-height: 1.45; margin: 16px 2px 0; }
 .actions { display: flex; gap: 8px; margin-top: 16px; }
 .actions .act { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; }
+/* Spanish runs longer: the share button keeps its icon, and settings wrap instead of being cut short */
+@media (max-width: 480px) { :lang(es) #share { flex: 0 0 48px; padding: 0; } :lang(es) #share span { display: none; } }
+:lang(es) .row .t small { white-space: normal; }
 .act { height: 48px; border-radius: var(--r-pill); background: var(--fill); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 16px; color: var(--pink-ink); }
 .act svg.i { width: 20px; height: 20px; }
 .act.on { background: var(--pink); color: #fff; }
@@ -257,7 +260,7 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 .row.on .chk { background: #34c759; border-color: #34c759; } .row.on .chk svg.i { opacity: 1; }
 .row.on .t b { color: var(--text2); }
 .row.nextup { background: color-mix(in srgb, var(--pink) 9%, transparent); }
-.row.nextup .t small::before { content: "Next up · "; color: var(--pink-ink); font-weight: 600; }
+.row.nextup .t small::before { content: var(--next, "Next up") " · "; color: var(--pink-ink); font-weight: 600; }
 .row .heist { font-size: 11px; font-weight: 700; color: var(--pink-ink); background: color-mix(in srgb, var(--pink) 13%, transparent); padding: 2px 7px; border-radius: 8px; }
 .chap { display: flex; justify-content: space-between; align-items: baseline; }
 .chap span { text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }

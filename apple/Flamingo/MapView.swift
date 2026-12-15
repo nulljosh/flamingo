@@ -287,7 +287,7 @@ struct MapLayer: View, Animatable {
                     }
                     .buttonStyle(.plain)
                     .position(x: min(max(p.x, CGFloat(r.short.count) * 4.6 + 44), size.width - CGFloat(r.short.count) * 4.6 - 44), y: p.y)
-                    .accessibilityLabel("\(r.name), \(n.count) places")
+                    .accessibilityLabel("\(r.name), " + tr("{n} places", ["n": n.count]))
                 } else if z < 3.4, !covered(p, r.short, groups) {
                     Text(r.short.uppercased()).font(.system(size: 12, weight: .bold)).tracking(1.6).foregroundStyle(.secondary)
                         .shadow(color: dark ? .black : .white, radius: 2).position(p).allowsHitTesting(false)
@@ -300,7 +300,7 @@ struct MapLayer: View, Animatable {
                         .position(pt(p.x, p.y))
                         .zIndex(p.id == selected ? 2 : 0)
                         .onTapGesture { tapPin(p.id) }
-                        .accessibilityLabel("\(p.name), your pin").accessibilityAddTraits(.isButton)
+                        .accessibilityLabel(tr("{name}, your pin", ["name": p.name])).accessibilityAddTraits(.isButton)
                 }
             }
             ForEach(groups, id: \.key) { g in
@@ -323,7 +323,7 @@ struct MapLayer: View, Animatable {
                         .opacity(g.items.allSatisfy { $0.set != nil && st.visited[$0.id] != nil } ? 0.5 : 1)   // every one of them found
                         .position(g.at)
                         .onTapGesture { tapGroup(g.items) }
-                        .accessibilityLabel(stop.map { "Stop \($0) and \(g.items.count - 1) more. Zoom in." } ?? "\(g.items.count) places. Zoom in.")
+                        .accessibilityLabel(stop.map { tr("Stop {n} and {m} more. Zoom in.", ["n": $0, "m": g.items.count - 1]) } ?? tr("{n} places. Zoom in.", ["n": g.items.count]))
                 }
             }
         }
@@ -502,11 +502,11 @@ struct Chips: View {
     var body: some View {
         ScrollViewReader { strip in ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip(nil, "All", nil, nil).id("all")
+                chip(nil, tr("All"), nil, nil).id("all")
                 if let f = model.filter, f.hasPrefix("set:"), let c = D.cats[f] { chip(c.id, c.name, c.symbol, c.tint, closes: true) }
-                Button { model.filter = nil; model.open(.list("collectible")) } label: { face("Collectibles", "sparkles", Color(hex: "#ff9500"), on: false) }.buttonStyle(.plain)
-                Button { model.filter = nil; model.open(.list("service")) } label: { face("Services", "basket.fill", Color(hex: "#0a84ff"), on: false) }.buttonStyle(.plain)
-                Button { model.filter = nil; model.open(.list("todo")) } label: { face("Things to do", "flag.2.crossed.fill", Color(hex: "#d6246e"), on: false) }.buttonStyle(.plain)
+                Button { model.filter = nil; model.open(.list("collectible")) } label: { face(tr("Collectibles"), "sparkles", Color(hex: "#ff9500"), on: false) }.buttonStyle(.plain)
+                Button { model.filter = nil; model.open(.list("service")) } label: { face(tr("Services"), "basket.fill", Color(hex: "#0a84ff"), on: false) }.buttonStyle(.plain)
+                Button { model.filter = nil; model.open(.list("todo")) } label: { face(tr("Things to do"), "flag.2.crossed.fill", Color(hex: "#d6246e"), on: false) }.buttonStyle(.plain)
                 ForEach(Self.ids.compactMap { D.cats[$0] }) { c in chip(c.id, c.shortName, c.symbol, c.tint) }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
@@ -543,13 +543,13 @@ struct Controls: View {
         VStack(spacing: 0) {
             #if os(macOS)
             // layers and "show all" are in the window's toolbar
-            button("plus", "Zoom in", 36) { model.zoom(1.6, at: CGPoint(x: model.size.width / 2, y: model.size.height / 2)) }
+            button("plus", tr("Zoom in"), 36) { model.zoom(1.6, at: CGPoint(x: model.size.width / 2, y: model.size.height / 2)) }
             Divider().frame(width: 20)
-            button("minus", "Zoom out", 36) { model.zoom(1 / 1.6, at: CGPoint(x: model.size.width / 2, y: model.size.height / 2)) }
+            button("minus", tr("Zoom out"), 36) { model.zoom(1 / 1.6, at: CGPoint(x: model.size.width / 2, y: model.size.height / 2)) }
             #else
-            button("square.3.layers.3d", "Layers: choose what shows on the map", 48) { model.filter = nil; model.open(.layers) }
+            button("square.3.layers.3d", tr("Layers: choose what shows on the map"), 48) { model.filter = nil; model.open(.layers) }
             Divider().frame(width: 28)
-            button("arrow.up.left.and.arrow.down.right", "Show all of Leonida", 48) { model.go(model.fit()) }
+            button("arrow.up.left.and.arrow.down.right", tr("Show all of Leonida"), 48) { model.go(model.fit()) }
             #endif
         }
         .buttonStyle(.plain)
