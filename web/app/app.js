@@ -5,7 +5,7 @@ import { estimate, missionsDone, STORY_SHARE } from "./story.js"
 import { createClient } from "./spark.js"
 import { reconcile, toRow } from "./sync.js"
 import { tour, pathLength, closest } from "./route.js"
-import { encodeMission, decodeMission } from "./share.js"
+import { encodeRun, decodeRun, reportMail, MAX_STOPS, encodeMission, decodeMission } from "./share.js"
 import { tr, count, many, num, short, translate, spotName, lang, LANGS } from "./words.js"
 
 const $ = s => document.querySelector(s)
@@ -66,6 +66,7 @@ async function loadSets(file, wait = 3000) {
   if (file === "spots") data.spots = r.sets.flatMap(s => sets[s.id].filter(p => p.set))   // for search
   const v = top()
   if (v && hasPins(v) && r.sets.some(s => s.id === v.id)) { showSheet(); zoomToSet(v.id) }
+  else if (v?.type === "run") drawRun(v)
   else if (v?.type === "place" && file === "spots") drawPlace(v)   // its "Handy nearby" was waiting for these
   else if (!v && location.hash.startsWith("#place/")) route()   // a link to one of them, opened before they loaded
   queue()
@@ -77,7 +78,7 @@ const VERSION = "9.0.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
-const DEF = { fav: {}, pins: [], me: "", recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, contrast: false, spoilers: false, hideVisited: false, hidden: [], on: [], visited: {}, done: {}, found: {} }
+const DEF = { fav: {}, pins: [], run: [], me: "", recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, contrast: false, spoilers: false, hideVisited: false, hidden: [], on: [], visited: {}, done: {}, found: {} }
 const st = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || "{}") } } catch { return { ...DEF } } })()
 const save = (progress = true) => {
   if (progress && acct.user) { st.dirty = true; changes++; schedulePush() }
@@ -613,6 +614,7 @@ let opener = null, seen = null   // what to go back to when the sheet closes, an
 function push(v) { if (!sheet.classList.contains("open")) opener = mark(document.activeElement); stack.push(v); showSheet() }
 function closeSheet() {
   const back = sheet.contains(document.activeElement) || document.activeElement === document.body
+  $("#cross")?.remove()
   seen = null; if (back) setTimeout(() => refocus(opener), 0)
   stack.length = 0; selected = null; hits = null; trip = null; if (guest) { guest = null; forget("guest") } drawRouteLine(); sheet.classList.remove("peek"); sheet.classList.remove("open", "full"); document.body.classList.remove("sheet-open")
   history.replaceState(null, "", location.pathname + location.search); queue()
@@ -621,12 +623,13 @@ function back() { stack.pop(); stack.length ? showSheet() : closeSheet() }
 function showSheet() {
   const v = top()
   sheet.classList.add("open"); document.body.classList.add("sheet-open")
-  sheet.classList.toggle("full", v.type === "search" || v.type === "list" || v.type === "layers" || v.type === "route" || v.type === "left")
+  sheet.classList.toggle("full", v.type === "search" || v.type === "list" || v.type === "layers" || ["route", "run", "left"].includes(v.type))
   sheet.classList.toggle("set", hasPins(v))
-  sheet.classList.toggle("card", ["place", "pin", "go"].includes(v.type) || hasPins(v))   // half height on a phone, so the pin stays in view
+  sheet.classList.toggle("card", ["place", "pin", "go", "report"].includes(v.type) || hasPins(v))   // half height on a phone, so the pin stays in view
   sheet.classList.toggle("bare", v.type !== "search" && stack.length === 1)
   if (v.type !== "search") { hits = null; sheet.classList.remove("peek") }
-  if (!stack.some(x => x.type === "route")) { trip = null; drawRouteLine() }
+  if (!stack.some(x => x.type === "route" || x.type === "run")) { trip = null; drawRouteLine() }
+  $("#cross")?.remove()
   if (v.type !== "go" && guest) { guest = null; forget("guest") }
   const backBtn = stack.length > 1 ? `<button class="round" id="sBack" aria-label="${tr("Back")}">${icon("back")}</button>` : ""
   const close = `<button class="round" id="sClose" aria-label="${tr("Close")}">${icon("close")}</button>`
@@ -648,6 +651,8 @@ function showSheet() {
     else if (v.type === "layer") drawLayer(v)
     else if (v.type === "list") drawList(v)
     else if (v.type === "route") drawRoute(v)
+    else if (v.type === "run") drawRun(v)
+    else if (v.type === "report") drawReport(v)
     else if (v.type === "left") drawLeft()
     else if (v.type === "layers") drawLayers(v)
     else if (v.type === "pin") drawPin(v)
@@ -712,6 +717,7 @@ function wire(root = body) {
   root.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { push({ type: "region", id: b.dataset.region }); const r = region[b.dataset.region]; zoomToItems(pinned.filter(p => p.region === r.id)) })
   root.querySelectorAll("[data-list]").forEach(b => b.onclick = () => openList(b.dataset.list))
   root.querySelectorAll("[data-left]").forEach(b => b.onclick = openLeft)
+  root.querySelectorAll("[data-run]").forEach(b => b.onclick = () => push({ type: "run", id: "mine" }))
 }
 function openList(id) {
   push({ type: "list", id })
@@ -726,7 +732,7 @@ function drawSearch(v) {
     const saved = favs.length || mine.length ? `<p class="sec">${tr("Saved")}</p><div class="group">${favs.map(p => placeRow(p)).join("")}${mine.map(pinRow).join("")}</div>` : ""
     body.innerHTML = saved + (rq.length || rp.length ? `<p class="sec chap">${tr("Recents")}<button class="acct-link" id="clearRecents">${tr("Clear")}</button></p>
       ${rq.length ? `<div class="recent-q">${rq.map(x => `<button class="chip" data-q="${esc(x)}">${icon("search")}${esc(x)}</button>`).join("")}</div>` : ""}
-      ${rp.length ? `<div class="group">${rp.map(p => placeRow(p)).join("")}</div>` : ""}` : "") + leftRow() + `<p class="sec">${tr("Browse")}</p><div class="grid">${data.categories.map(c => `<button class="tile" data-list="${c.id}"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span>${esc(short(c.name))}<small style="color:var(--text2)">${counts(c.id)}</small></button>`).join("")}</div>
+      ${rp.length ? `<div class="group">${rp.map(p => placeRow(p)).join("")}</div>` : ""}` : "") + leftRow() + runRow() + `<p class="sec">${tr("Browse")}</p><div class="grid">${data.categories.map(c => `<button class="tile" data-list="${c.id}"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span>${esc(short(c.name))}<small style="color:var(--text2)">${counts(c.id)}</small></button>`).join("")}</div>
       ${[true, false].map(todo => `<p class="sec">${tr(todo ? "Things to do" : "Shops & services")}</p><div class="grid">${kinds(todo).map(l => `<button class="tile" data-set="${l.id}"><span class="ic" style="--c:${l.color}">${icon(`set:${l.id}`)}</span>${esc(short(l.name))}<small style="color:var(--text2)">${l.total}</small></button>`).join("")}</div>`).join("")}
       <p class="sec">${tr("Regions")}</p><div class="group">${data.regions.map(r => row(`data-region="${r.id}"`, "region", r.color, esc(r.name), `${tr("{n} places", { n: data.places.filter(p => p.region === r.id && p.cat !== "people").length })} · ${esc(r.inspiration)}`, undefined, true)).join("")}</div>
       <p class="fine">${esc(data.disclaimer)}</p>`
@@ -775,13 +781,16 @@ function drawPlace(v) {
       <button class="act${st.fav?.[p.id] ? " on" : ""}" id="fav" aria-pressed="${!!st.fav?.[p.id]}">${icon("landmark")}${tr(st.fav?.[p.id] ? "Saved" : "Save")}</button>
       <button class="act" id="share" aria-label="${tr("Share")}">${icon("share")}<span>${tr("Share")}</span></button>
     </div>
+    ${p.x != null ? `<div class="group">${row('id="addRun"', "pin", "#ff3d8b", tr(inRun(p.id) ? "In your run" : "Add to your run"), st.run.length ? count(st.run.length, "{n} stop", "{n} stops") : tr("Line up stops, then share them"), icon(inRun(p.id) ? "check" : "plus").replace('class="i"', 'class="i chev"'))}</div>` : ""}
     ${p.code ? `<div class="group code"><div class="row"><span class="t"><b>${tr("Safe code")}</b></span><span class="val">${esc(p.code)}</span></div></div>` : ""}
     ${parent ? `<p class="sec">${tr("Found at")}</p><div class="group">${placeRow(parent)}</div>` : ""}
     ${here.length ? `<p class="sec">${tr("Here")}</p><div class="group">${here.map(p => placeRow(p)).join("")}</div>` : ""}
     ${ms.length ? `<p class="sec">${tr("Missions that start here")}</p><div class="group">${ms.map(missionRow).join("")}</div>` : ""}
     ${p.x != null ? nearbyHTML(p, 3, p.id) + todoHTML(p) + handyHTML(p) : ""}
     ${p.region ? `<p class="sec">${tr("Region")}</p><div class="group">${row(`data-region="${p.region}"`, "region", region[p.region].color, esc(region[p.region].name), esc(region[p.region].inspiration), undefined, true)}</div>` : ""}
-    <p class="fine">${tr(p.x != null ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet.")}</p>`
+    <p class="fine">${tr(p.x != null ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet.")} <a href="#report/${p.id}" id="report">${tr("Report a mistake")}</a></p>`
+  $("#addRun") && ($("#addRun").onclick = () => { toggleStop(p.id); drawPlace(v) })
+  $("#report").onclick = e => { e.preventDefault(); push({ type: "report", id: p.id }) }
   if (!c.plain) $("#visit").onclick = () => { toggleVisit(p.id); drawPlace(v) }
   $("#fav").onclick = () => { st.fav ||= {}; st.fav[p.id] ? delete st.fav[p.id] : st.fav[p.id] = Date.now(); save(); drawPlace(v) }
   $("#share").onclick = async () => {
@@ -846,14 +855,87 @@ function drawRouteLine() {
 function drawRoute(v) {
   const r = region[v.id], stops = tour(routeStops(v.id))
   trip = { region: v.id, ids: stops.map(p => p.id) }
-  const km = pathLength(stops) * (data.metresPerUnit || 15) / 1000
-  body.innerHTML = `<div class="ph"><span class="ic" style="--c:${r.color}">${icon("pin")}</span><div><h2>${tr("Route through {x}", { x: esc(r.short) })}</h2><p>${tr("{n} stops · about {km} km", { n: stops.length, km: km < 10 ? km.toFixed(1) : Math.round(km) })}</p></div></div>
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:${r.color}">${icon("pin")}</span><div><h2>${tr("Route through {x}", { x: esc(r.short) })}</h2><p>${runSum(stops)}</p></div></div>
     <p class="note">${tr("The shortest order through every place you haven't visited, as the crow flies. Tick places off as you go and plan again.")}</p>
+    <div class="actions"><button class="act" id="keepRoute">${icon("plus")}${tr("Make it your run")}</button><button class="act" id="shareRoute">${icon("share")}<span>${tr("Share")}</span></button></div>
     <div class="group">${stops.map((p, i) => placeRow(p, String(i + 1))).join("")}</div>`
-  wire(); drawRouteLine()
+  $("#keepRoute").onclick = () => keepRun(trip.ids)
+  $("#shareRoute").onclick = e => shareRun(trip.ids, e.currentTarget)
+  wire(); showStops(stops)
+}
+// the line and the numbers on the map, with the list folded down under them on a phone
+function showStops(stops) {
+  drawRouteLine()
   const wide = innerWidth >= 900
   if (!wide) sheet.classList.add("peek")
-  zoomToItems(stops, wide ? 110 : innerHeight * .4 + 110); queue()
+  if (stops.length) zoomToItems(stops, wide ? 110 : innerHeight * .4 + 110)
+  queue()
+}
+// ---------- your run: stops you pick, in your order. A shared one is all in the link, and is saved only if it's kept. ----------
+const inRun = id => st.run.includes(id)
+const secretStop = p => !!layer[p.set]?.spoiler && !st.spoilers
+const runRow = () => st.run.length ? `<div class="group">${row("data-run", "pin", "#ff3d8b", tr("Your run"), count(st.run.length, "{n} stop", "{n} stops"))}</div>` : ""
+const runSum = stops => { const km = pathLength(stops) * (data.metresPerUnit || 15) / 1000; return tr("{n} stops · about {km} km", { n: stops.length, km: km < 10 ? km.toFixed(1) : Math.round(km) }) }
+function toggleStop(id) {
+  if (inRun(id)) st.run = st.run.filter(x => x !== id)
+  else if (st.run.length >= MAX_STOPS) return say(tr("A run holds {n} stops.", { n: MAX_STOPS }))
+  else st.run = [...st.run, id]
+  save(false)
+}
+function keepRun(ids) { st.run = ids.slice(0, MAX_STOPS); save(false); stack.length = 0; push({ type: "run", id: "mine" }) }
+async function shareLink(url, title, btn) {
+  try { if (navigator.share) await navigator.share({ title, url }); else { await navigator.clipboard.writeText(url); btn.querySelector("span").textContent = tr("Link copied"); say(tr("Link copied")) } } catch {}
+}
+const shareRun = (ids, btn) => shareLink(`${location.origin}/app/#run/${encodeRun(ids)}`, tr("A run through Leonida"), btn)
+function drawRun(v) {
+  const own = v.id === "mine", run = own ? { ids: st.run.filter(id => place[id]?.x != null), lost: 0 } : decodeRun(v.id, Object.keys(place))
+  const all = (run?.ids || []).map(id => place[id]).filter(p => p.x != null), stops = all.filter(p => !secretStop(p)), hidden = all.length - stops.length
+  trip = { ids: stops.map(p => p.id) }
+  if (!own && !data.spots && (!run || run.lost)) body.innerHTML = `<div class="empty"><h2>${tr("Opening the run")}</h2></div>`   // its stops may be in a file that's still loading
+  else if (!all.length) body.innerHTML = own ? `<div class="empty"><h2>${tr("Your run is empty")}</h2>${tr("Open any place and tap Add to your run.")}</div>` : `<div class="empty"><h2>${tr("This link doesn't work")}</h2>${tr("Part of it may be missing. Ask your friend to send it again.")}</div>`
+  else {
+    const ticks = stops.filter(p => !cat[p.cat].plain), done = ticks.filter(p => st.visited[p.id]).length
+    body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("pin")}</span><div><h2>${tr(own ? "Your run" : "A run from a friend")}</h2><p>${runSum(stops)}</p></div></div>
+      ${ticks.length ? `<div class="bar"><i style="width:${done / ticks.length * 100}%"></i></div><p class="fine">${tr("{n} of {t} done", { n: done, t: ticks.length })}</p>` : ""}
+      <div class="actions">${own ? `<button class="act on" id="runShare">${icon("share")}<span>${tr("Share")}</span></button>${stops.length > 2 ? `<button class="act" id="runSort">${tr("Shortest order")}</button>` : ""}<button class="act danger" id="runClear">${tr("Clear")}</button>`
+        : `<button class="act on" id="runKeep">${icon("check")}${tr(st.run.length ? "Keep, and replace yours" : "Keep")}</button><button class="act" id="runNo">${tr("Not now")}</button>`}</div>
+      <div class="group">${stops.map((p, i) => placeRow(p, String(i + 1))).join("")}</div>
+      ${hidden ? `<p class="fine">${count(hidden, "{n} stop is a secret. Turn on spoilers in Settings to see it.", "{n} stops are secrets. Turn on spoilers in Settings to see them.")}</p>` : ""}
+      ${run.lost ? `<p class="fine">${count(run.lost, "{n} stop isn't on this map.", "{n} stops aren't on this map.")}</p>` : ""}
+      ${own ? `<p class="fine">${tr("The stops travel in the link and nowhere else.")}</p>` : ""}`
+    if (own) {
+      $("#runShare").onclick = e => shareRun(st.run, e.currentTarget)
+      $("#runSort") && ($("#runSort").onclick = () => { const t = tour(all).map(p => p.id); st.run = [...t, ...st.run.filter(id => !t.includes(id))]; save(false); drawRun(v); say(tr("Shortest order")) })
+      $("#runClear").onclick = () => { st.run = []; save(false); closeSheet() }
+    } else {
+      $("#runKeep").onclick = () => keepRun(run.ids)
+      $("#runNo").onclick = closeSheet
+    }
+  }
+  wire(); showStops(stops)
+}
+// ---------- a wrong pin: what's wrong, where it belongs, and an email the player sends themselves ----------
+const WRONG = ["It's in the wrong place", "The name is wrong", "It isn't there", "Something else"]
+const crossAt = () => { const { w, h } = size(), L = innerWidth >= 900 ? 410 : 0; return { x: (L + w) / 2, y: L ? h / 2 : (h - sheetH()) / 2 + 30 } }
+function drawReport(v) {
+  const p = place[v.id]; if (!p) return closeSheet()
+  selected = p.id; v.what ??= p.x == null ? 3 : 0
+  const moved = () => { const c = crossAt(), to = { x: (c.x - view.x) / view.s, y: (c.y - view.y) / view.s }; return { to, m: p.x == null ? 0 : Math.round(Math.hypot(to.x - p.x, to.y - p.y) * (data.metresPerUnit || 15)) } }
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:${cat[p.cat].color}">${icon(p.cat)}</span><div><h2>${tr("What's wrong?")}</h2><p>${esc(p.name)}</p></div></div>
+    <div class="group" role="radiogroup" aria-label="${tr("What's wrong?")}">${WRONG.map((w, i) => `<button class="row" role="radio" aria-checked="${v.what === i}" data-what="${i}"><span class="t"><b>${[tr("It's in the wrong place"), tr("The name is wrong"), tr("It isn't there"), tr("Something else")][i]}</b></span>${v.what === i ? icon("check").replace('class="i"', 'class="i done"') : ""}</button>`).join("")}</div>
+    ${v.what === 0 ? `<p class="fine">${tr("Move the map until the cross is on the right spot.")}</p>` : ""}
+    <div class="pin-form"><textarea id="wrongNote" rows="2" maxlength="500" aria-label="${tr("Anything else (optional)")}" placeholder="${tr("Anything else (optional)")}">${esc(v.note || "")}</textarea></div>
+    <div class="actions"><a class="act on wide" id="wrongMail" href="mailto:info@jaybulb.com">${tr("Write the email")}</a></div>
+    <p class="fine">${tr("It opens in your mail app, filled in. You press send.")}</p>`
+  $("#cross")?.remove()
+  if (v.what === 0) {
+    const c = document.createElement("div"), at = crossAt(); c.id = "cross"; c.setAttribute("aria-hidden", "true"); mapEl.appendChild(c); c.style.left = `${at.x}px`; c.style.top = `${at.y}px`
+    if (!v.placed && p.x != null) { v.placed = true; const s = Math.max(view.s, fitS * 6); setView({ s, x: at.x - p.x * s, y: at.y - p.y * s }) }
+  }
+  body.querySelectorAll("[data-what]").forEach(b => b.onclick = () => { v.what = +b.dataset.what; drawReport(v); body.querySelector(`[data-what="${v.what}"]`).focus({ preventScroll: true }) })
+  $("#wrongNote").oninput = e => v.note = e.target.value
+  $("#wrongMail").onclick = e => { const { to, m } = moved(); e.currentTarget.href = reportMail(p, { what: WRONG[v.what], to: v.what === 0 && (p.x == null || m > 15) ? to : null, metres: m, version: VERSION, note: v.note }) }
+  queue()
 }
 function drawMission(v) {
   const m = mission[v.id], at = m.at && place[m.at]
@@ -965,10 +1047,7 @@ function drawSend(v) {
     <div class="actions"><button class="act on" id="sendGo">${icon("share")}<span>${tr("Send")}</span></button></div>
     <p class="fine">${tr("Your friend's map opens on this card. The pin, the note and your name travel in the link and nowhere else.")}</p>`
   $("#sendMe").oninput = e => { st.me = e.target.value.trim(); save(false); $("#preview").innerHTML = missionCard(draft()) }
-  $("#sendGo").onclick = async () => {
-    const url = `${location.origin}/app/#go/${encodeMission(draft())}`, label = $("#sendGo span")
-    try { if (navigator.share) await navigator.share({ title: tr("New mission"), url }); else { await navigator.clipboard.writeText(url); label.textContent = tr("Link copied"); say(tr("Link copied")) } } catch {}
-  }
+  $("#sendGo").onclick = e => shareLink(`${location.origin}/app/#go/${encodeMission(draft())}`, tr("New mission"), e.currentTarget)
 }
 function drawGo(v) {
   const m = decodeMission(v.id, data.size)
@@ -1156,6 +1235,8 @@ function route() {
   if (kind === "settings" || kind === "story") return setTab(kind)
   if (document.body.classList.contains("on-page")) setTab("map")
   if (kind === "go") return openMission(location.hash.slice(4))
+  if (kind === "run") { stack.length = 0; return push({ type: "run", id: raw || "mine" }) }
+  if (kind === "report" && place[id]) { stack.length = 0; return push({ type: "report", id }) }
   if (kind === "place" && place[id]) openPlace(id, { fromMap: true })
   else if (kind === "region" && region[id]) { stack.length = 0; push({ type: "region", id }); zoomToItems(pinned.filter(p => p.region === id)) }
   else if (kind === "mission" && mission[id]) { stack.length = 0; push({ type: "mission", id }) }

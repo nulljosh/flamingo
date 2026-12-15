@@ -25,6 +25,7 @@ final class Store: ObservableObject {
         var pins: [MyPin]? = nil
         var me: String? = nil   // your first name, for missions you send
         var recentP: [String]? = nil
+        var run: [String]? = nil   // the stops of your run, in order
         var hinted: Bool? = nil
         var contrast: Bool? = nil   // black and white pins, told apart by shape
     }

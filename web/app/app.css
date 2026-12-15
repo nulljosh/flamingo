@@ -345,3 +345,6 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 .pin.mine.visited::after { rotate: 45deg; }
 .pin.guest::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid var(--pink); animation: guest 1.8s ease-out infinite; pointer-events: none; }
 @keyframes guest { from { scale: 1; opacity: .9; } to { scale: 2.2; opacity: 0; } }
+/* where a wrong pin belongs: a cross in the middle of the map you can see */
+#cross { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none; z-index: 6; background: linear-gradient(var(--pink), var(--pink)) center / 3px 100% no-repeat, linear-gradient(var(--pink), var(--pink)) center / 100% 3px no-repeat; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff); }
+a.act { text-decoration: none; }

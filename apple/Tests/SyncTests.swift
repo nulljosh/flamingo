@@ -34,6 +34,12 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(Errand.encode(x: 640.25, y: 540, name: "Stash / spot #1", note: "Under the <b>tower</b>\n50% off", from: "Jo/Ann"), "6403/5400/Stash%20%2F%20spot%20%231/Under%20the%20%3Cb%3Etower%3C%2Fb%3E%2050%25%20off/Jo%2FAnn")
         XCTAssertEqual(Errand.clean(String(repeating: "x", count: 99), 60).count, 60)
     }
+    @MainActor func testRunCodes() {
+        XCTAssertEqual(["shore-court-garage", "fl:003", "lake-leonida"].map(Run.code), ["TaQGS", "mq6y_", "NmZ-R"])   // links people have sent depend on these
+        XCTAssertEqual(Run.link(["fl:003"]).absoluteString, "https://flamingo.jaybulb.com/app/#run/mq6y_")
+        let mail = ReportScreen.mail(D.places["lake-leonida"]!, what: "It isn't there", to: nil, metres: 0, note: "", version: "9").absoluteString
+        XCTAssertTrue(mail.hasPrefix("mailto:info@jaybulb.com?subject=Wrong%20pin%3A%20Lake%20Leonida&body=Pin%3A%20Lake%20Leonida%20(lake-leonida)%0AProblem%3A%20It%20isn't%20there%0A"), mail)
+    }
     func testStreets() {
         XCTAssertEqual(Streets.points([10, 20, 5, -10, 0, 1]), [CGPoint(x: 1, y: 2), CGPoint(x: 1.5, y: 1), CGPoint(x: 1.5, y: 1.1)])
         XCTAssertGreaterThan(Streets.shared.streets.count, 20)

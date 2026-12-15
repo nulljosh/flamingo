@@ -51,6 +51,8 @@ struct SheetRoot: View {
         case .layer(let id): LayerScreen(layer: D.layers[id]!, onTop: path.isEmpty || path.last == r)
         case .list(let id): ListScreen(cat: D.cats[id]!)
         case .trip(let id): TripScreen(region: D.regions[id]!)
+        case .run: RunScreen()
+        case .report(let id): ReportScreen(place: D.places[id]!)
         }
     }
 }
@@ -221,6 +223,7 @@ struct SearchScreen: View {
                     }
                 }
                 Section { RowLink(value: Route.left) { LeftLabel() } }
+                if let n = store.s.run?.count, n > 0 { Section { RowLink(value: Route.run) { RunLabel(count: n) } } }
                 Section(tr("Browse")) {
                     LazyVGrid(columns: cols, spacing: 12) {
                         ForEach(D.data.categories) { c in
@@ -392,6 +395,7 @@ struct PlaceScreen: View {
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
+            if place.pinned { Section { StopButton(id: place.id) } }
             if let code = place.code {
                 Section { LabeledContent(tr("Safe code")) { Text(code).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.primary).textSelection(.enabled) } }
             }
@@ -406,6 +410,7 @@ struct PlaceScreen: View {
             if let r = place.region.flatMap({ D.regions[$0] }) {
                 Section { RegionRow(r: r) } header: { Text(tr("Region")) } footer: { Note(place.pinned ? tr("Pin positions are approximate.") : tr("It's in the game, but we don't have its exact spot yet.")) }
             }
+            Section { RowLink(value: Route.report(place.id)) { Label(tr("Report a mistake"), systemImage: "exclamationmark.bubble").foregroundStyle(Color.pink) } }
         }
         .cardChrome()
         .onAppear {

@@ -34,6 +34,35 @@ for (const theme of ["light", "dark"]) {
   for (const [n, h] of [["broken", "go/10/%E0%A4"], ["junk", "go/x/y"], ["percent", "%E0%A4%A"]]) { await q.goto("about:blank"); await q.goto(B + "#" + h); await q.waitForTimeout(900); ok(n === "percent" || (await q.textContent("#sheetBody")).includes("doesn't work"), `${theme} ${n} link`) }
   await q.goto("about:blank"); await q.goto(B + "#go/" + encodeMission({ x: 700, y: 640, name: "<img src=x onerror=window.bad=1>", note: "<script>window.bad=1</script>" + "x".repeat(400), from: "<b>Mal</b>" })); await q.waitForTimeout(1200)
   ok(!(await q.evaluate(() => window.bad)) && !(await q.locator(".mcard img, .mcard script, .mcard b").count()), `${theme} a nasty link is only text`)
+  // a run: add stops, share it, open it on another phone, keep it
+  const run = () => p.evaluate(() => JSON.parse(localStorage.getItem("flamingo.v1")).run)
+  for (const id of ["shore-court-garage", "fl:003", "lake-leonida"]) { await p.evaluate(id => window.flamingo.openPlace(id, { fromMap: true }), id); await p.waitForTimeout(500); await p.click("#addRun") }
+  ok((await run()).join() === "shore-court-garage,fl:003,lake-leonida", `${theme} three stops in order`, (await run()).join())
+  await p.screenshot({ path: `${out}/phone-addstop-${theme}.png` })
+  await p.click("#addRun"); ok((await run()).length === 2, `${theme} a second tap takes it out`); await p.click("#addRun")
+  await p.click("#sClose"); await p.click("#searchBtn"); await p.waitForTimeout(400); await p.click("[data-run]"); await p.waitForTimeout(700)
+  ok((await p.textContent("#sheetBody h2")) === "Your run" && (await p.locator("#sheetBody .letter").count()) === 3, `${theme} your run, from the search`)
+  await p.click("#runSort"); await p.waitForTimeout(300); ok((await run()).length === 3 && (await p.locator("#sheetBody .letter").count()) === 3, `${theme} shortest order keeps every stop`, (await run()).join())
+  await p.click("#runShare"); await p.waitForTimeout(200); const runUrl = await p.evaluate(() => navigator.clipboard.readText()), sent = await run()
+  ok(/#run\/[\w-]{15}$/.test(runUrl), `${theme} run link copied`, runUrl)
+  await q.goto("about:blank"); await q.goto(runUrl); await q.waitForTimeout(3000); await q.screenshot({ path: `${out}/phone-run-${theme}.png` })
+  const theirs = () => q.evaluate(() => JSON.parse(localStorage.getItem("flamingo.v1")).run || [])
+  ok((await q.textContent("#sheetBody h2")) === "A run from a friend" && (await q.locator("#sheetBody .letter").count()) === 3 && (await theirs()).length === 0, `${theme} the friend sees it, and nothing is saved`)
+  ok(await q.evaluate(() => document.querySelector("#route").getAttribute("d").split("L").length === 3), `${theme} its line is on the map`)
+  await q.click("#runKeep"); await q.waitForTimeout(500); ok((await theirs()).join() === sent.join() && (await q.textContent("#sheetBody h2")) === "Your run", `${theme} kept, in the same order`)
+  await q.click("#runClear"); await q.waitForTimeout(300); ok((await theirs()).length === 0 && !(await q.isVisible("#sheet.open")), `${theme} cleared`)
+  await q.goto("about:blank"); await q.goto(B + "#run/%3Cimg%3E"); await q.waitForTimeout(3000); ok((await q.textContent("#sheetBody h2")) === "This link doesn't work", `${theme} a bad run link says so`)
+  // a region's route can be kept
+  await p.evaluate(() => { location.hash = "region/ambrosia" }); await p.waitForTimeout(700); await p.click("#plan"); await p.waitForTimeout(900); await p.click("#keepRoute"); await p.waitForTimeout(600)
+  ok((await run()).length > 4 && (await p.textContent("#sheetBody h2")) === "Your run", `${theme} a route becomes your run`)
+  // a wrong pin: the cross starts on the pin, and the email says where it should go
+  await p.evaluate(() => { location.hash = "report/lake-leonida" }); await p.waitForTimeout(900)
+  const mail = async () => { await p.evaluate(() => { const a = document.querySelector("#wrongMail"); a.addEventListener("click", e => e.preventDefault()); a.click() }); return decodeURIComponent(await p.getAttribute("#wrongMail", "href")) }
+  ok(await p.isVisible("#cross") && !(await mail()).includes("Should be"), `${theme} the cross starts on the pin`)
+  await p.evaluate(() => { const f = window.flamingo; f.setView({ ...f.view, x: f.view.x - 60 }) }); await p.waitForTimeout(200); await p.screenshot({ path: `${out}/phone-report-${theme}.png` })
+  ok(/Pin: Lake Leonida \(lake-leonida\)[\s\S]*Should be: [\d.]+, [\d.]+ \(\d+ m away\)/.test(await mail()), `${theme} the email says where it belongs`, (await mail()).slice(0, 220).replace(/\n/g, " / "))
+  await p.click('[data-what="1"]'); ok(!(await p.locator("#cross").count()) && (await mail()).includes("The name is wrong"), `${theme} another reason needs no cross`)
+  await p.click("#sClose"); await p.waitForTimeout(200); ok(!(await p.locator("#cross").count()), `${theme} the cross goes with the card`)
   ok(!errs.length, `${theme} no errors`, errs.join("|"))
 }
 await b.close(); console.log(fails ? `${fails} FAILED` : "ALL PASS"); process.exit(fails ? 1 : 0)

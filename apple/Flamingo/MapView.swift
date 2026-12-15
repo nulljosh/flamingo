@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Route: Hashable, Identifiable {
-    case search, layers, left, pin(String), send(String), place(String), region(String), mission(String), collectible(String), layer(String), list(String), trip(String)
+    case search, layers, left, pin(String), send(String), place(String), region(String), mission(String), collectible(String), layer(String), list(String), trip(String), run, report(String)
     var id: String { "\(self)" }
 }
 
@@ -18,6 +18,7 @@ final class MapModel: ObservableObject {
     @Published var peek = false         // search sheet folded down to show the matches
     @Published var find = 0             // counts up when Find is chosen, to put the cursor back in the search box
     @Published var trip: [String]?      // a planned route: stops in order, drawn as numbered pins joined by a line
+    @Published var aim = false          // a cross in the middle of the map you can see, to say where a wrong pin belongs
     var size: CGSize = .zero
     var fitS: CGFloat = 1
     var sheetInset: CGFloat = 0         // how much of the map the sheet covers; 0 beside the iPad column
@@ -66,15 +67,18 @@ final class MapModel: ObservableObject {
     func go(_ c: Cam, animated: Bool = true) {
         if animated { withAnimation(.smooth(duration: 0.45)) { cam = clamp(c) } } else { cam = clamp(c) }
     }
+    var aimAt: CGPoint {
+        #if os(macOS)
+        CGPoint(x: size.width / 2, y: size.height / 2)
+        #else
+        CGPoint(x: size.width / 2, y: min(size.height * 0.3, size.height - covered - 80))
+        #endif
+    }
+    var aimed: CGPoint { CGPoint(x: (aimAt.x - cam.x) / cam.s, y: (aimAt.y - cam.y) / cam.s) }
     func focus(_ p: Place) {
         guard p.pinned else { return }
         let s = max(cam.s, fitS * 6)   // close enough that its neighbours stand apart
-        #if os(macOS)
-        let cy = size.height / 2
-        #else
-        let cy = min(size.height * 0.3, size.height - covered - 80)
-        #endif
-        go(Cam(s: s, x: size.width / 2 - p.point.x * s, y: cy - p.point.y * s))
+        go(Cam(s: s, x: aimAt.x - p.point.x * s, y: aimAt.y - p.point.y * s))
     }
     func zoomTo(_ items: [Place], bottom: CGFloat? = nil) {
         #if os(macOS)
@@ -139,6 +143,12 @@ struct MapScreen: View {
                 #endif
                 MapLayer(cam: model.cam, size: geo.size, selected: model.selected, filter: model.filter, hits: model.trip ?? (model.route == .search ? model.hits : nil), numbered: model.trip != nil, st: store.s, fitS: model.fitS,
                          tapPlace: { model.open(.place($0)) }, tapGroup: { model.openGroup($0) }, tapPin: { model.open(.pin($0)) }, tapRegion: { openRegion($0, $1) })
+                    .overlay {
+                        if model.aim {
+                            Image(systemName: "plus").font(.system(size: 40, weight: .light)).foregroundStyle(Color.pink).shadow(color: .white, radius: 1).shadow(color: .white, radius: 1)
+                                .position(model.aimAt).allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
                     #if os(macOS)
                     .gesture(pan)
                     #else

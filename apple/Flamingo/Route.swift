@@ -123,15 +123,20 @@ struct TripScreen: View {
     let region: Region
     @EnvironmentObject var store: Store
     @EnvironmentObject var model: MapModel
+    @Environment(\.openCard) private var openCard
     var body: some View {
         let stops = Trip.stops(region.id, store.s)
-        let km = Trip.length(stops.map(\.point)) * (D.data.metresPerUnit ?? 15) / 1000
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
                     Header(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: region.tint, title: tr("Route through {x}", ["x": region.short]),
-                           sub: tr("{n} stops · about {km} km", ["n": stops.count, "km": km < 10 ? String(format: "%.1f", km) : String(Int(km.rounded()))]))
+                           sub: Run.sum(stops))
                     Text(tr("The shortest order through every place you haven't visited, as the crow flies. Tick places off as you go and plan again."))
+                    HStack(spacing: 8) {
+                        Button { store.s.run = Array(stops.prefix(Run.maxStops).map(\.id)); openCard(.run) } label: { PillLabel(text: tr("Make it your run"), symbol: "plus") }
+                        ShareLink(item: Run.link(stops.map(\.id))) { PillLabel(text: tr("Share"), symbol: "square.and.arrow.up") }
+                    }
+                    .buttonStyle(.plain)
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
