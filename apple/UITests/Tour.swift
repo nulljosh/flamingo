@@ -52,7 +52,11 @@ final class Tour: XCTestCase {
         for _ in 0..<4 where !app.buttons["Flamingo 6, Mark found"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
         tap(app.buttons["Flamingo 6, Mark found"].firstMatch, "the first flamingo's tick")
         check(app.buttons["Flamingo 6, Found"].firstMatch.waitForExistence(timeout: 5), "a flamingo ticks off")
-        tap(app.buttons["Flamingo 7"].firstMatch, "Flamingo 7")
+        // open one that's well inside the screen: a row cut off by the bottom edge doesn't take a tap
+        let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Flamingo ' AND NOT label CONTAINS ','")), high = app.frame.height
+        func inView() -> XCUIElement? { rows.allElementsBoundByIndex.first { $0.isHittable && $0.frame.minY > high * 0.3 && $0.frame.maxY < high * 0.85 } }
+        for _ in 0..<4 where inView() == nil { app.swipeUp(velocity: .slow) }
+        tap(inView() ?? rows.firstMatch, "a flamingo's row")
         check(text("Next nearest").waitForExistence(timeout: 5) || app.staticTexts["NEXT NEAREST"].exists, "one of them opens, with the next nearest"); shot("find"); close()
         tap(app.buttons["All"].firstMatch, "All")
 
