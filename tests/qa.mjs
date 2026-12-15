@@ -28,6 +28,12 @@ for (const theme of ["light", "dark"]) {
   check((await page.evaluate(() => document.documentElement.dataset.theme)) === theme, `${theme}: theme follows the system`)
   await shot(page, `phone-map-${theme}`)
 
+  // streets: only highways from far out, every street once you zoom in
+  await page.waitForSelector("#streets .street", { state: "attached" })
+  const drawn = () => page.evaluate(() => ["street", "highway"].map(c => [...document.querySelectorAll("#streets ." + c)].filter(e => getComputedStyle(e).visibility === "visible").length))
+  const [far, main] = await drawn()
+  check(far === 0 && main > 5, `${theme}: the overview shows highways but not every street`, `${far} streets, ${main} highways`)
+
   // tap a region card: it zooms in and the pins appear
   await page.locator(".rcard", { hasText: "Grassrivers" }).click(); await page.waitForTimeout(900)
   check((await page.locator(".pin:not([hidden])").count()) >= 4, `${theme}: tapping a region shows its pins`)
@@ -41,6 +47,7 @@ for (const theme of ["light", "dark"]) {
   check((await page.locator(".plabel:not([hidden])").count()) > 3, `${theme}: labels show when zoomed in`)
   const cut = await page.evaluate(() => [...document.querySelectorAll(".plabel:not([hidden])")].filter(l => { const r = l.getBoundingClientRect(), p = r.left < innerWidth - 40; return p && r.right > innerWidth && r.width < innerWidth - 80 && r.left - r.width - 42 > 4 }).map(l => l.textContent))
   check(cut.length === 0, `${theme}: labels aren't cut off at the edge`, cut.join(" | "))
+  check((await drawn())[0] > 5, `${theme}: streets show when zoomed in`)
   await shot(page, `phone-vicecity-${theme}`)
 
   // plan a route through a region: numbered stops joined by a line, and the sheet lists them in order
@@ -49,6 +56,8 @@ for (const theme of ["light", "dark"]) {
   await page.click("#plan"); await page.waitForTimeout(1000)
   const piled = await page.evaluate(() => { const c = [...document.querySelectorAll(".pin:not([hidden])")].map(e => e.getBoundingClientRect()); let n = 0; c.forEach((a, i) => c.slice(i + 1).forEach(b => { if (Math.abs(a.left - b.left) < 28 && Math.abs(a.top - b.top) < 28) n++ })); return n })
   check(piled === 0, `${theme}: route stops don't pile up`, `${piled} overlaps`)
+  const odd = await page.evaluate(() => [...document.querySelectorAll(".cluster:not([hidden])")].filter(c => { const s = getComputedStyle(c); return c.offsetWidth > 44 || s.padding !== "0px" || s.backgroundColor === getComputedStyle(document.querySelector(".sheet .group") || c).backgroundColor }).map(c => `${c.textContent} ${c.offsetWidth}px`))
+  check(odd.length === 0, `${theme}: groups of any size are drawn as pins`, odd.join(" | "))
   check((await page.locator(".pin.lettered:not([hidden])").count()) >= 3, `${theme}: a route numbers its stops`)
   check(((await page.getAttribute("#route", "d")) || "").length > 10, `${theme}: a route draws its line`)
   check(/stops · about [\d.]+ km/.test(await page.locator(".ph p").first().innerText()), `${theme}: a route says how far it is`)
@@ -179,6 +188,8 @@ for (const theme of ["light", "dark"]) {
   await page.goto(`${base}/app/#region/vice-city`); await page.waitForSelector(".rcard"); await page.waitForTimeout(1400)
   const box = await page.locator("#sheet").boundingBox()
   check(box && box.x < 40 && box.width < 420, "desktop: sheet is a left panel", JSON.stringify(box))
+  const head = await page.locator("#sheetBody .ph").boundingBox()
+  check(head.y - box.y >= 14, "desktop: a card has room above its title", `${head.y - box.y}px`)
   await shot(page, "desktop-region-light")
   await page.click("#sClose"); await page.click("#fit"); await page.waitForTimeout(700)
   await shot(page, "desktop-map-light")

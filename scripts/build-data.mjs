@@ -15,7 +15,7 @@ const map = {
   land: geo.land,
   islands: geo.islands.map((pts, i) => ({ id: `island-${i + 1}`, pts })),
   lakes: geo.lakes.map((pts, i) => ({ id: i === 0 ? "lake-leonida" : `lake-${i + 1}`, pts })),
-  towns: geo.towns, streets: geo.streets, keys: [], roads: [],
+  towns: geo.towns, streets: [], keys: [], roads: [],
 }
 
 const regions = [
@@ -280,3 +280,9 @@ const data = {
 }
 writeFileSync(new URL("../web/data/leonida.json", import.meta.url), JSON.stringify(data))
 console.log(`places ${places.length} (${places.filter(p => p.x != null).length} pinned), missions ${missions.length}, collectibles ${collectibles.length}`)
+
+// Streets and highways go in their own file, which the apps load after the map. Each line is whole numbers in tenths of a
+// map unit: the first point, then the step to each next point.
+const roads = JSON.parse(readFileSync(new URL("geo/leonida-streets.json", import.meta.url)))
+const steps = line => line.flatMap(([x, y], i) => { const [a, b] = i ? line[i - 1] : [0, 0]; return [Math.round(x * 10) - Math.round(a * 10), Math.round(y * 10) - Math.round(b * 10)] })
+writeFileSync(new URL("../web/data/streets.json", import.meta.url), JSON.stringify({ source: roads.source, highways: roads.highways.map(steps), streets: roads.streets.map(steps) }))

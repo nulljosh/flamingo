@@ -104,49 +104,6 @@ for j, rid in enumerate(ids):
     c = measure.approximate_polygon(max(c, key=len) - 1, tolerance=0.8)[:-1]
     regions[rid] = [[round(col * G + G / 2), round(row * G + G / 2)] for row, col in c]
 
-# Streets: thin bright lines on the land (a top-hat filter), thinned to one pixel, split at junctions into chains,
-# then simplified. Short stubs are dropped. Renderers draw them faintly once you zoom in.
-L = a.mean(-1)
-road = (morphology.white_tophat(L, morphology.disk(3)) > 28) & ~water
-road = morphology.remove_small_objects(road, max_size=60)
-sk = morphology.skeletonize(road)
-lab_sk = measure.label(sk, connectivity=2)
-for p in measure.regionprops(lab_sk):
-    if p.area < 220: sk[lab_sk == p.label] = False      # drop specks that are not part of the network
-nb = ndimage.convolve(sk.astype(int), np.ones((3, 3), int), mode="constant") - 1
-chains = sk & (nb <= 2)                                    # remove junction pixels; what is left are simple chains
-paths = []
-lab_c = measure.label(chains, connectivity=2)
-for p in measure.regionprops(lab_c):
-    if p.area < 12: continue
-    cells = {tuple(c) for c in p.coords}
-    def nbrs(c): return [(c[0] + dy, c[1] + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy or dx) and (c[0] + dy, c[1] + dx) in cells]
-    start = next((c for c in cells if len(nbrs(c)) <= 1), next(iter(cells)))
-    path, seen, cur = [start], {start}, start
-    while True:
-        nxt = [n for n in nbrs(cur) if n not in seen]
-        if not nxt: break
-        cur = nxt[0]; seen.add(cur); path.append(cur)
-    paths.append(path)
-# close the gaps the filter leaves: each loose end reaches to the nearest street pixel of another line within 7 px
-from scipy.spatial import cKDTree
-allpts = np.array([c for path in paths for c in path] + [tuple(c) for c in np.argwhere(sk & (nb > 2))], float)
-owner = np.array([i for i, path in enumerate(paths) for _ in path] + [-1] * int((sk & (nb > 2)).sum()))
-tree = cKDTree(allpts)
-for i, path in enumerate(paths):
-    for end in (0, -1):
-        e = path[end]
-        for d, j in zip(*tree.query(e, k=12, distance_upper_bound=7)):
-            if np.isinf(d) or owner[j] == i: continue
-            q = tuple(int(v) for v in allpts[j])
-            if end == 0: path.insert(0, q)
-            else: path.append(q)
-            break
-streets = []
-for path in paths:
-    line = measure.approximate_polygon(np.array(path, float), tolerance=1.2)
-    streets.append([[round(c * k + ox, 1), round(r * k + oy, 1)] for r, c in line])
-
 # region label at the middle of its landmarks; towns are the built-up blobs, from where each town's landmarks spread
 labels = {rid: [round(float(S[R == j][:, 0].mean())), round(float(S[R == j][:, 1].mean()))] for j, rid in enumerate(ids)}
 by_area = {}
@@ -160,8 +117,8 @@ for name, step in [("Vice City", 9), ("Vice Beach", 7), ("Port Gellhorn", 8), ("
 geo = {
     "source": "GTA VI Map Tiles (CC BY 4.0) — https://map.gtadb.org. Traced and simplified; changes made.",
     "size": [W, H], "transform": {"ax": ax, "bx": bx, "ay": ay, "by": by},
-    "land": shapes[0]["pts"], "islands": [s["pts"] for s in shapes[1:]], "lakes": [l["pts"] for l in sorted(lakes, key=lambda l: -l["area"])], "regions": regions, "labels": labels, "towns": towns, "streets": streets,
+    "land": shapes[0]["pts"], "islands": [s["pts"] for s in shapes[1:]], "lakes": [l["pts"] for l in sorted(lakes, key=lambda l: -l["area"])], "regions": regions, "labels": labels, "towns": towns,
 }
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(geo, open(OUT, "w"), separators=(",", ":"))
-print(f"streets {len(streets)} ({sum(len(x) for x in streets)} pts), land {len(geo['land'])} pts, islands {len(geo['islands'])} ({sum(len(i) for i in geo['islands'])} pts), lakes {len(geo['lakes'])}, scale {k:.3f}")
+print(f"land {len(geo['land'])} pts, islands {len(geo['islands'])} ({sum(len(i) for i in geo['islands'])} pts), lakes {len(geo['lakes'])}, scale {k:.3f}")
