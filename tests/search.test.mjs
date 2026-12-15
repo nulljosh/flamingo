@@ -49,13 +49,14 @@ test("save percent maps onto the story", () => {
   assert.equal(estimate(75, data.missions).finished, true)
 })
 
-import { union, reconcile, toRow } from "../web/app/sync.js"
-test("sync: first link unions, then the newer side wins", () => {
+import { union, merge, reconcile, toRow } from "../web/app/sync.js"
+test("sync: first link unions, then changes merge", () => {
   const local = { visited: { a: 5 }, done: { m1: 9 }, found: { f: 3 }, savePct: "", linked: false }
   const remote = { visited: { a: 2, b: 7 }, done: {}, found: { f: 1, g: 4 }, save_pct: "40" }
   const r = reconcile(local, remote)
   assert.equal(r.take, "union"); assert.deepEqual(r.progress.visited, { a: 2, b: 7 }); assert.deepEqual(r.progress.found, { f: 3, g: 4 }); assert.equal(r.progress.savePct, "40"); assert.equal(r.push, true)
-  assert.equal(reconcile({ ...local, linked: true, dirty: true }, remote).take, "local")
+  assert.equal(reconcile({ ...local, linked: true, dirty: true }, remote).take, "union")   // no base saved yet: nothing is lost
+  assert.equal(reconcile({ ...local, linked: true, dirty: true, base: {} }, remote).take, "merge")
   assert.equal(reconcile({ ...local, linked: true, dirty: false }, remote).take, "remote")
   assert.equal(reconcile(local, null).take, "local")
   assert.deepEqual(toRow("u", r.progress), { id: "u", visited: { a: 2, b: 7 }, done: { m1: 9 }, found: { f: 3, g: 4 }, save_pct: "40", fav: {}, pins: [] })
@@ -68,4 +69,21 @@ test("shops match either spelling, and many places don't push missions out", () 
   for (const q of ["jeweler", "jeweller"]) assert.ok(search(data, q).filter(r => r.item.kind === "jeweler").length >= 20, q)
   const ms = search(data, "vice city", { spoilers: true }).filter(r => r.kind === "mission")
   assert.ok(ms.length >= 26, `${ms.length} missions`)
+})
+
+test("sync: ticks made on two devices at once both survive", () => {
+  const pin = (id, name) => ({ id, name, note: "", x: 1, y: 2, at: 3 })
+  const base = { visited: { a: 1, b: 1 }, done: { m: 1 }, found: { f: 3, g: 2 }, savePct: "10", fav: { s: 1 }, pins: [pin("p1", "one"), pin("p2", "two")] }
+  const mine = { visited: { a: 1, b: 1, c: 5 }, done: {}, found: { f: 5, g: 2 }, savePct: "10", fav: { s: 1 }, pins: [pin("p1", "renamed here"), pin("p2", "two")] }
+  const theirs = { visited: { a: 1, d: 6 }, done: { m: 1, n: 2 }, found: { f: 4, g: 1 }, savePct: "25", fav: {}, pins: [pin("p1", "one"), pin("p3", "three")] }
+  const m = merge(base, mine, theirs)
+  assert.deepEqual(m.visited, { a: 1, c: 5, d: 6 })   // b was unticked there, c ticked here, d ticked there
+  assert.deepEqual(m.done, { n: 2 })                  // m was unticked here
+  assert.deepEqual(m.found, { f: 5, g: 1 })           // both counted f: the higher; g was corrected there
+  assert.equal(m.savePct, "25"); assert.deepEqual(m.fav, {})
+  assert.deepEqual(m.pins.map(p => p.name), ["renamed here", "three"])
+  assert.deepEqual(merge(base, base, base), base)
+  const shuffled = { ...base, pins: base.pins.map(p => Object.fromEntries(Object.entries(p).reverse())) }
+  assert.deepEqual(merge(base, { ...base, pins: [base.pins[0]] }, shuffled).pins.map(p => p.id), ["p1"])   // a deleted pin stays deleted
+  assert.deepEqual(merge(theirs, theirs, mine), { ...mine, pins: mine.pins })   // nothing changed here: take theirs whole
 })

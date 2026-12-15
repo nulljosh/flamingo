@@ -65,6 +65,12 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - A dropped pin lists the five closest things you haven't done, with distances; a place card lists three.
 - Fixes from a full code review: sync no longer overwrites an account it hasn't merged with, and retries after a failure; going offline doesn't sign you out; typing a save % keeps its digits in order; notes don't trigger map shortcuts; groups fan out at full zoom; "jeweler" and "jeweller" both work in search.
 
+## 4.3.0 (2026-12-15): what's left (web)
+- "What's left" in Story and Browse: the next missions, the collectible sets still short, and every unfinished place by region.
+- Sync merges item by item against the last synced copy, so ticks made on two devices at once both survive, and an untick carries over.
+- Export includes saved places, your own pins and the save %.
+- iPhone code for 4.1 to 4.3 is on the `iphone-4.3` branch until it builds and has had a simulator pass on GitHub's Macs (this iMac's simulators don't work).
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 
@@ -72,8 +78,8 @@ How versions work here: a major is a theme that ships on web and iOS together, a
 No minor here needs a new sync column.
 - 4.0.1 Fixes from the 2026-12-15 QA pass (done, see Feature grades).
 - 4.1 (web done, iPhone in progress) Robberies (Joshua's favourite): every smash-and-grab shop in a tracker by region, "Hit" ticks, tips and safe codes. Shops with a sourced position also get a pin; no invented pins. Also: an id ledger test (ticks depend on ids never changing), one hashed data URL so the code and the data can't mismatch offline, and the data tests in CI.
-- 4.2 What's near here: from a dropped pin, the nearest things you haven't finished.
-- 4.3 What's left: one list of everything unfinished, by region. Sync becomes a three-way merge, because today two devices with unsynced ticks lose some (`sync.js`, `Account.swift`). Export includes saved places and your own pins.
+- 4.2 What's near here (web done, iPhone in progress).
+- 4.3 What's left and the three-way merge (web done, iPhone in progress).
 - 4.4 Share a run: a route or a set of pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep.
 
 ### v5 Find everything
@@ -90,7 +96,7 @@ No minor here needs a new sync column.
 - Keyboard and VoiceOver walk the map, higher contrast, colours that work for colour blindness, then Spanish first. Nothing blocks this, so it moves up whenever v6 or v7 stalls.
 
 ### v9 Apple everywhere
-- The App Store (2.0.0 is rejected under 2.1, waiting on a screen recording), links that open the app, Mac, widgets, Spotlight. Needs Joshua's login and a newer Xcode than the iMac has.
+- The App Store (2.0.0 went back to review on 2026-12-15 with a simulator recording), links that open the app, Mac, widgets, Spotlight. Needs Joshua's login and a newer Xcode than the iMac has.
 
 ### v10 GTA Online
 - Waits for Rockstar: properties, weekly events, Online progress.
@@ -116,7 +122,7 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
 | Story | A- | Good. The save-% guess still uses GTA V's weights | open: needs real weights |
 | Collectibles | C | Counts only, nowhere to look | 5.0 |
 | Data | C+ | Mostly from before launch | 4.1 to 5.x |
-| Sync | B- | Two devices with unsynced ticks lose some | 4.3 |
+| Sync | A | Merges item by item; tested with two offline devices on the web. iPhone still to come | 4.3 |
 | iPhone app | not graded | Needs a simulator pass | next |
 
 ## Ingested 2026-12-13

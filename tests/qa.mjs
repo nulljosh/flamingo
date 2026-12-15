@@ -126,6 +126,14 @@ for (const theme of ["light", "dark"]) {
   await shot(page, `phone-checklist-${theme}`)
   await page.click("#tabMap"); await page.waitForTimeout(400)
   check(await page.isVisible("#sheet.open"), `${theme}: map tab brings the sheet back`)
+  // what's left: from Story, one list by region that shrinks as you tick
+  await page.click("#tabStory"); await page.waitForTimeout(300)
+  const leftText = await page.textContent("#storyBody [data-left] small")
+  await page.click("#storyBody [data-left]"); await page.waitForTimeout(500)
+  const leftRows = await page.locator("#sheetBody [data-place]").count()
+  check(leftRows > 50 && leftText.startsWith(`${leftRows} places`) && leftText.includes("46 missions"), `${theme}: What's left lists every unfinished place`, `${leftText} / ${leftRows} rows`)
+  check((await page.locator("#sheetBody [data-place='shore-court-garage']").count()) === 0, `${theme}: a visited place isn't in What's left`)
+  await shot(page, `phone-left-${theme}`)
 
   // your own pin: long-press the map, name it, it stays on the map
   await page.click("#sClose"); await page.waitForTimeout(300)

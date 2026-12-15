@@ -11,7 +11,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`
 const NS = "http://www.w3.org/2000/svg"
 
-const data = await (await fetch("../data/leonida.json?v=13")).json()
+const data = await (await fetch("../data/leonida.json?v=14")).json()
 const cat = Object.fromEntries(data.categories.map(c => [c.id, c]))
 const region = Object.fromEntries(data.regions.map(r => [r.id, r]))
 const place = Object.fromEntries(data.places.map(p => [p.id, p]))
@@ -25,7 +25,7 @@ const foundOf = c => Math.min(c.total, st.found[c.id] || 0)   // totals were cor
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "4.2.0"
+const VERSION = "4.3.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
@@ -40,25 +40,34 @@ const sb = createClient(apiParam || "https://api.jaybulb.com")
 const acct = { user: null, mode: "out", msg: "", busy: false, syncedAt: 0 }
 let pushTimer = 0, changes = 0
 function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(pushProgress, 1500) }
-async function pushProgress(merged = false) {
-  if (!acct.user) return
-  if (!st.linked && !merged) return pullProgress()   // never overwrite an account this device hasn't merged with yet
-  const sent = changes
-  const { error } = await sb.from("flamingo_progress").upsert(toRow(acct.user.id, { visited: st.visited, done: st.done, found: st.found, savePct: st.savePct, fav: st.fav, pins: st.pins }), { onConflict: "id" })
+const progress = () => structuredClone({ visited: st.visited, done: st.done, found: st.found, savePct: st.savePct, fav: st.fav || {}, pins: st.pins || [] })
+// One sync at a time: read the account, merge it with this device, send the result if there is anything to send.
+let syncing = null
+const pushProgress = () => syncing ||= syncOnce().finally(() => { syncing = null; if (acct.user && !acct.failed && st.dirty) schedulePush(); refreshAcct() })
+const pullProgress = pushProgress
+async function syncOnce() {
+  const uid = acct.user?.id, gone = () => acct.user?.id !== uid
+  if (!uid) return
+  const { data: rows, error } = await sb.from("flamingo_progress").select("*")
+  if (gone()) return
   acct.failed = !!error
-  if (error) return refreshAcct()
-  { st.dirty = changes !== sent; if (st.dirty) schedulePush(); st.linked = true; acct.syncedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {} ; refreshAcct() }
-}
-async function pullProgress() {
-  if (!acct.user) return
-  const { data, error } = await sb.from("flamingo_progress").select("*")
-  acct.failed = !!error
-  if (error) return refreshAcct()
-  const r = reconcile(st, data?.[0] || null)
-  Object.assign(st, { visited: r.progress.visited, done: r.progress.done, found: r.progress.found, savePct: r.progress.savePct, fav: r.progress.fav, pins: r.progress.pins })
-  if (r.push) { st.dirty = true; await pushProgress(true) } else { st.linked = true; acct.syncedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {} }
-  queue(); refreshAcct()
-  if (document.body.classList.contains("on-story")) drawStory()
+  if (error) return
+  const r = reconcile(st, rows?.[0] || null), was = JSON.stringify(progress())
+  Object.assign(st, r.progress)
+  const sent = progress(), n = changes
+  if (JSON.stringify(sent) !== was) {   // something came down: redraw, but never under a field being typed in
+    queue()
+    if (document.body.classList.contains("on-story") && document.activeElement?.id !== "pct") drawStory()
+  }
+  if (r.push) {
+    st.dirty = true
+    const { error } = await sb.from("flamingo_progress").upsert(toRow(uid, sent), { onConflict: "id" })
+    if (gone()) return
+    acct.failed = !!error
+    if (error) return
+  }
+  st.base = sent; st.dirty = changes !== n; st.linked = true; acct.syncedAt = Date.now()
+  try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {}
 }
 function refreshAcct() { if (document.body.classList.contains("on-settings")) drawSettings() }
 sb.auth.onAuthStateChange((event, session) => {
@@ -66,10 +75,10 @@ sb.auth.onAuthStateChange((event, session) => {
   if (event === "PASSWORD_RECOVERY") { acct.mode = "reset"; setTab("settings") }
   else acct.mode = acct.user ? "in" : (acct.mode === "form" ? "form" : "out")
   if (acct.user && ["SIGNED_IN", "INITIAL_SESSION", "USER_UPDATED"].includes(event)) pullProgress()
-  if (!acct.user) { st.linked = false; st.dirty = false }
+  if (!acct.user) { st.linked = false; st.dirty = false; delete st.base }
   refreshAcct()
 })
-const catchUp = () => { if (acct.user) st.dirty ? pushProgress() : pullProgress() }
+const catchUp = () => { if (acct.user) pushProgress() }
 addEventListener("focus", catchUp); addEventListener("online", catchUp)
 function acctHTML() {
   const m = acct.msg ? `<p class="acct-msg">${esc(acct.msg)}</p>` : ""
@@ -93,7 +102,7 @@ function acctHTML() {
 function wireAcct(root) {
   const set = (o) => { Object.assign(acct, o); drawSettings() }
   root.querySelector("#acOpen")?.addEventListener("click", () => set({ mode: "form", msg: "" }))
-  root.querySelector("#acSync")?.addEventListener("click", () => { st.dirty ? pushProgress() : pullProgress() })
+  root.querySelector("#acSync")?.addEventListener("click", () => pushProgress())
   root.querySelector("#acOut")?.addEventListener("click", async () => { await sb.auth.signOut(); set({ mode: "out", msg: "Signed out. Your progress stays on this device." }) })
   const del = root.querySelector("#acDel")
   del?.addEventListener("click", async () => {
@@ -482,7 +491,7 @@ function back() { stack.pop(); stack.length ? showSheet() : closeSheet() }
 function showSheet() {
   const v = top()
   sheet.classList.add("open"); document.body.classList.add("sheet-open")
-  sheet.classList.toggle("full", v.type === "search" || v.type === "list" || v.type === "layers" || v.type === "route")
+  sheet.classList.toggle("full", v.type === "search" || v.type === "list" || v.type === "layers" || v.type === "route" || v.type === "left")
   sheet.classList.toggle("card", v.type === "place" || v.type === "pin")   // half height on a phone, so the pin stays in view
   if (v.type !== "search") { hits = null; sheet.classList.remove("peek") }
   if (!stack.some(x => x.type === "route")) { trip = null; drawRouteLine() }
@@ -505,6 +514,7 @@ function showSheet() {
     else if (v.type === "collectible") drawCollectible(v)
     else if (v.type === "list") drawList(v)
     else if (v.type === "route") drawRoute(v)
+    else if (v.type === "left") drawLeft()
     else if (v.type === "layers") drawLayers(v)
     else if (v.type === "pin") drawPin(v)
   }
@@ -550,6 +560,7 @@ function wire(root = body) {
   root.querySelectorAll("[data-coll]").forEach(b => b.onclick = () => push({ type: "collectible", id: b.dataset.coll }))
   root.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { push({ type: "region", id: b.dataset.region }); const r = region[b.dataset.region]; zoomToItems(pinned.filter(p => p.region === r.id)) })
   root.querySelectorAll("[data-list]").forEach(b => b.onclick = () => openList(b.dataset.list))
+  root.querySelectorAll("[data-left]").forEach(b => b.onclick = openLeft)
 }
 function openList(id) {
   push({ type: "list", id })
@@ -564,7 +575,7 @@ function drawSearch(v) {
     const saved = favs.length || mine.length ? `<p class="sec">Saved</p><div class="group">${favs.map(p => placeRow(p)).join("")}${mine.map(pinRow).join("")}</div>` : ""
     body.innerHTML = saved + (rq.length || rp.length ? `<p class="sec chap">Recents<button class="acct-link" id="clearRecents">Clear</button></p>
       ${rq.length ? `<div class="recent-q">${rq.map(x => `<button class="chip" data-q="${esc(x)}">${icon("search")}${esc(x)}</button>`).join("")}</div>` : ""}
-      ${rp.length ? `<div class="group">${rp.map(p => placeRow(p)).join("")}</div>` : ""}` : "") + `<p class="sec">Browse</p><div class="grid">${data.categories.map(c => `<button class="tile" data-list="${c.id}"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span>${esc(c.name.split(" &")[0].split(",")[0])}<small style="color:var(--text2)">${counts(c.id)}</small></button>`).join("")}</div>
+      ${rp.length ? `<div class="group">${rp.map(p => placeRow(p)).join("")}</div>` : ""}` : "") + leftRow() + `<p class="sec">Browse</p><div class="grid">${data.categories.map(c => `<button class="tile" data-list="${c.id}"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span>${esc(c.name.split(" &")[0].split(",")[0])}<small style="color:var(--text2)">${counts(c.id)}</small></button>`).join("")}</div>
       <p class="sec">Regions</p><div class="group">${data.regions.map(r => row(`data-region="${r.id}"`, "region", r.color, esc(r.name), `${data.places.filter(p => p.region === r.id && p.cat !== "people").length} places · ${esc(r.inspiration)}`, undefined, true)).join("")}</div>
       <p class="fine">${esc(data.disclaimer)}</p>`
   } else {
@@ -633,6 +644,23 @@ function drawRegion(v) {
     <p class="sec">Places</p><div class="group">${items.sort((a, b) => prio(a) - prio(b) || a.name.localeCompare(b.name)).map(p => placeRow(p)).join("")}</div>`
   wire()
   const plan = $("#plan"); if (plan) plan.onclick = () => push({ type: "route", id: r.id })
+}
+// everything unfinished in one list: the next missions, the sets still short, then places by region
+const leftover = () => ({ places: data.places.filter(p => p.cat !== "people" && !st.visited[p.id]), missions: data.missions.filter(m => !st.done[m.id]), sets: data.collectibles.filter(c => foundOf(c) < (c.need || c.total)) })
+const leftText = () => { const { places, missions, sets } = leftover(); return [[places, "place"], [missions, "mission"], [sets, "collectible"]].filter(([a]) => a.length).map(([a, w]) => `${a.length} ${w}${a.length > 1 ? "s" : ""}`).join(" · ") || "All done" }
+const leftRow = () => `<div class="group"><button class="row" data-left><span class="ic" style="--c:var(--pink)">${icon("check")}</span><span class="t"><b>What's left</b><small>${leftText()}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
+function openLeft() { push({ type: "left", id: "all" }) }
+function drawLeft() {
+  const { places, missions, sets } = leftover()
+  const part = (name, n, rows) => n ? `<p class="sec chap">${esc(name)}<span>${n} left</span></p><div class="group">${rows}</div>` : ""
+  const inRegion = id => places.filter(p => (p.region || null) === id).sort((a, b) => prio(a) - prio(b) || a.name.localeCompare(b.name))
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("check")}</span><div><h2>What's left</h2><p>${leftText()}</p></div></div>` +
+    part("Missions", missions.length, missions.slice(0, 3).map(missionRow).join("") + (missions.length > 3 ? `<button class="row link" data-list="mission"><span class="t"><b>All missions</b></span></button>` : "")) +
+    part("Collectibles", sets.length, sets.map(collRow).join("")) +
+    data.regions.map(r => { const g = inRegion(r.id); return part(r.name, g.length, g.map(p => placeRow(p)).join("")) }).join("") +
+    part("Not placed yet", inRegion(null).length, inRegion(null).map(p => placeRow(p)).join("")) +
+    (places.length || missions.length || sets.length ? "" : `<div class="empty"><b>Nothing left</b>You've finished everything on this map.</div>`)
+  wire()
 }
 // what's near a spot that you haven't done yet, with how far it is as the crow flies
 const distance = u => { const m = u * (data.metresPerUnit || 15); return m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km` }
@@ -717,7 +745,7 @@ function drawPin(v) {
     <p class="fine">Only you see your pins.${acct.user ? " They sync with your account." : " Sign in to keep them on every device."}</p>`
   const name = $("#pinName"), note = $("#pinNote")
   if (v.fresh) { v.fresh = false; setTimeout(() => { name.focus(); name.select() }, 350) }
-  const upd = () => { pin.name = name.value.trim() || "My pin"; pin.note = note.value; save(); body.querySelector("h2").textContent = pin.name; const b = pinEls.get(pin.id); if (b) b.setAttribute("aria-label", pin.name); labelEls.get(pin.id)?.remove(); labelEls.delete(pin.id); queue() }
+  const upd = () => { const pin = (st.pins || []).find(p => p.id === v.id); if (!pin) return; pin.name = name.value.trim() || "My pin"; pin.note = note.value; save(); body.querySelector("h2").textContent = pin.name; const b = pinEls.get(pin.id); if (b) b.setAttribute("aria-label", pin.name); labelEls.get(pin.id)?.remove(); labelEls.delete(pin.id); queue() }
   name.oninput = upd; note.oninput = upd
   wire()
   $("#pinDel").onclick = () => { st.pins = st.pins.filter(p => p.id !== pin.id); save(); pinEls.get(pin.id)?.remove(); pinEls.delete(pin.id); labelEls.get(pin.id)?.remove(); labelEls.delete(pin.id); closeSheet() }
@@ -791,7 +819,7 @@ function drawSettings() {
   b.querySelectorAll("[data-key]").forEach(x => x.onchange = () => { st[x.dataset.key] = x.checked; save(false); applySettings() })
   b.querySelectorAll("[data-cat]").forEach(x => x.onchange = () => { st.hidden = x.checked ? st.hidden.filter(c => c !== x.dataset.cat) : [...st.hidden, x.dataset.cat]; save(); queue() })
   $("#export").onclick = () => {
-    const blob = new Blob([JSON.stringify({ app: "flamingo", exported: new Date().toISOString(), visited: st.visited, done: st.done, found: st.found }, null, 2)], { type: "application/json" })
+    const blob = new Blob([JSON.stringify({ app: "flamingo", exported: new Date().toISOString(), visited: st.visited, done: st.done, found: st.found, savePct: st.savePct, saved: st.fav || {}, pins: st.pins || [] }, null, 2)], { type: "application/json" })
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "flamingo-progress.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   const reset = $("#reset")
@@ -814,6 +842,7 @@ function drawStory() {
   $("#storyBody").innerHTML = `<h1>Story</h1>
     <div class="big"><p class="num">${n}<small> / ${ms.length} missions</small></p><div class="bar"><i style="width:${n / ms.length * 100}%"></i></div>
       <p class="next">${next ? `Next up: <b>${esc(where(next))}</b>` : "<b>Story complete.</b>"}</p></div>
+    ${leftRow()}
     <p class="sec">Where am I?</p>
     <div class="group">
       <div class="guess"><label for="pct">Completion on your save</label><span class="pct"><input id="pct" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="0" value="${esc(st.savePct)}">%</span></div>
@@ -835,6 +864,7 @@ function drawStory() {
   wireGuess()
   b.querySelectorAll("[data-done]").forEach(r => r.onclick = () => { const id = r.dataset.done; st.done[id] ? delete st.done[id] : st.done[id] = Date.now(); save(); const y = $("#story").scrollTop; drawStory(); $("#story").scrollTop = y })
   b.querySelectorAll("[data-list]").forEach(x => x.onclick = () => { setTab("map"); stack.length = 0; openList(x.dataset.list) })
+  b.querySelector("[data-left]").onclick = () => { setTab("map"); stack.length = 0; openLeft() }
   b.querySelectorAll("[data-step]").forEach(x => x.onclick = () => { const c = coll[x.dataset.step]; st.found[c.id] = Math.max(0, Math.min(c.total, foundOf(c) + +x.dataset.k)); save(); x.parentElement.querySelector("output").textContent = `${st.found[c.id]}/${c.total}` })
 }
 
@@ -882,6 +912,7 @@ function route() {
   else if (kind === "mission" && mission[id]) { stack.length = 0; push({ type: "mission", id }) }
   else if (kind === "collectible" && coll[id]) { stack.length = 0; push({ type: "collectible", id }) }
   else if (kind === "list" && cat[id]) { stack.length = 0; openList(id) }
+  else if (kind === "left") { stack.length = 0; openLeft() }
   else if (kind === "search") { stack.length = 0; push({ type: "search", q: id }) }
   else if (kind === "layers") { stack.length = 0; push({ type: "layers", id: "all" }) }
 }

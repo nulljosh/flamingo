@@ -32,6 +32,20 @@ for (const theme of ["light", "dark"]) {
     await p2.goto(`${web}/app/?api=${encodeURIComponent(api)}#settings`); await p2.waitForTimeout(1000)
     await p2.click("#acOpen"); await p2.fill("#acEmail", email); await p2.fill("#acPass", password); await p2.click("[data-do='in']"); await p2.waitForTimeout(2000)
     check((await p2.textContent(".stat b")).startsWith("1"), "a second device pulls the visit down")
+    // both devices tick something while offline: after they come back, both ticks are on both devices
+    const ids = pg => pg.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("flamingo.v1")).visited).sort().join())
+    await p.goto(`${web}/app/?api=${encodeURIComponent(api)}#place/shore-court-garage`); await p2.goto(`${web}/app/?api=${encodeURIComponent(api)}#place/vercetti-estate`); await p.waitForTimeout(2000)
+    await ctx.setOffline(true); await ctx2.setOffline(true)
+    await p.click("#visit"); await p2.click("#visit"); await p.waitForTimeout(2200)
+    await ctx.setOffline(false); await p.waitForTimeout(2500)
+    await ctx2.setOffline(false); await p2.waitForTimeout(2500)
+    await p.evaluate(() => dispatchEvent(new Event("focus"))); await p.waitForTimeout(1500)
+    const want = "ocean-beach,shore-court-garage,vercetti-estate", got = [await ids(p), await ids(p2)]
+    check(got.every(g => g === want), "ticks made offline on two devices both survive", got.join(" | "))
+    // unticking on one device unticks on the other
+    await p.click("#visit"); await p.waitForTimeout(2500)
+    await p2.evaluate(() => dispatchEvent(new Event("focus"))); await p2.waitForTimeout(1500)
+    check((await ids(p2)) === "ocean-beach,vercetti-estate", "an untick carries over", await ids(p2))
     await ctx2.close()
     await p.goto(`${web}/app/?api=${encodeURIComponent(api)}#settings`); await p.waitForTimeout(1000)
   }
