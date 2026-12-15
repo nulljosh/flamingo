@@ -46,7 +46,7 @@ enum Hundred {
             var best: (d: Double, s: Int, i: Int, id: String)?
             for s in left.indices where left[s].left > 0 {
                 for (i, x) in left[s].items.enumerated() {
-                    let d = hypot(x.point.x - p.x, x.point.y - p.y)
+                    let d = Double(hypot(x.point.x - p.x, x.point.y - p.y))
                     if best == nil || d < best!.d - 1e-9 || (abs(d - best!.d) <= 1e-9 && x.id < best!.id) { best = (d, s, i, x.id) }
                 }
             }

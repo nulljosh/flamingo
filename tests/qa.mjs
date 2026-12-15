@@ -91,7 +91,17 @@ for (const theme of ["light", "dark"]) {
   check((await page.evaluate(() => JSON.parse(localStorage["flamingo.v1"]).on.length)) === 0, `${theme}: Layers takes it off again`)
   await page.click("#sClose"); await page.click("#searchBtn"); await page.fill("#q", "petrol"); await page.waitForTimeout(250)
   check((await page.locator('#sheetBody [data-set="gas"]').count()) === 1, `${theme}: "petrol" finds gas stations`)
+  await page.fill("#q", "ocean beach"); await page.waitForTimeout(250)
+  const unlettered = await page.evaluate(() => [...document.querySelectorAll("#sheetBody .sec")].find(s => s.textContent === "Places").nextElementSibling.querySelectorAll(".row b:not(:has(.letter))").length)
+  check(unlettered === 0, `${theme}: a search letters the places before the shops`, `${unlettered} places without a letter`)
+  await page.fill("#q", "247 gas west kalaga"); await page.waitForTimeout(250)
+  check((await page.locator("#sheetBody .row b").allInnerTexts()).filter(x => x.endsWith("247 Gas, West Kalaga")).length === 1, `${theme}: a shop that's also a place is listed once`)
   await page.click("#sClose")
+  // a place that's also a gun store: back goes to the gun stores, and it stays hidden once it's visited
+  await page.evaluate(() => { location.hash = "layer/guns" }); await page.waitForTimeout(700)
+  await page.click('#sheetBody [data-place="rodgers-ranch"]'); await page.waitForTimeout(500); await page.click("#sBack"); await page.waitForTimeout(300)
+  check((await page.textContent("#sheetBody h2")) === "Gun stores", `${theme}: back from a place that's a shop goes to its list`)
+  await page.click("#sClose"); await page.click('.chip[data-c="set:guns"]'); await page.waitForTimeout(300)
 
   // things to do: kinds with a tick, the closest from any place, and secrets behind the spoiler switch
   await page.click('.chip[data-c="todo"]'); await page.waitForTimeout(300)
@@ -184,9 +194,9 @@ for (const theme of ["light", "dark"]) {
   await page.locator("#pct").pressSequentially("45"); await page.waitForTimeout(150)
   check((await page.inputValue("#pct")) === "45", `${theme}: typing a save % keeps the digits in order`)
   await page.fill("#pct", "30"); await page.waitForTimeout(200)
-  check((await page.textContent("#guessOut")).includes("46 of 91"), `${theme}: 30% guesses 46 of 91 missions`)
+  check((await page.textContent("#guessOut")).includes("55 of 91"), `${theme}: 30% guesses 55 of 91 missions`)
   await page.click("#applyGuess"); await page.waitForTimeout(200)
-  check((await page.textContent("#storyBody .num")).startsWith("46"), `${theme}: applying the guess ticks 46 missions`)
+  check((await page.textContent("#storyBody .num")).startsWith("55"), `${theme}: applying the guess ticks 55 missions`)
   await page.locator("[data-done='m3-02']").click(); await page.waitForTimeout(150)
   check((await page.textContent("#storyBody .num")).startsWith("45"), `${theme}: tapping a mission unticks it`)
   await page.evaluate(() => document.querySelector("#story").scrollTo(0, 0)); await page.waitForTimeout(200)
@@ -202,7 +212,7 @@ for (const theme of ["light", "dark"]) {
   const leftRows = await page.locator("#sheetBody [data-place]").count()
   const gap = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), t = r("#sheetBody h2"), x = r("#sClose"); return { level: Math.abs(t.top - x.top), clear: x.left - t.right } })
   check(gap.level < 24 && gap.clear > -1, `${theme}: the close button sits beside the title, not over it`, JSON.stringify(gap))
-  check(leftRows > 50 && leftText.startsWith(`${leftRows} places`) && leftText.includes("46 missions"), `${theme}: What's left lists every unfinished place`, `${leftText} / ${leftRows} rows`)
+  check(leftRows > 50 && leftText.startsWith(`${leftRows} places`) && leftText.includes("37 missions"), `${theme}: What's left lists every unfinished place`, `${leftText} / ${leftRows} rows`)
   check((await page.locator("#sheetBody [data-place='shore-court-garage']").count()) === 0, `${theme}: a visited place isn't in What's left`)
   await shot(page, `phone-left-${theme}`)
 
@@ -280,6 +290,18 @@ for (const theme of ["light", "dark"]) {
   await ctx.close()
 }
 
+// a slow connection: the shops arrive late, after you've moved on
+{
+  const ctx = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" }), page = await ctx.newPage()
+  await page.addInitScript(() => localStorage.setItem("flamingo.v1", JSON.stringify({ hinted: true, pins: [{ id: "u1", name: "Stash", note: "", x: 640, y: 540, at: 1 }] })))
+  await page.route("**/spots.json*", async r => { await new Promise(f => setTimeout(f, 3000)); await r.continue() })
+  await page.goto(`${base}/app/#layer/gas`); await page.waitForTimeout(800); await page.click("#tabStory"); await page.waitForTimeout(4000)
+  check(!(await page.isVisible("#sheet.open")) && (await page.evaluate(() => location.hash)) === "#story", "slow: shops that load late stay off the Story page")
+  await page.goto("about:blank"); await page.goto(`${base}/app/`); await page.waitForTimeout(700); await page.click("#searchBtn"); await page.click('[data-pin="u1"]'); await page.waitForTimeout(300)
+  const early = await page.locator("#handy").count(); await page.waitForTimeout(4000)
+  check(early === 0 && (await page.locator("#handy .row").count()) === 5, "slow: your pin's closest shops fill in when they load", `${early}`)
+  await ctx.close()
+}
 // desktop: the sheet is a left panel
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "light" })
@@ -294,6 +316,12 @@ for (const theme of ["light", "dark"]) {
   await shot(page, "desktop-region-light")
   await page.click("#sClose"); await page.click("#fit"); await page.waitForTimeout(700)
   await shot(page, "desktop-map-light")
+  // beside the map, the matches come into view once you stop typing
+  const whole = await page.evaluate(() => window.flamingo.view.s); await page.evaluate(() => location.hash = "search"); await page.waitForSelector("#q"); await page.fill("#q", "ambrosia"); await page.waitForTimeout(1500)
+  const seen = await page.evaluate(() => [...document.querySelectorAll(".pin.lettered:not([hidden]), .cluster:not([hidden])")].map(e => e.getBoundingClientRect()).filter(r => r.left > 410 && r.right < innerWidth && r.top > 0 && r.bottom < innerHeight).length)
+  const zoom = await page.evaluate(() => window.flamingo.view.s)
+  check(seen > 1 && zoom > whole * 1.5, "desktop: search moves the map to its matches", `${seen} in view, ${(zoom / whole).toFixed(1)} times closer`)
+  await shot(page, "desktop-search-light")
   await page.emulateMedia({ colorScheme: "dark" }); await page.goto(`${base}/app/#region/vice-city`); await page.waitForTimeout(1400)
   await shot(page, "desktop-region-dark")
   await page.click("#sClose"); await page.click("#fit"); await page.waitForTimeout(700)
@@ -305,7 +333,7 @@ await browser.close()
 // the landing page shows these exact screenshots
 if (!fails && out === "docs/img/qa") {
   const { copyFileSync } = await import("node:fs")
-  for (const n of ["phone-search", "phone-vicecity", "phone-place", "phone-browse", "phone-settings", "phone-story", "phone-checklist", "phone-layers", "phone-searchmap", "phone-mypin", "phone-recents", "desktop-region"]) for (const t of ["light", "dark"]) copyFileSync(`${out}/${n}-${t}.png`, `web/img/${n}-${t}.png`)
+  for (const n of ["phone-search", "phone-vicecity", "phone-place", "phone-browse", "phone-settings", "phone-story", "phone-checklist", "phone-layers", "phone-searchmap", "phone-mypin", "phone-recents", "phone-handy", "phone-shops", "phone-gas", "phone-todo", "phone-mission", "phone-run", "phone-report", "phone-hundred", "phone-plan", "desktop-region"]) for (const t of ["light", "dark"]) copyFileSync(`${out}/${n}-${t}.png`, `web/img/${n}-${t}.png`)
   console.log("landing screenshots updated in web/img")
 }
 console.log(fails ? `${fails} FAILED` : "ALL PASS")

@@ -1,5 +1,5 @@
 // Offline: keep the app shell and the map data; refresh them in the background.
-const C = "flamingo-v23", SHELL = ["/app/", "/app/app.css?v=23", "/app/app.js?v=23", "/app/spark.js", "/app/sync.js", "/app/search.js", "/app/story.js", "/app/route.js", "/app/words.js", "/app/share.js", "/data/leonida.json?v=23", "/data/streets.json?v=23", "/data/items.json?v=23", "/data/spots.json?v=23", "/data/es.json?v=23", "/icon.svg"]
+const C = "flamingo-v25", SHELL = ["/app/", "/app/app.css?v=25", "/app/app.js?v=25", "/app/spark.js", "/app/sync.js", "/app/search.js", "/app/story.js", "/app/route.js", "/app/words.js", "/app/share.js", "/app/hundred.js", "/data/leonida.json?v=25", "/data/streets.json?v=25", "/data/items.json?v=25", "/data/spots.json?v=25", "/data/es.json?v=25", "/icon.svg"]
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())))
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener("fetch", e => {

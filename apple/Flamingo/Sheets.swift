@@ -2,14 +2,14 @@ import SwiftUI
 
 // What the sheet shows: search, a place, a region, a mission, a collectible, or a list. One stack of cards inside it.
 struct SheetRoot: View {
-    let start: Route
     @EnvironmentObject var model: MapModel
+    @State private var start: Route   // decided once, when the card opens
     @State private var path: [Route]
     init(start: Route, filter: String? = nil) {
-        if case .place(let id) = start, let set = D.places[id]?.set, D.layers[set] == nil { self.start = .collectible(set); _path = State(initialValue: [start]) }
+        if case .place(let id) = start, let set = D.places[id]?.set, D.layers[set] == nil { _start = State(initialValue: .collectible(set)); _path = State(initialValue: [start]) }
         // a shop picked while its kind fills the map: the list stays one step back
-        else if case .place(let id) = start, let p = D.places[id], let set = p.set, p.cat == filter { self.start = .layer(set); _path = State(initialValue: [start]) }
-        else { self.start = start; _path = State(initialValue: []) }
+        else if case .place(let id) = start, let p = D.places[id], let set = p.set, p.cat == filter { _start = State(initialValue: .layer(set)); _path = State(initialValue: [start]) }
+        else { _start = State(initialValue: start); _path = State(initialValue: []) }
     }
     #if os(macOS)
     // a navigation stack would put its back button in the window's toolbar, so the panel keeps its own
@@ -186,6 +186,8 @@ struct SearchScreen: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var model: MapModel
     @State private var q = ""
+    @State private var found: [Search.Hit] = []   // kept, so moving the map doesn't search again
+    @State private var foundFor: String?
     @FocusState private var focused: Bool
     let cols = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
     var body: some View {
@@ -258,8 +260,10 @@ struct SearchScreen: View {
                 Section(tr("Regions")) { ForEach(D.data.regions) { RegionRow(r: $0) } }
                 Section { } footer: { Note(D.data.disclaimer) }
             } else {
-                let hits = Search.run(q, spoilers: store.s.spoilers)
-                if hits.isEmpty {
+                let hits = found
+                if hits.isEmpty && foundFor != q {
+                    Color.clear.frame(height: 1).listRowBackground(Color.clear)
+                } else if hits.isEmpty {
                     VStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").font(.system(size: 36, weight: .medium)).foregroundStyle(.tertiary)
                         Text(tr("Nothing called “{q}”", ["q": q])).font(.headline).multilineTextAlignment(.center)
@@ -313,9 +317,22 @@ struct SearchScreen: View {
             .background(Color.page)   // the list scrolls under this, not through it
         }
         .noNavigationBar()
-        .onAppear { if ProcessInfo.processInfo.environment["QA_QUERY"].map({ q = $0 }) == nil { focused = true }; updateHits() }
-        .onChange(of: q) { _ in updateHits(); model.peek = false }
-        .onChange(of: model.find) { _ in focused = true }   // Find again, with search already open
+        .onAppear { if ProcessInfo.processInfo.environment["QA_QUERY"].map({ q = $0 }) == nil { focused = true; if q.isEmpty { q = model.query } }; updateHits() }
+        .onChange(of: q) { _ in updateHits(); model.peek = false; model.query = q }
+        .onChange(of: model.find) { _ in
+            focused = true   // Find again, with search already open
+            #if os(macOS)
+            DispatchQueue.main.async { SearchBox.focus() }
+            #endif
+        }
+        #if os(macOS)
+        .task(id: q) { if !q.isEmpty { try? await Task.sleep(nanoseconds: 450_000_000); if !Task.isCancelled { model.showHits() } } }
+        .task { for _ in 0..<3 { try? await Task.sleep(nanoseconds: 60_000_000); if !Task.isCancelled { SearchBox.focus() } } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { n in
+            let w = n.object as? NSWindow
+            DispatchQueue.main.async { SearchBox.focus(w) }
+        }
+        #endif
         .onSubmit { store.remember(query: q) }
         .onDisappear { if !store.isQA { store.remember(query: q) } }
         .onChange(of: focused) { if $0 { model.peek = false } }
@@ -324,7 +341,7 @@ struct SearchScreen: View {
 
 extension SearchScreen {
     func updateHits() {
-        let found = Search.run(q, spoilers: store.s.spoilers)
+        found = Search.run(q, spoilers: store.s.spoilers); foundFor = q
         let ids: [String] = found.compactMap { if case .place(let p) = $0, p.pinned { p.id } else { nil } } + found.compactMap { if case .shop(let p) = $0 { p.id } else { nil } }
         model.hits = ids.isEmpty ? nil : Array(ids.prefix(26))
         if ProcessInfo.processInfo.arguments.contains("-qaShowHits"), let h = model.hits {
@@ -567,7 +584,7 @@ struct CollectibleScreen: View {
             }
         }
         .cardChrome()
-        .onAppear { if onTop && !pins.isEmpty { model.selected = nil; model.filter = item.cat; model.zoomTo(pins, bottom: model.size.width < 700 ? 356 : nil) } }
+        .onAppear { if onTop && !pins.isEmpty { model.selected = nil; model.hits = nil; model.filter = item.cat; model.zoomTo(pins, bottom: model.size.width < 700 ? 356 : nil) } }
     }
     func stepButton(_ s: String, _ k: Int) -> some View {
         Button { store.step(item, k) } label: {
@@ -741,6 +758,7 @@ struct LayersScreen: View {
 // your own pin: name, note, delete
 struct PinScreen: View {
     let id: String
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var store: Store
     @EnvironmentObject var model: MapModel
     var index: Int? { store.s.pins?.firstIndex { $0.id == id } }
@@ -775,6 +793,8 @@ struct PinScreen: View {
                 }
             }
             .cardChrome()
+        } else {   // deleted, here or on another device
+            Color.clear.onAppear { if model.route == .pin(id) { model.route = nil; model.selected = nil } else { dismiss() } }
         }
     }
 }

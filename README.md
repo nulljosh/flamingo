@@ -14,23 +14,30 @@
 - **Things to do.** 1,564 of them: races, hideouts, fishing, sunken treasure, safes, rare cars and random encounters.
 - **Robberies.** All 35 shops, with ticks, tips and safe codes.
 - **Progress.** Tick off places, missions and 763 collectibles on the map, plan a route. It stays on your device unless you sign in to sync.
+- **Your 100%.** The game's own checklist filled in from your ticks, and a plan for the hour you've got.
+- **Together.** Send a friend a mission or a whole run as a link. Nothing is stored on a server.
 - **In Spanish too.** The whole map, following your device or switched in Settings.
 - **For everyone.** Works from a keyboard and a screen reader, with black and white pins if colours are hard to tell apart.
 - **No spoilers.** Mission names and easter eggs stay hidden until you turn them on.
 
 It runs in the browser on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is waiting for Apple's review. Both are built from `apple/`.
 
+<p align="center"><img src="docs/architecture.svg" width="400" alt="How Flamingo is built: open map data goes through one script into the data files every app uses"> <img src="docs/timeline.svg" width="400" alt="Every big release so far, and what is next"></p>
+
 ## Develop
 ```
 python3 -m http.server 8790 -d web    # then open localhost:8790/app/
 node scripts/build-data.mjs           # rebuild the map data
+node scripts/pictures.mjs              # redraw the two pictures above
 node --test tests/*.test.mjs          # unit and data tests
 node tests/qa.mjs                     # the app in headless Chrome
+node tests/missions.mjs               # sending missions and runs
+node tests/planner.mjs                # the 100% checklist and planner
 scripts/mac-shots.sh <app> <folder>   # pictures of every Mac screen
 scripts/release-mac.sh                # a signed, notarized Flamingo.dmg
 ```
 
-What's next is in [roadmap.md](roadmap.md). Found a wrong pin? Email [info@jaybulb.com](mailto:info@jaybulb.com?subject=Flamingo).
+What's next is in [the roadmap](docs/roadmap.md). Found a wrong pin? Email [info@jaybulb.com](mailto:info@jaybulb.com?subject=Flamingo).
 
 ## Credits
 Map shapes and many pin positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), [map.gtadb.org](https://map.gtadb.org), traced, simplified and regrouped into six regions. Pins are approximate.

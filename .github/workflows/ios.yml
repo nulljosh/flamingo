@@ -37,7 +37,9 @@ jobs:
           for t in light dark; do
             xcrun simctl ui "$D" appearance $t; xcrun simctl uninstall "$D" com.nulljosh.flamingo || true
             ONLY=$([ $t = dark ] && echo "-only-testing:FlamingoUITests" || true)
+            R=; if [ $t = light ]; then mkdir -p film; xcrun simctl io "$D" recordVideo --codec h264 --force film/tour.mov > /dev/null 2>&1 & R=$!; fi   # the whole tour, to watch
             TEST_RUNNER_THEME=$t TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -scheme Flamingo -destination "platform=iOS Simulator,id=$D" -derivedDataPath build $ONLY > test-$t.log 2>&1 || F=1
+            [ -n "$R" ] && { kill -INT $R; wait $R || true; }
             grep -hE "^QA |Test Case.*(passed|failed)|error:" test-$t.log | sort -u | head -60 || true
           done
           exit $F
@@ -48,6 +50,31 @@ jobs:
           path: |
             apple/shots
             apple/*.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-film
+          path: apple/film
+  # The app as the store wants it, built with the newest Xcode and not signed: the certificates stay off GitHub (scripts/appstore-ios.sh signs it)
+  store:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apple
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Build
+        run: |
+          export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); xcodebuild -version; xcodegen
+          xcodebuild archive -quiet -scheme Flamingo -configuration Release -destination "generic/platform=iOS" -archivePath build/Flamingo.xcarchive COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          cd build/Flamingo.xcarchive/Products/Applications && ditto -c -k --keepParent Flamingo.app "$GITHUB_WORKSPACE/Flamingo-unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-store
+          path: Flamingo-unsigned.zip
   mac:
     runs-on: macos-15
     timeout-minutes: 20

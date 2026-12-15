@@ -9,8 +9,10 @@ enum Search {
         t = t.replacingOccurrences(of: "[^a-z0-9$]+", with: " ", options: .regularExpression)
         return t.trimmingCharacters(in: .whitespaces)
     }
-    static func score(_ text: String?, _ q: String) -> Double {
-        let t = norm(text)
+    static func score(_ text: String?, _ q: String) -> Double { rank(norm(text), q) }
+    // the shops' names, normalised once: there are over a thousand
+    private static let shops: [(p: Place, t: String, en: String)] = D.shops.map { ($0, norm($0.name), norm($0.en)) }
+    private static func rank(_ t: String, _ q: String) -> Double {
         if t.isEmpty || q.isEmpty { return 0 }
         if t == q { return 100 }
         if t.hasPrefix(q) { return 80 }
@@ -80,8 +82,8 @@ enum Search {
             let s = max(score(l.name, q), score(l.one, q), (" " + norm(l.also)).contains(" " + q) ? 55 : 0)
             if s > 0 { out.append((.layer(l), s + 5, l.name)) }
         }
-        for p in D.shops where spoilers || D.layers[p.set ?? ""]?.spoiler != true {
-            let s = max(score(p.name, q), score(p.en, q)) * 0.9
+        for (p, t, en) in shops where spoilers || D.layers[p.set ?? ""]?.spoiler != true {
+            let s = max(rank(t, q), rank(en, q)) * 0.9
             if s > 0 { out.append((.shop(p), s, p.name)) }
         }
         if out.isEmpty {

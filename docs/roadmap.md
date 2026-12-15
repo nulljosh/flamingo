@@ -100,19 +100,10 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Only pins on screen are drawn, and the web app says so when a save fails.
 - Four older WAiNK pins moved to their real spots.
 
-## 8.0.0 (2026-12-15): everyone
-- Spanish on the web, iPhone, iPad and Mac, from one file (`scripts/es.mjs`). Shops, activities and collectibles use the game's own Spanish names; place names stay as they are on the signs. Search finds both. The site follows the browser, with a switch in Settings; the apps follow the system.
-- Keyboard and screen readers on the web: a card opens at its name, Esc returns to the pin you came from, ticking something keeps your place, pins say when they're done, and search reads out how many it found. A focus ring you can see.
-- Black and white pins: black is left to do, white is done, and the shape says what it is. On by itself when the system asks for more contrast (web) or for shapes instead of colours (apps).
-- A failed download of the map is tried again, then explained, instead of leaving an empty page.
-- `tests/words.test.mjs` fails when any phrase on the site, in the apps or in the data has no Spanish.
-
-## 7.0.0 (2026-12-15): things to do
-- 1,564 things to do in 16 kinds: races and time trials, drone races, gang hideouts, fishing spots, nine rare animals, golf, random encounters, safes, relics, doubloons, rare vehicles, car parts, magazines, street art, book swaps and secrets.
-- Everything you can finish has a tick that says what you did ("Cleared", "Won", "Caught"), kept and synced like every other tick.
-- "To do nearby" on every place and pin: the closest unfinished thing of four different kinds.
-- Secrets and easter eggs are behind the spoiler switch, on the map and in search.
-- What's left counts them.
+## 5.1.0 (2026-12-15): a new front page
+- The landing page is rebuilt: a sunset with the map lying in it, every region and category, a wall of real screenshots, the story tracker, the apps and the numbers.
+- It fits phones better, and the test now catches sideways scroll, pieces covering each other, dead links and an old version in the footer.
+- Web only. The Mac app is still 5.0.0.
 
 ## 6.0.0 (2026-12-15): the whole state
 - 1,139 shops and services in 22 kinds, from GTAVIMap: gas, Pay 'n' Spray, mod shops, garages, chargers, ATMs, banks, guns, clothes, food, bars, trains and more. They stay off the map until you pick a kind, and any kind can be kept on with everything else from Layers.
@@ -120,6 +111,36 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Search finds kinds by what people call them ("petrol", "haircut") and single shops by name.
 - A shop we already had as a place is the same pin and the same card, not a second one.
 - ATMs and chargers have no name in the source, so they take their neighbourhood's from GTADB.
+- From a code review and a filmed QA of the Mac app: typing in the Mac search always goes to the search box, not the sidebar; search letters the places before the shops; Back from a shop's card goes where you were; a deleted pin closes its card; shops that load late no longer open over Story; two gas and gun store pins moved to their real spots.
+- `scripts/pictures.mjs` draws the README's architecture and timeline pictures from the map data.
+
+## 7.0.0 (2026-12-15, in 10.0.0): things to do
+- 1,564 things to do in 16 kinds: races and time trials, drone races, gang hideouts, fishing spots, nine rare animals, golf, random encounters, safes, relics, doubloons, rare vehicles, car parts, magazines, street art, book swaps and secrets.
+- Everything you can finish has a tick that says what you did ("Cleared", "Won", "Caught"), kept and synced like every other tick.
+- "To do nearby" on every place and pin: the closest unfinished thing of four different kinds.
+- Secrets and easter eggs are behind the spoiler switch, on the map and in search.
+- What's left counts them.
+
+## 8.0.0 (2026-12-15, in 10.0.0): everyone
+- Spanish on the web, iPhone, iPad and Mac, from one file (`scripts/es.mjs`). Shops, activities and collectibles use the game's own Spanish names; place names stay as they are on the signs. Search finds both. The site follows the browser, with a switch in Settings; the apps follow the system.
+- Keyboard and screen readers on the web: a card opens at its name, Esc returns to the pin you came from, ticking something keeps your place, pins say when they're done, and search reads out how many it found. A focus ring you can see.
+- Black and white pins: black is left to do, white is done, and the shape says what it is. On by itself when the system asks for more contrast (web) or for shapes instead of colours (apps).
+- A failed download of the map is tried again, then explained, instead of leaving an empty page.
+- `tests/words.test.mjs` fails when any phrase on the site, in the apps or in the data has no Spanish.
+
+## 9.0.0 (2026-12-15, in 10.0.0): together
+- Send a mission: one of your pins, with a name, a line from you and your first name, as a link. Your friend accepts it and ticks it off. The idea comes from itsjessyin on X.
+- Your run: up to 60 stops in your order, with the shortest order one tap away. Share it as a link; a region's route can become your run.
+- Links are untrusted: capped, checked, shown as plain text, and nothing is saved until you tap Keep. Nothing is stored on a server.
+- Report a wrong pin from its card: move a cross to the right spot and it writes the email.
+- The apps can send missions and runs. They open in the browser until links can open the app.
+
+## 10.0.0 (2026-12-15): your 100%
+7.0, 8.0 and 9.0 were finished one after the other and ship together in this release.
+- The game's own 100% checklist: 35 lines, nine of them filled in from your ticks, the rest counted by hand, with one number for the save. The lines and counts agree across three guides; what each is worth comes from one of them, and the app says so (`docs/research/hundred-percent.md`).
+- A planner: pick 30 minutes, an hour or two, and it lines up the closest things that still count as a run you can keep or send.
+- "Closest to done" shows the three lines that pay the most for what's left.
+- The save % guess uses the story's share in GTA VI (50%) instead of GTA V's (60%).
 
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned twice on 2026-12-15: after launch, and again for v6 to v10 once the shop and activity data turned out to be usable and GTA Online had no date.
@@ -136,11 +157,11 @@ Races, gang hideouts, fishing, sunken treasure, safes, cars worth finding and ra
 ### v8 Everyone (done)
 Spanish, on the web, iPhone and Mac. The map works from a keyboard and VoiceOver, pins don't rely on colour alone, and there's a high-contrast mode.
 
-### v9 Together
+### v9 Together (done)
 Share a run, a list or your pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep. Report a wrong pin from its card, with everything needed to fix it filled in.
 - Send a mission: share a pin as a mission for a friend, with a title, a line from you and your first name. Their map opens on it with a "New mission" card: Accept keeps the pin, and ticking it off finishes the mission. It all travels in the link, so no account and nothing stored on a server. Leonida only, not real streets. Idea: itsjessyin on X, 2026-12-07; our own look and words, not theirs.
 
-### v10 Your 100%
+### v10 Your 100% (done)
 What a 100% save really needs and how far along you are, and a planner: say how long you've got and it lines up what to do next.
 
 ### Waiting

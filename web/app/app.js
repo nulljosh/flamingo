@@ -19,7 +19,7 @@ document.documentElement.lang = lang
 for (const e of document.querySelectorAll("[aria-label]")) e.setAttribute("aria-label", tr(e.getAttribute("aria-label")))
 for (const id of ["tabMap", "tabStory", "tabSettings"]) $(`#${id}`).lastChild.textContent = tr($(`#${id}`).textContent.trim())
 document.documentElement.style.setProperty("--next", JSON.stringify(tr("Next up:").replace(":", "")))
-const load = () => fetch("../data/leonida.json?v=23").then(r => r.ok ? r.json() : Promise.reject(r.status))
+const load = () => fetch("../data/leonida.json?v=25").then(r => r.ok ? r.json() : Promise.reject(r.status))
 const data = translate(await load().catch(() => new Promise(r => setTimeout(r, 1500)).then(load)).catch(() => {
   // without its data there's no map: say so, with a way to try again, instead of an empty page
   const n = document.createElement("div"); n.className = "hint glass"; n.setAttribute("role", "alert")
@@ -57,7 +57,7 @@ const foundOf = c => Math.min(c.total, Math.max(st.found[c.id] || 0, ticked(c)))
 const countBy = (c, k) => { st.found[c.id] = Math.max(ticked(c), Math.min(c.total, foundOf(c) + k)); save() }
 const huntPins = () => filter?.startsWith("set:") && !hits && !trip ? sets[filter.slice(4)] || [] : null
 async function loadSets(file, wait = 3000) {
-  const r = await fetch(`../data/${file}.json?v=23`).then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch(`../data/${file}.json?v=25`).then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => loadSets(file, Math.min(60000, wait * 2)), wait); return }
   for (const s of r.sets) {
     const note = (coll[s.id] || layer[s.id]).note
@@ -66,16 +66,23 @@ async function loadSets(file, wait = 3000) {
   }
   if (file === "spots") data.spots = r.sets.flatMap(s => sets[s.id].filter(p => p.set))   // for search
   const v = top()
+  const away = document.body.classList.contains("on-page")   // in Story or Settings; the sheet comes back with the map
+  if (away) return
   if (v && hasPins(v) && r.sets.some(s => s.id === v.id)) { showSheet(); zoomToSet(v.id) }
   else if (v?.type === "run") drawRun(v)
   else if (v?.type === "place" && file === "spots") drawPlace(v)   // its "Handy nearby" was waiting for these
+  else if (v?.type === "search" && file === "spots") drawSearch(v)
+  else if (v?.type === "pin" && file === "spots") {   // beside its name and note, which may be being typed
+    const pin = (st.pins || []).find(p => p.id === v.id)
+    if (pin) { body.querySelector(".fine").insertAdjacentHTML("beforebegin", todoHTML(pin) + handyHTML(pin)); wire() }
+  }
   else if (!v && location.hash.startsWith("#place/")) route()   // a link to one of them, opened before they loaded
   queue()
 }
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "9.0.0"
+const VERSION = "10.0.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
@@ -243,7 +250,7 @@ function drawWorld() {
 // Real streets and highways, traced from the GTADB tiles. They load after the map. One path per square of the map, so the
 // browser can skip the ones off screen.
 async function drawStreets(wait = 4000) {
-  const r = await fetch("../data/streets.json?v=23").then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch("../data/streets.json?v=25").then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => drawStreets(Math.min(60000, wait * 2)), wait); return }   // a dropped connection: try again, less and less often
   for (const [k, cls] of [["streets", "street"], ["highways", "highway"]]) {
     const cells = {}
@@ -457,7 +464,7 @@ function visible(p) {
   if (trip) return trip.ids.includes(p.id)
   if (filter?.startsWith("set:")) return !(cat[filter].tick && st.hideVisited && st.visited[p.id])   // the pool is that set already
   if (filter) return p.cat === filter
-  if (onIds.has(p.id)) return !(cat[p.cat].tick && st.hideVisited && st.visited[p.id])
+  if (onIds.has(p.id)) return !(st.hideVisited && st.visited[p.id] && (!p.set || cat[p.cat].tick))
   if (p.set) return false
   if (st.hidden.includes(p.cat)) return false
   if (st.hideVisited && st.visited[p.id]) return false
@@ -564,14 +571,14 @@ function render() {
   }
   for (const [id, l] of labelEls) if (!used.has(id)) l.hidden = true
 }
-function zoomToItems(items, bottom = 0) {
+function zoomToItems(items, bottom = 0, closest = fitS * 14) {
   items = items.filter(p => p.x != null); if (!items.length) return
   const xs = items.map(p => p.x), ys = items.map(p => p.y)
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
   const { w, h } = size(), pad = bottom > 200 ? 44 : 70,   // less room to spare above a card
     wide = w >= 900 && document.body.classList.contains("sheet-open")
   const L = wide ? 410 : 0, top = 70, avail = h - top - (bottom || 110)
-  const s = Math.min((w - L - pad * 2) / Math.max(30, x1 - x0), (avail - pad) / Math.max(30, y1 - y0), fitS * 14)
+  const s = Math.min((w - L - pad * 2) / Math.max(30, x1 - x0), (avail - pad) / Math.max(30, y1 - y0), closest)
   animateTo({ s, x: L + (w - L) / 2 - (x0 + x1) / 2 * s, y: top + avail / 2 - (y0 + y1) / 2 * s })
 }
 
@@ -592,7 +599,8 @@ function drawChips() {
 // A set's pins, fitted in the map. For shops, stay put when some are already in view: you want the one near you.
 function zoomToSet(id) {
   if (!sets[id]) return
-  const { w, h } = size(), room = h - (innerWidth < 900 ? sheetH() : 0), near = p => { const x = view.x + p.x * view.s, y = view.y + p.y * view.s; return x > 20 && y > 70 && x < w - 20 && y < room - 20 }
+  const { w, h } = size(), room = h - (innerWidth < 900 ? sheetH() : 0), L = w >= 900 && document.body.classList.contains("sheet-open") ? 410 : 20,
+    near = p => { const x = view.x + p.x * view.s, y = view.y + p.y * view.s; return x > L && y > 70 && x < w - 20 && y < room - 20 }
   if (cat[`set:${id}`].plain && view.s / fitS > OVERVIEW && sets[id].some(near)) return queue()
   zoomToItems(sets[id], innerWidth < 900 ? sheetH() + 116 : 0)
 }
@@ -684,7 +692,10 @@ function openPlace(id, { fromMap = false } = {}) {
     stack.length = 0; stack.push({ type: setType(p.set), id: p.set })
   } else {
     remember("recentP", id, 6)
-    if (fromMap || top()?.type === "place") stack.length = 0
+    // some places are shops too: from their kind's pins or another card, back goes where you were
+    const kind = filter?.startsWith("set:") && sets[filter.slice(4)]?.includes(p) ? filter.slice(4) : null
+    if (fromMap) { stack.length = 0; if (kind) stack.push({ type: setType(kind), id: kind }) }
+    else if (top()?.type === "place" && !data.layers.some(l => sets[l.id]?.includes(p))) stack.length = 0
   }
   push({ type: "place", id })
   if (p.x != null) focus(p.x, p.y)
@@ -726,6 +737,7 @@ function openList(id) {
   push({ type: "list", id })
   if (cat[id] && pinned.some(p => p.cat === id)) { filter = id; drawChips(); zoomToItems(pinned.filter(p => p.cat === id)) }
 }
+let hitsT = 0
 function drawSearch(v) {
   const q = norm(v.q)
   if (!q) {
@@ -742,8 +754,12 @@ function drawSearch(v) {
   } else {
     const res = search(data, v.q, { spoilers: st.spoilers })
     const mineHit = myPins().filter(p => norm(p.name + " " + p.note).includes(norm(v.q)))
-    hits = res.filter(r => (r.kind === "place" || r.kind === "spot") && r.item.x != null).slice(0, 26).map(r => r.item.id)
+    // the places first, so a town's own shops don't take all the letters
+    hits = ["place", "spot"].flatMap(k => res.filter(r => r.kind === k && r.item.x != null)).slice(0, 26).map(r => r.item.id)
     if (!hits.length) hits = null
+    // beside the map, the matches come into view once you stop typing
+    clearTimeout(hitsT)
+    if (hits && innerWidth >= 900 && v.shown !== q) hitsT = setTimeout(() => { if (top() === v && hits && norm(v.q) === q) { v.shown = q; zoomToItems(hits.map(id => place[id]), 0, fitS * 6) } }, 450)
     say(count(res.length + mineHit.length, "{n} result", "{n} results"))
     queue()
     if (!res.length && !mineHit.length) body.innerHTML = `<div class="empty"><b>${tr("No results")}</b>${tr("Nothing in Leonida matches “{q}”.", { q: esc(v.q) })}${st.spoilers ? "" : `<br>${tr("Mission names are hidden. Turn on spoilers in Settings to search them.")}`}</div>`
@@ -903,7 +919,7 @@ function drawRun(v) {
       ${ticks.length ? `<div class="bar"><i style="width:${done / ticks.length * 100}%"></i></div><p class="fine">${tr("{n} of {t} done", { n: done, t: ticks.length })}</p>` : ""}
       <div class="actions">${own ? `<button class="act on" id="runShare">${icon("share")}<span>${tr("Share")}</span></button>${stops.length > 2 ? `<button class="act" id="runSort">${tr("Shortest order")}</button>` : ""}<button class="act danger" id="runClear">${tr("Clear")}</button>`
         : `<button class="act on" id="runKeep">${icon("check")}${tr(st.run.length ? "Keep, and replace yours" : "Keep")}</button><button class="act" id="runNo">${tr("Not now")}</button>`}</div>
-      <div class="group">${stops.map((p, i) => placeRow(p, String(i + 1))).join("")}</div>
+      <div class="group keep">${stops.map((p, i) => placeRow(p, String(i + 1))).join("")}</div>
       ${hidden ? `<p class="fine">${count(hidden, "{n} stop is a secret. Turn on spoilers in Settings to see it.", "{n} stops are secrets. Turn on spoilers in Settings to see them.")}</p>` : ""}
       ${run.lost ? `<p class="fine">${count(run.lost, "{n} stop isn't on this map.", "{n} stops aren't on this map.")}</p>` : ""}
       ${own ? `<p class="fine">${tr("The stops travel in the link and nowhere else.")}</p>` : ""}`
@@ -980,7 +996,7 @@ function drawReport(v) {
   selected = p.id; v.what ??= p.x == null ? 3 : 0
   const moved = () => { const c = crossAt(), to = { x: (c.x - view.x) / view.s, y: (c.y - view.y) / view.s }; return { to, m: p.x == null ? 0 : Math.round(Math.hypot(to.x - p.x, to.y - p.y) * (data.metresPerUnit || 15)) } }
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:${cat[p.cat].color}">${icon(p.cat)}</span><div><h2>${tr("What's wrong?")}</h2><p>${esc(p.name)}</p></div></div>
-    <div class="group" role="radiogroup" aria-label="${tr("What's wrong?")}">${WRONG.map((w, i) => `<button class="row" role="radio" aria-checked="${v.what === i}" data-what="${i}"><span class="t"><b>${[tr("It's in the wrong place"), tr("The name is wrong"), tr("It isn't there"), tr("Something else")][i]}</b></span>${v.what === i ? icon("check").replace('class="i"', 'class="i done"') : ""}</button>`).join("")}</div>
+    <div class="group keep bare-rows" role="radiogroup" aria-label="${tr("What's wrong?")}">${WRONG.map((w, i) => `<button class="row" role="radio" aria-checked="${v.what === i}" data-what="${i}"><span class="t"><b>${[tr("It's in the wrong place"), tr("The name is wrong"), tr("It isn't there"), tr("Something else")][i]}</b></span>${v.what === i ? icon("check").replace('class="i"', 'class="i done"') : ""}</button>`).join("")}</div>
     ${v.what === 0 ? `<p class="fine">${tr("Move the map until the cross is on the right spot.")}</p>` : ""}
     <div class="pin-form"><textarea id="wrongNote" rows="2" maxlength="500" aria-label="${tr("Anything else (optional)")}" placeholder="${tr("Anything else (optional)")}">${esc(v.note || "")}</textarea></div>
     <div class="actions"><a class="act on wide" id="wrongMail" href="mailto:info@jaybulb.com">${tr("Write the email")}</a></div>
@@ -1225,7 +1241,7 @@ function drawStory() {
   $("#storyBody").innerHTML = `<h1>${tr("Story")}</h1>
     <div class="big"><p class="num">${n}<small> / ${ms.length} ${tr("missions")}</small></p><div class="bar"><i style="width:${n / ms.length * 100}%"></i></div>
       <p class="next">${next ? `${tr("Next up:")} <b>${esc(where(next))}</b>` : `<b>${tr("Story complete.")}</b>`}</p></div>
-    ${hundredRow()}${leftRow()}
+    ${(hundredRow() + leftRow()).replace('</div><div class="group">', "")}
     <p class="sec">${tr("Where am I?")}</p>
     <div class="group">
       <div class="guess"><label for="pct">${tr("Completion on your save")}</label><span class="pct"><input id="pct" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="0" value="${esc(st.savePct)}">%</span></div>
@@ -1274,7 +1290,7 @@ $("#searchBtn").onclick = () => openSearch()
 drawWorld(); drawChips(); applySettings()
 drawStreets(); loadSets("items"); loadSets("spots")
 // first run: three hints in one card, once
-if (!st.hinted && !location.hash.startsWith("#go/")) {   // a mission speaks for itself
+if (!st.hinted && !/^#(go|run)\//.test(location.hash)) {   // a mission or a run from a friend speaks for itself
   const h = document.createElement("div"); h.className = "hint glass"; h.setAttribute("role", "dialog"); h.setAttribute("aria-label", tr("Getting started"))
   h.innerHTML = `<b>${tr("Welcome to Leonida")}</b>
     <p>${icon("map")}<span>${tr("Tap a region to zoom in. Tap a pin for its card.")}</span></p>

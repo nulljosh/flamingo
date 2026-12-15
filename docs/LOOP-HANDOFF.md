@@ -8,7 +8,7 @@ The `/loop` builds Flamingo toward an A+ landing page and app: web and iOS first
 - QA: `node --test tests/search.test.mjs`, `node tests/qa.mjs` (web, about 45 checks), `node tests/landing.mjs`, `node tests/brand.mjs`, `node tests/account.mjs` (needs a local jaybulb-api), `sh scripts/ios-shots.sh <udid>`.
 
 ## Next
-See `roadmap.md`.
+See `docs/roadmap.md`.
 
 ## Restart prompt
 ```

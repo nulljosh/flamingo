@@ -16,6 +16,7 @@ final class MapModel: ObservableObject {
     @Published var route: Route?
     @Published var hits: [String]?      // search matches, drawn as lettered pins while search is open
     @Published var peek = false         // search sheet folded down to show the matches
+    var query = ""                      // what's being searched, for when Back returns to it
     @Published var find = 0             // counts up when Find is chosen, to put the cursor back in the search box
     @Published var trip: [String]?      // a planned route: stops in order, drawn as numbered pins joined by a line
     @Published var aim = false          // a cross in the middle of the map you can see, to say where a wrong pin belongs
@@ -80,7 +81,7 @@ final class MapModel: ObservableObject {
         let s = max(cam.s, fitS * 6)   // close enough that its neighbours stand apart
         go(Cam(s: s, x: aimAt.x - p.point.x * s, y: aimAt.y - p.point.y * s))
     }
-    func zoomTo(_ items: [Place], bottom: CGFloat? = nil) {
+    func zoomTo(_ items: [Place], bottom: CGFloat? = nil, closest: CGFloat = .infinity) {
         #if os(macOS)
         let bottom = Self.bottom
         #else
@@ -91,13 +92,18 @@ final class MapModel: ObservableObject {
         let xs = ps.map { $0.point.x }, ys = ps.map { $0.point.y }
         let x0 = xs.min()!, x1 = xs.max()!, y0 = ys.min()!, y1 = ys.max()!
         let pad = Self.pad, top = Self.top, avail = size.height - top - bottom
-        let s = min((size.width - pad * 2) / max(30, x1 - x0), (avail - pad) / max(30, y1 - y0), maxS)
+        let s = min((size.width - pad * 2) / max(30, x1 - x0), (avail - pad) / max(30, y1 - y0), maxS, closest)
         go(Cam(s: s, x: size.width / 2 - (x0 + x1) / 2 * s, y: top + avail / 2 - (y0 + y1) / 2 * s))
+    }
+    // Beside the map, search brings its matches into view once you stop typing.
+    func showHits() {
+        guard route == .search, selected == nil, let h = hits else { return }
+        zoomTo(h.compactMap { D.places[$0] }, closest: fitS * 6)
     }
     // A kind of shop on the map. When some are already in view, stay put: you want the one near you.
     func showShops(_ l: Layer) {
         let ps = Finds.sets[l.id] ?? []
-        selected = nil; filter = l.cat
+        selected = nil; hits = nil; filter = l.cat   // Back to a search fills its matches in again
         let room = CGRect(x: 20, y: Self.top, width: size.width - 40, height: size.height - Self.top - max(Self.bottom, covered))
         if cam.s / fitS > 1.45, ps.contains(where: { room.contains(CGPoint(x: cam.x + $0.point.x * cam.s, y: cam.y + $0.point.y * cam.s)) }) { return }
         zoomTo(ps, bottom: size.width < 700 ? 356 : nil)
@@ -116,7 +122,7 @@ final class MapModel: ObservableObject {
     }
     func open(_ r: Route) {
         makeRoom()
-        if r == .search { find += 1 }
+        if r == .search { find += 1; query = "" }
         if case .place(let id) = r { selected = id; if let p = D.places[id] { focus(p) } }
         else if case .pin(let id) = r { selected = id }
         else { selected = nil }
@@ -385,13 +391,16 @@ struct MapLayer: View, Animatable {
     }
 
     struct Group { var at: CGPoint; var items: [Place]; var sel: Bool; var key: String { items.map(\.id).joined(separator: ",") } }
-    func visible(_ p: Place) -> Bool {
+    // places that are also one of the kinds of shop kept on the map
+    var kept: Set<String> { hits == nil && filter == nil ? Set((st.on ?? []).flatMap { Finds.sets[$0] ?? [] }.filter { $0.set == nil }.map(\.id)) : [] }
+    func visible(_ p: Place, _ kept: Set<String>) -> Bool {
         if p.id == selected { return true }
         if let h = hits { return h.contains(p.id) }
         let done = st.hideVisited && st.visited[p.id] != nil
         if let f = filter, f.hasPrefix("set:") { return !(done && D.cats[f]?.tick != nil) }   // the pool is that set already
         if let f = filter { return p.cat == f }
         if let set = p.set { return st.on?.contains(set) == true && !(done && D.cats[p.cat]?.tick != nil) }
+        if kept.contains(p.id) { return !(st.hideVisited && st.visited[p.id] != nil) }
         if st.hidden.contains(p.cat) { return false }
         if st.hideVisited && st.visited[p.id] != nil { return false }
         return p.cat != "people" && p.cat != "vehicle"
@@ -409,8 +418,8 @@ struct MapLayer: View, Animatable {
         return pins + [p]
     }
     func makeGroups() -> [Group] {
-        let stops = numbered ? hits ?? [] : []
-        let list = numbered ? stops.compactMap { D.places[$0] }.filter { $0.pinned } : pool.filter(visible).sorted { (Self.priority.firstIndex(of: $0.cat) ?? 99) < (Self.priority.firstIndex(of: $1.cat) ?? 99) }
+        let stops = numbered ? hits ?? [] : [], kept = kept
+        let list = numbered ? stops.compactMap { D.places[$0] }.filter { $0.pinned } : pool.filter { visible($0, kept) }.sorted { (Self.priority.firstIndex(of: $0.cat) ?? 99) < (Self.priority.firstIndex(of: $1.cat) ?? 99) }
         let screen = CGRect(origin: .zero, size: size).insetBy(dx: -40, dy: -40)
         let fan = cam.s >= fitS * MapModel.maxZoom * 0.999   // zooming can't split a group any further
         var out: [Group] = []

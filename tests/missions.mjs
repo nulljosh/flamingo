@@ -45,7 +45,7 @@ for (const theme of ["light", "dark"]) {
   await p.click("#runSort"); await p.waitForTimeout(300); ok((await run()).length === 3 && (await p.locator("#sheetBody .letter").count()) === 3, `${theme} shortest order keeps every stop`, (await run()).join())
   await p.click("#runShare"); await p.waitForTimeout(200); const runUrl = await p.evaluate(() => navigator.clipboard.readText()), sent = await run()
   ok(/#run\/[\w-]{15}$/.test(runUrl), `${theme} run link copied`, runUrl)
-  await q.goto("about:blank"); await q.goto(runUrl); await q.waitForTimeout(3000); await q.screenshot({ path: `${out}/phone-run-${theme}.png` })
+  await q.goto("about:blank"); await q.goto(runUrl); await q.waitForTimeout(3000); ok(!(await q.locator(".hint").count()), `${theme} no welcome card behind a shared run`); await q.screenshot({ path: `${out}/phone-run-${theme}.png` })
   const theirs = () => q.evaluate(() => JSON.parse(localStorage.getItem("flamingo.v1")).run || [])
   ok((await q.textContent("#sheetBody h2")) === "A run from a friend" && (await q.locator("#sheetBody .letter").count()) === 3 && (await theirs()).length === 0, `${theme} the friend sees it, and nothing is saved`)
   ok(await q.evaluate(() => document.querySelector("#route").getAttribute("d").split("L").length === 3), `${theme} its line is on the map`)
