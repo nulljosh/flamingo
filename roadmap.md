@@ -92,6 +92,14 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - iPhone catches up to the web: robberies, nearby, what's left, item-by-item sync, typo search and the real streets.
 - iPhone fixes from its first pass on GitHub: tiles in Browse opened the wrong list, cards had a gap at the top and were white on white, "Mark visited" wrapped.
 
+## 5.0.0 (2026-12-15): find everything
+- 763 collectibles as pins you can tick, on web, iPhone and Mac: flamingos, stunt jumps, bridges, knife flights, base jumps, hoops, shipwrecks and WAiNK scans. Each set lists them by region, and each one shows the next nearest.
+- Positions come from GTAVIMap, with credit. Joshua chose to use them on 2026-12-15. If the game's owners or Apple object, they come out.
+- Watches, cards and meditation spots are still counts: the source's numbers don't match the game's.
+- A count typed by hand still stands; the higher of that and the ticks shows.
+- Only pins on screen are drawn, and the web app says so when a save fails.
+- Four older WAiNK pins moved to their real spots.
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 
@@ -102,10 +110,10 @@ No minor here needs a new sync column.
 - 4.2 What's near here (done).
 - 4.3 What's left and the three-way merge (done).
 - 4.4 The Mac app and the iPhone catch-up (done).
-- 4.5 Share a run: a route or a set of pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep.
+- 5.1 (was 4.5) Share a run: a route or a set of pins as a link. Links are untrusted input: capped, checked, and nothing saves until the player taps Keep.
 
 ### v5 Find everything
-- 5.0 Collectibles as pins you can tick, in their own `items` list so they don't swamp search and place counts. Needs positions we're allowed to use for at least one large set; without them, v8 takes this number. Ships with the fixes that size needs: draw only the pins on screen, cap route stops, and warn when a save fails.
+- 5.0 (done) Collectibles as pins you can tick, in their own `items` list so they don't swamp search and place counts. Needs positions we're allowed to use for at least one large set; without them, v8 takes this number. Ships with the fixes that size needs: draw only the pins on screen, cap route stops, and warn when a save fails.
 - 5.x One collectible set per minor, as each is sourced.
 
 ### v6 Story in order
@@ -142,7 +150,7 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
 | Route | C+ | 24 stops piled on top of each other | 4.0.1 |
 | Search and browse | A | Fast, clear and forgives typos; one long category name crowds its neighbour | 4.3.1 |
 | Story | A- | Good. The save-% guess still uses GTA V's weights | open: needs real weights |
-| Collectibles | C | Counts only, nowhere to look | 5.0 |
+| Collectibles | A- | 763 pins to tick, by region. Watches, cards and meditation spots are still counts | 5.0, rest open |
 | Data | C+ | Mostly from before launch | 4.1 to 5.x |
 | Sync | A | Merges item by item; tested with two offline devices on the web. iPhone still to come | 4.3 |
 | iPhone app | not graded | Needs a simulator pass | next |

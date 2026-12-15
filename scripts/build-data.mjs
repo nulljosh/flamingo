@@ -98,7 +98,7 @@ const P = [
   ["brians-boat-yard","Brian's Boat Yard","business","leonida-keys",577,1066,"confirmed","Brian Heder's boat yard, a front for running drugs by water."],
   ["keys-causeway","Keys Causeway","transport","leonida-keys",624,1033,"spotted","The island-hopping road, named on a sign in the second trailer."],
   ["keys-billboard","Welcome to the Keys billboard","landmark","leonida-keys",605,1020,"confirmed","The roadside billboard that opens the launch trailer."],
-  ["corsair-key-dolphin","Triangular Sculpture","waink","leonida-keys",448,1130,"confirmed","A dolphin sculpture on Corsair Key."],
+  ["corsair-key-dolphin","TriAngler Sculpture","waink","leonida-keys",650.7,988.2,"guide","A sculpture to scan in the Keys."],
   ["dinka-enduro","Dinka Enduro","vehicle","leonida-keys",578,1056,"confirmed","Dual-sport motorcycle parked at Jason's.","jasons-house"],
   ["crest-kayak","Crest Kayak","vehicle","leonida-keys",568,1069,"confirmed","For the shallows around the Keys.","jasons-house"],
   ["key-lento","Key Lento","district","leonida-keys",578,1070,"confirmed","The Keys' main island, home to Jason's house and Brian's boat yard."],
@@ -138,7 +138,7 @@ const P = [
   ["abandoned-motel","Abandoned beach motel","landmark","port-gellhorn",239,353,"spotted","A storm-wrecked motel on the beach."],
   ["gellhorn-raceway","Gellhorn International Raceway","race","port-gellhorn",292,510,"confirmed","Race track outside town."],
   ["gellhorn-outfitters","Gellhorn Outfitters","weapons","port-gellhorn",291,394,"confirmed","Ammu-Nation in Port Gellhorn."],
-  ["gellhorn-fun-fair","Gellhorn Fun Fair","waink","port-gellhorn",304,389,"confirmed","A WAiNK scan at the fairground."],
+  ["gellhorn-fun-fair","Gellhorn Fun Fair","waink","port-gellhorn",305.6,448,"confirmed","A WAiNK scan at the fairground."],
   ["rodgers-ranch","Rodgers Ranch & Shooting Range","weapons","port-gellhorn",421,320,"confirmed","North-east of Port Gellhorn, in Kelly County."],
   ["thrillbilly-mud-club","Thrillbilly Mud Club","race","port-gellhorn",477,344,"confirmed","Mud racing off Route 32, Kelly County."],
   // Ambrosia
@@ -156,11 +156,11 @@ const P = [
   ["kalaga-canyon","Mount Kalaga canyon","nature","mount-kalaga",418,213,"spotted","A red-clay canyon."],
   ["kalaga-rail-bridge","Mount Kalaga rail bridge","transport","mount-kalaga",594,243,"spotted","Rail bridge over the river through the park."],
   ["old-mining-depot","Old mining depot","landmark","mount-kalaga",697,194,"spotted","Abandoned mine buildings deep in the park."],
-  ["kalaga-lookout","Kalaga Lookout","waink","mount-kalaga",656,156,"confirmed","A WAiNK scan on a peak."],
+  ["kalaga-lookout","Kalaga Lookout","waink","mount-kalaga",470,230.5,"confirmed","A WAiNK scan on a peak."],
   ["spanish-ruins","Imperial Spanish Ruins","waink","mount-kalaga",437,247,"confirmed","A WAiNK scan on the south-west peak."],
   ["kalaga-reservoir","Kalaga Reservoir","nature","mount-kalaga",552,211,"confirmed","Reservoir in the park."],
   ["jutting-cliff","Jutting Cliff","meditation","mount-kalaga",550,175,"confirmed","Meditation spot just north of Kalaga Reservoir."],
-  ["lawton-paper-mill","Lawton Co. Paper Mill","waink","mount-kalaga",350,244,"confirmed","A WAiNK scan in Moreau."],
+  ["lawton-paper-mill","Lawton Co. Paper Mill","waink","mount-kalaga",472.1,165.2,"confirmed","A WAiNK scan at the paper mill."],
   ["gas-west-kalaga","247 Gas, West Kalaga","store","mount-kalaga",362,260,"confirmed","Gas station near the paper mill."],
   // named, but where they sit is not known yet
   ["vinewood-beach","Vinewood Beach","meditation",null,null,null,"confirmed","Seaside meditation spot in Waning Sands."],
@@ -268,15 +268,17 @@ chapters.forEach(([title, list], ci) => list.forEach((s, mi) => {
     name: name || null, who: who ? [...who].map(c => c === "J" ? "Jason" : "Lucia") : [], heist, ...(at ? { at } : {}) })
 }))
 
+const found = JSON.parse(readFileSync(new URL("geo/leonida-items.json", import.meta.url)))
+const mapped = Object.fromEntries(found.sets.map(s => [s.id, { pre: s.pre, one: s.one }]))   // sets with a pin for every one
 const data = {
   version: 3, updated: "2026-12-15", size: [W, H],
   disclaimer: "Unofficial fan map. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Pins are approximate.",
   metresPerUnit: +(1 / geo.transform.ax).toFixed(2),   // game metres per map unit, for route lengths
-  credits: "Map and landmark positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), map.gtadb.org. Traced and simplified.",
+  credits: "Map and landmark positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), map.gtadb.org. Traced and simplified. Collectible positions: GTAVIMap, jeanropke.github.io/GTAVIMap.",
   map,
   regions, categories, places, missions,
   tips,
-  collectibles: collectibles.map(([id, name, total, need, note]) => ({ id, name, total, ...(need ? { need } : {}), note })),
+  collectibles: collectibles.map(([id, name, total, need, note]) => ({ id, name, total, ...(need ? { need } : {}), note, ...mapped[id] })),
 }
 writeFileSync(new URL("../web/data/leonida.json", import.meta.url), JSON.stringify(data))
 console.log(`places ${places.length} (${places.filter(p => p.x != null).length} pinned), missions ${missions.length}, collectibles ${collectibles.length}`)
@@ -286,3 +288,15 @@ console.log(`places ${places.length} (${places.filter(p => p.x != null).length} 
 const roads = JSON.parse(readFileSync(new URL("geo/leonida-streets.json", import.meta.url)))
 const steps = line => line.flatMap(([x, y], i) => { const [a, b] = i ? line[i - 1] : [0, 0]; return [Math.round(x * 10) - Math.round(a * 10), Math.round(y * 10) - Math.round(b * 10)] })
 writeFileSync(new URL("../web/data/streets.json", import.meta.url), JSON.stringify({ source: roads.source, highways: roads.highways.map(steps), streets: roads.streets.map(steps) }))
+
+// Collectibles with known spots go in a file of their own too, so 763 pins never weigh down the map or the search:
+// per set, one row for each: [id, x, y, region, name]. Regions come from our own shapes; a wreck out at sea takes the nearest one.
+const within = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [e, f] = poly[j]; if ((b > y) !== (f > y) && x < (e - a) * (y - b) / (f - b) + a) c = !c } return c }
+const edge = (x, y, poly) => Math.min(...poly.map(([a, b], i) => { const [e, f] = poly[(i + 1) % poly.length], d = (e - a) ** 2 + (f - b) ** 2, t = d ? Math.max(0, Math.min(1, ((x - a) * (e - a) + (y - b) * (f - b)) / d)) : 0; return Math.hypot(x - a - t * (e - a), y - b - t * (f - b)) }))
+const regionOf = (x, y) => (regions.find(r => within(x, y, r.poly)) || regions.reduce((a, r) => edge(x, y, r.poly) < edge(x, y, a.poly) ? r : a)).id
+const items = { source: found.source, sets: found.sets.map(({ id, pre, one, items }) => {
+  if (items.length !== collectibles.find(c => c[0] === id)[2]) throw new Error(`${id}: the pins and the total don't match`)
+  return { id, pre, one, items: items.map((p, i) => [p.id, p.x, p.y, regionOf(p.x, p.y), p.name || `${one} ${i + 1}`]) }
+}) }
+writeFileSync(new URL("../web/data/items.json", import.meta.url), JSON.stringify(items))
+console.log(`collectible pins ${items.sets.reduce((n, s) => n + s.items.length, 0)} in ${items.sets.length} sets`)

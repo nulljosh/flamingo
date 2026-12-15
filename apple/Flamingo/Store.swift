@@ -58,8 +58,10 @@ final class Store: ObservableObject {
     func toggleVisited(_ id: String) { if s.visited[id] != nil { s.visited[id] = nil } else { s.visited[id] = Store.nowMs } }
     func toggleDone(_ id: String) { if s.done[id] != nil { s.done[id] = nil } else { s.done[id] = Store.nowMs } }
     // a saved count can be above the total when a data update lowers it
-    func found(_ c: Collectible) -> Int { max(0, min(c.total, s.found[c.id] ?? 0)) }
-    func step(_ c: Collectible, _ k: Int) { s.found[c.id] = max(0, min(c.total, found(c) + k)) }
+    // a set with pins counts its ticks too; a count typed in by hand still stands, so whichever is higher shows
+    func ticked(_ c: Collectible) -> Int { guard let p = c.pre else { return 0 }; return s.visited.keys.reduce(0) { $0 + ($1.hasPrefix(p + ":") ? 1 : 0) } }
+    func found(_ c: Collectible) -> Int { max(0, min(c.total, max(s.found[c.id] ?? 0, ticked(c)))) }
+    func step(_ c: Collectible, _ k: Int) { s.found[c.id] = max(ticked(c), min(c.total, found(c) + k)) }
     func remember(query q: String) { let t = q.trimmingCharacters(in: .whitespaces); guard !t.isEmpty else { return }; s.recentQ = Array(([t] + (s.recentQ ?? []).filter { $0 != t }).prefix(6)) }
     func toggleFav(_ id: String) { var f = s.fav ?? [:]; f[id] = f[id] == nil ? Store.nowMs : nil; s.fav = f }
     func addPin(x: Double, y: Double) -> String { let p = MyPin(id: "u\(Int(Date().timeIntervalSince1970 * 1000))", name: "My pin", note: "", x: x, y: y, at: Store.nowMs); s.pins = (s.pins ?? []) + [p]; return p.id }

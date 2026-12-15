@@ -50,6 +50,25 @@ for (const theme of ["light", "dark"]) {
   check((await drawn())[0] > 5, `${theme}: streets show when zoomed in`)
   await shot(page, `phone-vicecity-${theme}`)
 
+  // collectibles with pins: the set on the map, a tick, one of them, back to the set, and the chip that puts them away
+  await page.click('.chip[data-c="collectible"]'); await page.click('[data-coll="cocaine-flamingos"]'); await page.waitForTimeout(800)
+  check((await page.locator("[data-hit]").count()) === 125 && (await page.locator(".pin:not([hidden]), .cluster:not([hidden])").count()) > 8, `${theme}: a set lists all its pins and shows them`)
+  const under = await page.evaluate(() => { const t = document.querySelector("#sheet").getBoundingClientRect().top; return [...document.querySelectorAll(".pin:not([hidden]), .cluster:not([hidden])")].filter(p => p.getBoundingClientRect().top > t).length })
+  check(under === 0, `${theme}: none of them hide under the sheet`, `${under} hidden`)
+  await shot(page, `phone-set-${theme}`)
+  await page.click('[data-hit="fl:003"]')
+  check((await page.locator(".stepper .num").innerText()).startsWith("1"), `${theme}: ticking one counts`)
+  await page.click('#sheet [data-place="fl:003"]'); await page.waitForTimeout(800)
+  check((await page.locator("#sheet h2").innerText()) === "Flamingo 3" && (await page.locator("#nearby .row").count()) === 3, `${theme}: one opens with the next nearest`)
+  await shot(page, `phone-find-${theme}`)
+  await page.click("#visit"); await page.click("#sBack"); await page.waitForTimeout(300)
+  check((await page.locator("#sheet h2").innerText()) === "Cocaine flamingos" && (await page.locator(".stepper .num").innerText()).startsWith("0"), `${theme}: unticked, and back to the set`)
+  await page.click("#inc"); await page.click('[data-hit="fl:001"]'); await page.click("#dec"); await page.click("#dec")
+  check((await page.locator(".stepper .num").innerText()).startsWith("1"), `${theme}: a count by hand never drops below the ticks`)
+  await page.click('[data-hit="fl:001"]'); await page.evaluate(() => { const s = JSON.parse(localStorage["flamingo.v1"]); if (Object.keys(s.visited).some(k => k.includes(":"))) throw new Error("a tick stayed") })
+  await page.click("#dec"); await page.click("#sClose"); await page.click('.chip[data-c="set:cocaine-flamingos"]'); await page.waitForTimeout(300)
+  check((await page.locator('.pin:not([hidden])[aria-label^="Flamingo "]').count()) === 0, `${theme}: the chip puts them away`)
+
   // plan a route through a region: numbered stops joined by a line, and the sheet lists them in order
   await page.evaluate(() => { location.hash = "region/port-gellhorn" }); await page.waitForTimeout(800)
   check((await page.locator("#sheetBody .letter").count()) === 0, `${theme}: a region's list has no stray numbers`)
@@ -95,9 +114,9 @@ for (const theme of ["light", "dark"]) {
   const n = await page.locator("#sheetBody [data-place]").count()
   check(n >= 2, `${theme}: search "garage" finds garages`, `${n} results`)
   await shot(page, `phone-search-${theme}`)
-  check((await page.locator(".pin.lettered:not([hidden])").count()) >= 4, `${theme}: search results stay on the map as lettered pins`)
   await page.click("#showHits"); await page.waitForTimeout(800)
   check(await page.evaluate(() => document.querySelector("#sheet").classList.contains("peek")), `${theme}: Show on the map folds the sheet down`)
+  check((await page.locator(".pin.lettered:not([hidden])").count()) >= 4, `${theme}: search results stay on the map as lettered pins`)
   await shot(page, `phone-searchmap-${theme}`)
   // checks what is drawn, not the attribute: a hidden pin must not render
   const strays = await page.evaluate(() => [...document.querySelectorAll(".pin:not(.lettered), .cluster")].filter(b => b.getBoundingClientRect().width > 0).map(b => b.getAttribute("aria-label")))

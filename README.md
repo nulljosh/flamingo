@@ -11,7 +11,7 @@
 
 - **Map.** Six regions and 118 pins, from the Keys to Mount Kalaga.
 - **Robberies.** All 35 shops, with ticks, tips and safe codes.
-- **Progress.** Tick off places and missions, count collectibles, plan a route. It stays on your device unless you sign in to sync.
+- **Progress.** Tick off places, missions and 763 collectibles on the map, plan a route. It stays on your device unless you sign in to sync.
 - **No spoilers.** Mission names stay hidden until you turn them on.
 
 It runs in the browser on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is waiting for Apple's review. Both are built from `apple/`.
@@ -30,6 +30,8 @@ What's next is in [roadmap.md](roadmap.md). Found a wrong pin? Email [info@jaybu
 
 ## Credits
 Map shapes and many pin positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), [map.gtadb.org](https://map.gtadb.org), traced, simplified and regrouped into six regions. Pins are approximate.
+
+Collectible positions: [GTAVIMap](https://jeanropke.github.io/GTAVIMap/), reused under its terms, subject to the rights of the game's owners.
 
 Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Grand Theft Auto is a trademark of Take-Two Interactive.
 

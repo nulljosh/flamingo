@@ -59,12 +59,13 @@ struct NearbySection: View {
     let at: CGPoint
     let count: Int
     var skip = ""
+    var set: String? = nil   // only the rest of this set of collectibles
     @EnvironmentObject var store: Store
     var body: some View {
-        let left = D.pinned.filter { $0.id != skip && !["people", "vehicle", "district"].contains($0.cat) && store.s.visited[$0.id] == nil && !store.s.hidden.contains($0.cat) }
+        let left = set.flatMap { Finds.sets[$0] }?.filter { $0.id != skip && store.s.visited[$0.id] == nil } ?? D.pinned.filter { $0.id != skip && !["people", "vehicle", "district"].contains($0.cat) && store.s.visited[$0.id] == nil && !store.s.hidden.contains($0.cat) }
         let near = Trip.closest(left, to: at, count)
         if !near.isEmpty {
-            Section("Left to do nearby") {
+            Section(set == nil ? "Left to do nearby" : "Next nearest") {
                 ForEach(near, id: \.p.id) { n in PlaceRow(p: n.p, sub: "\(Trip.distance(n.d)) · \(n.p.kindName ?? D.cats[n.p.cat]!.one)") }
             }
         }

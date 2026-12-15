@@ -2,7 +2,7 @@
 
 ## Sources we can use
 - **GTADB** (CC BY 4.0, already credited): https://raw.githubusercontent.com/rolux/gtadb.org/main/map/data/6/landmarks.json. 6,441 landmarks with positions on 2026-12-13. Has 18 of 35 robbery shops, 12 gun shops, 4 race tracks, 13 garages. No flamingos, jumps, hoops, watches or cards.
-- **GTAVIMap** (https://jeanropke.github.io/GTAVIMap/): same game coordinates as GTADB, so our `transform` works. Terms: "You may reuse the data collected by GTAVIMap, subject to the rights of the game's owners." Permission, not a standard licence, and some of it was read from the game files. **Joshua decides before any of it ships.** Has all 35 robbery shops, 125 flamingos, 202 under-bridge flights, 40 knife flights, 33 underwater, 108 WAiNK; through the GTA6Help snapshot (github.com/clientswebynite-blip/gta6-leonida-data) also 130 stunt jumps, 25 base jumps, 100 hoops, 11 meditation markers.
+- **GTAVIMap** (https://jeanropke.github.io/GTAVIMap/): same game coordinates as GTADB, so our `transform` works. Terms: "You may reuse the data collected by GTAVIMap, subject to the rights of the game's owners." Permission, not a standard licence, and some of it was read from the game files. **Joshua chose to use it on 2026-12-15 (5.0), with credit; it comes out if the owners or Apple object.** Has all 35 robbery shops, 125 flamingos, 202 under-bridge flights, 40 knife flights, 33 underwater, 108 WAiNK; through the GTA6Help snapshot (github.com/clientswebynite-blip/gta6-leonida-data) also 130 stunt jumps, 25 base jumps, 100 hoops, 11 meditation markers.
 
 Cross-check only: PowerPyx, github.com/fbritoferreira/gta6 (licence doubtful). Don't use: GTA Boss (terms forbid copying), MapGenie.
 

@@ -82,6 +82,8 @@ final class MacUI: ObservableObject {
         switch r {
         case .region(let id): side = .region(id)
         case .list(let id) where id != "mission": side = .cat(id)
+        case .collectible: side = .cat("collectible")
+        case .place(let id) where D.places[id]?.set != nil: side = .cat("collectible")
         case .left: side = .left
         case nil: if side != .story { side = .map; model.filter = nil }
         default: break
@@ -157,7 +159,7 @@ struct MacRoot: View {
                 switch s[0] { case "story": ui.pick(.story, model); case "left": ui.pick(.left, model); case "region": ui.pick(.region(s[1]), model); case "cat": ui.pick(.cat(s[1]), model); default: break }
             }
             if let r = arg("-qaRoute")?.split(separator: "/").map(String.init) {
-                switch r[0] { case "search": ui.show(.search, model); case "layers": ui.show(.layers, model); case "place": ui.show(.place(r[1]), model); case "trip": ui.show(.trip(r[1]), model); default: break }
+                switch r[0] { case "search": ui.show(.search, model); case "layers": ui.show(.layers, model); case "place": ui.show(.place(r[1]), model); case "trip": ui.show(.trip(r[1]), model); case "collectible": ui.show(.collectible(r[1]), model); default: break }
             }
             if let z = arg("-qaZoom")?.split(separator: ",").compactMap({ Double($0) }), z.count == 3 {
                 let s = model.fitS * z[2]

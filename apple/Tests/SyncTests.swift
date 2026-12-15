@@ -32,6 +32,19 @@ final class SyncTests: XCTestCase {
         XCTAssertGreaterThan(Streets.shared.streets.count, 20)
         XCTAssertGreaterThan(Streets.shared.highways.count, 10)
     }
+    @MainActor func testFinds() {
+        XCTAssertEqual(Finds.sets.values.reduce(0) { $0 + $1.count }, 763)
+        for c in D.data.collectibles where c.pre != nil {
+            XCTAssertEqual(Finds.sets[c.id]?.count, c.total, c.id)
+            XCTAssertTrue(Finds.sets[c.id]!.allSatisfy { $0.id.hasPrefix(c.pre! + ":") && D.regions[$0.region ?? ""] != nil }, c.id)
+        }
+        let store = Store(), c = D.collectibles["cocaine-flamingos"]!
+        store.s.visited = [:]; store.s.found = [:]
+        store.toggleVisited("fl:001"); store.toggleVisited("fl:002"); XCTAssertEqual(store.found(c), 2)
+        store.step(c, 3); XCTAssertEqual(store.found(c), 5)   // three more counted by hand
+        store.step(c, -9); XCTAssertEqual(store.found(c), 2)  // never below the ticks
+        store.reset()
+    }
     func testSearch() {
         let kinds = Search.run("jeweler", spoilers: false)
         XCTAssertFalse(kinds.isEmpty)

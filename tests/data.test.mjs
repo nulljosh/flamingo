@@ -4,6 +4,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 
 const d = JSON.parse(readFileSync(new URL("../web/data/leonida.json", import.meta.url)))
+const items = JSON.parse(readFileSync(new URL("../web/data/items.json", import.meta.url)))
 const inside = ([x, y], poly) => {
   let c = false
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -38,15 +39,15 @@ test("every pin is inside its region", () => {
 // retired on purpose: stunt-jumps counted all four kinds of stunt; ramp-jumps replaced it and shows the old count
 const RETIRED = new Set(["stunt-jumps"])
 test("every id that ever shipped still exists", () => {
-  const now = new Set([...d.places, ...d.missions, ...d.collectibles].map(x => x.id))
+  const now = new Set([...[...d.places, ...d.missions, ...d.collectibles].map(x => x.id), ...items.sets.flatMap(s => s.items.map(i => i[0]))])
   const gone = JSON.parse(readFileSync(new URL("ids.json", import.meta.url))).filter(id => !now.has(id) && !RETIRED.has(id))
   assert.deepEqual(gone, [])
 })
 
 test("the page, the code, the offline cache and the data agree on one version", () => {
   const read = f => readFileSync(new URL(`../web/${f}`, import.meta.url), "utf8")
-  const vs = [...(read("app/index.html") + read("app/app.js") + read("sw.js")).matchAll(/(?:app\.css|app\.js|leonida\.json|streets\.json)\?v=(\d+)/g)].map(m => m[1])
-  assert.equal(vs.length, 8); assert.equal(new Set(vs).size, 1)
+  const vs = [...(read("app/index.html") + read("app/app.js") + read("sw.js")).matchAll(/(?:app\.css|app\.js|leonida\.json|streets\.json|items\.json)\?v=(\d+)/g)].map(m => m[1])
+  assert.equal(vs.length, 10); assert.equal(new Set(vs).size, 1)
   assert.match(read("sw.js"), new RegExp(`flamingo-v${vs[0]}"`))
 })
 
@@ -70,4 +71,18 @@ test("streets: whole numbers, inside the map, and the highways reach every mainl
   assert.deepEqual(d.regions.filter(r => !pts.some(p => inside(p, r.poly))).map(r => r.id), [])
 })
 
-test("the map credits its source", () => assert.match(d.credits, /gtadb/i))
+test("collectible pins: every set is complete, ids are its own, and they sit where they should", () => {
+  const all = items.sets.flatMap(s => s.items), ids = all.map(i => i[0]), at = id => items.sets.find(s => s.id === id).items
+  const dry = i => shapes.some(s => inside([i[1], i[2]], s))
+  assert.equal(new Set(ids).size, ids.length); assert.equal(ids.length, 763)
+  for (const s of items.sets) {
+    const c = d.collectibles.find(c => c.id === s.id)
+    assert.equal(s.items.length, c.total, s.id); assert.equal(s.pre, c.pre); assert.equal(s.one, c.one)
+    assert.ok(s.items.every(i => i[0].startsWith(s.pre + ":") && i[4] && d.regions.some(r => r.id === i[3])), s.id)
+    assert.equal(new Set(s.items.map(i => i[4])).size, s.items.length, `${s.id}: two share a name`)
+  }
+  assert.ok(all.every(i => i[1] > -20 && i[1] < 1020 && i[2] > -20 && i[2] < 1240))
+  assert.equal(at("shipwrecks").filter(dry).length, 0); assert.ok(at("basketball-hoops").every(dry)); assert.ok(at("base-jumps").every(dry))
+})
+
+test("the map credits its sources", () => { assert.match(d.credits, /gtadb/i); assert.match(d.credits, /GTAVIMap/); assert.match(items.source, /GTAVIMap/) })

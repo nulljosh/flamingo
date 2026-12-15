@@ -79,6 +79,8 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
            box-shadow: 0 0 0 2px #fff, 0 0 0 6px color-mix(in srgb, var(--c) 22%, transparent), 0 3px 10px rgba(0, 0, 0, .25); transition: scale .18s; }
 .cluster:hover { scale: 1.08; }
 .cluster.many { width: 42px; height: 42px; margin: -21px 0 0 -21px; font-size: 16px; }
+.fine a { color: var(--pink-ink, var(--pink)); text-decoration: underline; }
+.cluster.visited { opacity: .5; } /* every one of them found */
 .plabel { position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 600; color: var(--label); white-space: nowrap; transform-origin: left center; will-change: transform;
           text-shadow: 0 0 2px var(--label-halo), 0 0 4px var(--label-halo), 0 0 6px var(--label-halo); }
 .plabel.district { font-size: 13px; font-weight: 700; }
@@ -289,7 +291,7 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 .row .letter { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 8px; border-radius: 6px; background: var(--fill); color: var(--text2); font-size: 12px; font-weight: 700; vertical-align: 2px; }
 .act.showmap { width: 100%; margin: 4px 0 4px; height: 48px; }
 .sheet.full.peek { height: calc(40% + 0px); }
-@media (max-width: 899px) { .sheet.card { max-height: 48%; } }
+@media (max-width: 899px) { .sheet.card { max-height: 48%; } .sheet.card.set { max-height: 40%; } }
 @media (min-width: 900px) { .act.showmap { display: none; } .sheet.full.peek { height: calc(100% - 120px); } }
 
 /* ---------- account ---------- */

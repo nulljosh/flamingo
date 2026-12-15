@@ -21,6 +21,7 @@ final class MapModel: ObservableObject {
     var size: CGSize = .zero
     var fitS: CGFloat = 1
     var sheetInset: CGFloat = 0         // how much of the map the sheet covers; 0 beside the iPad column
+    static let minZoom: CGFloat = 0.45   // small enough to fit all of it above a phone's card
     static let maxZoom: CGFloat = 14    // times the scale that fits all of Leonida
     var maxS: CGFloat { fitS * Self.maxZoom }
     // at full height the sheet hides the map anyway, so leave the camera some room to work with
@@ -56,7 +57,7 @@ final class MapModel: ObservableObject {
     }
     func clamp(_ c: Cam) -> Cam {
         var c = c
-        c.s = min(max(c.s, fitS * 0.7), maxS)
+        c.s = min(max(c.s, fitS * Self.minZoom), maxS)
         let W = D.data.size[0], H = D.data.size[1]
         c.x = min(max(c.x, size.width * 0.2 - W * c.s), size.width * 0.8)
         c.y = min(max(c.y, size.height * 0.2 - H * c.s), size.height * 0.8)
@@ -98,7 +99,7 @@ final class MapModel: ObservableObject {
         }
     }
     func zoom(_ f: CGFloat, at p: CGPoint) {
-        let s = min(max(cam.s * f, fitS * 0.7), maxS), k = s / cam.s
+        let s = min(max(cam.s * f, fitS * Self.minZoom), maxS), k = s / cam.s
         go(Cam(s: s, x: p.x - (p.x - cam.x) * k, y: p.y - (p.y - cam.y) * k))
     }
     func open(_ r: Route) {
@@ -208,7 +209,7 @@ struct MapScreen: View {
             .onChanged { v in
                 if pinchStart == nil { pinchStart = model.cam }
                 guard let c = pinchStart else { return }
-                let s = min(max(c.s * v.magnification, model.fitS * 0.7), model.maxS), k = s / c.s
+                let s = min(max(c.s * v.magnification, model.fitS * MapModel.minZoom), model.maxS), k = s / c.s
                 let a = v.startLocation
                 model.cam = model.clamp(Cam(s: s, x: a.x - (a.x - c.x) * k, y: a.y - (a.y - c.y) * k))
                 start = nil
@@ -285,8 +286,8 @@ struct MapLayer: View, Animatable {
                 }
             }
             labels(groups, z: z)
-            if !overview && hits == nil && (filter == nil || filter == "mypin") {
-                ForEach(st.pins ?? []) { p in
+            if !overview && hits == nil {   // the open one shows whatever the filter
+                ForEach((st.pins ?? []).filter { filter == nil || filter == "mypin" || $0.id == selected }) { p in
                     MyPinView(selected: p.id == selected)
                         .position(pt(p.x, p.y))
                         .zIndex(p.id == selected ? 2 : 0)
@@ -311,6 +312,7 @@ struct MapLayer: View, Animatable {
                         .overlay(Circle().stroke(.white, lineWidth: 2))
                         .background(Circle().fill(color.opacity(0.22)).frame(width: 46, height: 46))
                         .shadow(color: .black.opacity(0.25), radius: 5, y: 3)
+                        .opacity(g.items.allSatisfy { $0.set != nil && st.visited[$0.id] != nil } ? 0.5 : 1)   // every one of them found
                         .position(g.at)
                         .onTapGesture { tapGroup(g.items) }
                         .accessibilityLabel(stop.map { "Stop \($0) and \(g.items.count - 1) more. Zoom in." } ?? "\(g.items.count) places. Zoom in.")
@@ -363,7 +365,7 @@ struct MapLayer: View, Animatable {
     func visible(_ p: Place) -> Bool {
         if p.id == selected { return true }
         if let h = hits { return h.contains(p.id) }
-        if let f = filter { return p.cat == f }
+        if let f = filter { return p.cat == f && !(p.set != nil && st.hideVisited && st.visited[p.id] != nil) }
         if st.hidden.contains(p.cat) { return false }
         if st.hideVisited && st.visited[p.id] != nil { return false }
         return p.cat != "people" && p.cat != "vehicle"
@@ -373,13 +375,21 @@ struct MapLayer: View, Animatable {
         let hw = CGFloat(name.count) * 5.2 + 4, box = CGRect(x: p.x - hw, y: p.y - 9, width: hw * 2, height: 18)
         return groups.contains { CGRect(x: $0.at.x - 18, y: $0.at.y - 18, width: 36, height: 36).intersects(box) }
     }
+    // search and routes pick from the places; otherwise the filter's own pins, plus the one that's open
+    var pool: [Place] {
+        let pins = hits == nil ? D.pins(for: filter) : D.pinned
+        guard let id = selected, let p = D.places[id], p.pinned, !pins.contains(where: { $0.id == id }) else { return pins }
+        return pins + [p]
+    }
     func makeGroups() -> [Group] {
         let stops = numbered ? hits ?? [] : []
-        let list = numbered ? stops.compactMap { D.places[$0] }.filter { $0.pinned } : D.pinned.filter(visible).sorted { (Self.priority.firstIndex(of: $0.cat) ?? 99) < (Self.priority.firstIndex(of: $1.cat) ?? 99) }
+        let list = numbered ? stops.compactMap { D.places[$0] }.filter { $0.pinned } : pool.filter(visible).sorted { (Self.priority.firstIndex(of: $0.cat) ?? 99) < (Self.priority.firstIndex(of: $1.cat) ?? 99) }
+        let screen = CGRect(origin: .zero, size: size).insetBy(dx: -40, dy: -40)
         let fan = cam.s >= fitS * MapModel.maxZoom * 0.999   // zooming can't split a group any further
         var out: [Group] = []
         for p in list {
             let at = pt(p.point.x, p.point.y)
+            if p.id != selected && !screen.contains(at) { continue }   // only what's on screen
             // the selected pin stands alone, except in a fan, where it keeps its spot
             if (st.cluster && hits == nil || numbered) && (fan || p.id != selected), let i = out.firstIndex(where: { (fan || !$0.sel) && abs($0.at.x - at.x) < 30 && abs($0.at.y - at.y) < 30 }) {
                 out[i].items.append(p)
@@ -481,28 +491,32 @@ struct Chips: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 chip(nil, "All", nil, nil)
+                if let f = model.filter, f.hasPrefix("set:"), let c = D.cats[f] { chip(c.id, c.name, c.symbol, c.tint, closes: true) }
+                Button { model.filter = nil; model.open(.list("collectible")) } label: { face("Collectibles", "sparkles", Color(hex: "#ff9500"), on: false) }.buttonStyle(.plain)
                 ForEach(Self.ids.compactMap { D.cats[$0] }) { c in chip(c.id, c.shortName, c.symbol, c.tint) }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
         .noEdgeShade()
     }
-    func chip(_ id: String?, _ title: String, _ symbol: String?, _ color: Color?) -> some View {
+    func chip(_ id: String?, _ title: String, _ symbol: String?, _ color: Color?, closes: Bool = false) -> some View {
         let on = model.filter == id
         return Button {
             model.filter = (on && id != nil) ? nil : id
-            if let f = model.filter { model.zoomTo(D.pinned.filter { $0.cat == f }) }
-        } label: {
+            if let f = model.filter { model.zoomTo(D.pins(for: f).filter { $0.cat == f }) }
+        } label: { face(title, symbol, color, on: on, all: id == nil, closes: closes) }
+        .buttonStyle(.plain)
+    }
+    func face(_ title: String, _ symbol: String?, _ color: Color?, on: Bool, all: Bool = false, closes: Bool = false) -> some View {
             HStack(spacing: 6) {
                 if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? .white : (color ?? .primary)) }
                 Text(title).font(.system(size: 15, weight: .semibold))
+                if closes { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)) }
             }
-            .foregroundStyle(on ? (id == nil ? Color.paper : .white) : .primary)
+            .foregroundStyle(on ? (all ? Color.paper : .white) : .primary)
             .padding(.horizontal, 16).frame(height: 44)
             .background { if on { Capsule().fill(color ?? .primary) } }
             .glass(Capsule())
-        }
-        .buttonStyle(.plain)
     }
 }
 

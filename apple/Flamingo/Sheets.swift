@@ -4,7 +4,11 @@ import SwiftUI
 struct SheetRoot: View {
     let start: Route
     @EnvironmentObject var model: MapModel
-    @State private var path: [Route] = []
+    @State private var path: [Route]
+    init(start: Route) {
+        if case .place(let id) = start, let set = D.places[id]?.set { self.start = .collectible(set); _path = State(initialValue: [start]) }
+        else { self.start = start; _path = State(initialValue: []) }
+    }
     #if os(macOS)
     // a navigation stack would put its back button in the window's toolbar, so the panel keeps its own
     var body: some View {
@@ -40,7 +44,7 @@ struct SheetRoot: View {
         case .place(let id): PlaceScreen(place: D.places[id]!)
         case .region(let id): RegionScreen(region: D.regions[id]!)
         case .mission(let id): MissionScreen(mission: D.missions[id]!)
-        case .collectible(let id): CollectibleScreen(item: D.collectibles[id]!)
+        case .collectible(let id): CollectibleScreen(item: D.collectibles[id]!, onTop: path.isEmpty || path.last == r)
         case .list(let id): ListScreen(cat: D.cats[id]!)
         case .trip(let id): TripScreen(region: D.regions[id]!)
         }
@@ -99,7 +103,8 @@ struct TickRow: View {
             RowLink(value: Route.place(p.id)) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(p.name).foregroundStyle(on ? .secondary : .primary).lineLimit(1)
-                    Text([p.kindName, p.pinned ? nil : "Spot not mapped yet"].compactMap { $0 }.joined(separator: " · ")).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    let sub = [p.kindName, p.pinned ? nil : "Spot not mapped yet"].compactMap { $0 }.joined(separator: " · ")
+                    if !sub.isEmpty { Text(sub).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                 }
             }
         }
@@ -346,7 +351,7 @@ struct PlaceScreen: View {
             if let code = place.code {
                 Section { LabeledContent("Safe code") { Text(code).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.primary).textSelection(.enabled) } }
             }
-            if place.pinned { NearbySection(at: place.point, count: 3, skip: place.id) }
+            if place.pinned { NearbySection(at: place.point, count: 3, skip: place.id, set: place.set) }
             if let parent = place.at.flatMap({ D.places[$0] }) { Section("Found at") { PlaceRow(p: parent) } }
             if !here.isEmpty { Section("Here") { ForEach(here) { PlaceRow(p: $0) } } }
             if !ms.isEmpty { Section("Missions that start here") { ForEach(ms) { MissionRow(m: $0) } } }
@@ -355,7 +360,10 @@ struct PlaceScreen: View {
             }
         }
         .cardChrome()
-        .onAppear { model.selected = place.id; model.focus(place); if !store.isQA { store.remember(place: place.id) } }
+        .onAppear {
+            model.selected = place.id; model.focus(place)
+            if place.set != nil { model.filter = place.cat } else if !store.isQA { store.remember(place: place.id) }
+        }
     }
 }
 
@@ -461,9 +469,11 @@ struct MissionScreen: View {
 
 struct CollectibleScreen: View {
     let item: Collectible
+    var onTop = true   // false while one of its pins is open over it
     @EnvironmentObject var store: Store
+    @EnvironmentObject var model: MapModel
     var body: some View {
-        let n = store.found(item)
+        let n = store.found(item), t = store.ticked(item), pins = Finds.sets[item.id] ?? []
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 16) {
@@ -482,12 +492,24 @@ struct CollectibleScreen: View {
                     if item.id == "ramp-jumps", let old = store.s.found["stunt-jumps"], old > 0 {
                         Text("You'd counted \(old) stunts before they were split into four kinds.").font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text("We don't have their exact spots yet. Count them here as you find them.").font(.footnote).foregroundStyle(.secondary)
+                    if pins.isEmpty { Text("We don't have their exact spots yet. Count them here as you find them.").font(.footnote).foregroundStyle(.secondary) }
+                    else { Text("\(t > 0 && n > t ? "\(t) ticked on the map; the rest you counted yourself. " : "")Tick them off below or on the map. Spots from [GTAVIMap](https://jeanropke.github.io/GTAVIMap/).").font(.footnote).foregroundStyle(.secondary) }
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
+            if let cat = D.cats[item.cat] {
+                ForEach(D.data.regions) { r in
+                    let g = pins.filter { $0.region == r.id }
+                    if !g.isEmpty {
+                        Section { ForEach(g) { TickRow(p: $0, cat: cat) } } header: {
+                            HStack { Text(r.name); Spacer(); Text("\(g.filter { store.s.visited[$0.id] != nil }.count) / \(g.count)").monospacedDigit() }
+                        }
+                    }
+                }
+            }
         }
         .cardChrome()
+        .onAppear { if onTop && !pins.isEmpty { model.selected = nil; model.filter = item.cat; model.zoomTo(pins, bottom: model.size.width < 700 ? 356 : nil) } }
     }
     func stepButton(_ s: String, _ k: Int) -> some View {
         Button { store.step(item, k) } label: {

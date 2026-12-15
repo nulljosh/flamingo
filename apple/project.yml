@@ -20,14 +20,16 @@ targets:
         buildPhase: resources
       - path: ../web/data/streets.json
         buildPhase: resources
+      - path: ../web/data/items.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nulljosh.flamingo
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
-        MARKETING_VERSION: "4.4.0"
-        CURRENT_PROJECT_VERSION: "16"
+        MARKETING_VERSION: "5.0.0"
+        CURRENT_PROJECT_VERSION: "17"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Flamingo
@@ -49,12 +51,14 @@ targets:
         buildPhase: resources
       - path: ../web/data/streets.json
         buildPhase: resources
+      - path: ../web/data/items.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Flamingo
         PRODUCT_BUNDLE_IDENTIFIER: com.nulljosh.flamingo
-        MARKETING_VERSION: "4.4.0"
-        CURRENT_PROJECT_VERSION: "16"
+        MARKETING_VERSION: "5.0.0"
+        CURRENT_PROJECT_VERSION: "17"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Mac/Flamingo.entitlements
         ENABLE_HARDENED_RUNTIME: YES

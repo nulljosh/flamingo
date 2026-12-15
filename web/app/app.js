@@ -8,10 +8,10 @@ import { tour, pathLength, closest } from "./route.js"
 
 const $ = s => document.querySelector(s)
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
-const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`
+const icon = id => `<svg class="i"><use href="#i-${id.startsWith("set:") ? "collectible" : id}"/></svg>`
 const NS = "http://www.w3.org/2000/svg"
 
-const data = await (await fetch("../data/leonida.json?v=18")).json()
+const data = await (await fetch("../data/leonida.json?v=19")).json()
 const cat = Object.fromEntries(data.categories.map(c => [c.id, c]))
 const region = Object.fromEntries(data.regions.map(r => [r.id, r]))
 const place = Object.fromEntries(data.places.map(p => [p.id, p]))
@@ -21,17 +21,47 @@ const pinned = data.places.filter(p => p.x != null)
 const mapCats = data.categories.filter(c => pinned.some(p => p.cat === c.id))
 // a category with its own tick (robberies: "Hit") is a full list to work through, so it counts shops that have no pin yet
 const tally = id => { const t = cat[id]?.tick, items = (t ? data.places : pinned).filter(p => p.cat === id); return { items, seen: items.filter(p => st.visited[p.id]).length, word: t ? t.done.toLowerCase() : "visited" } }
-const foundOf = c => Math.min(c.total, st.found[c.id] || 0)   // totals were corrected after launch, so an old count can be too high
+// Collectibles with known spots. Each is a pin like any place, in a category of its own ("set:" and the set's id), and its tick
+// is kept with the visited places under an id like "fl:001", so accounts merge it one by one. A count typed in by hand still
+// stands: whichever is higher shows.
+for (const c of data.collectibles) if (c.pre) cat[`set:${c.id}`] = { id: `set:${c.id}`, name: c.name, one: c.one, color: "#ff9500", tick: { todo: "Mark found", done: "Found" } }
+const sets = {}   // set id: its pins, once items.json has loaded
+const ticked = c => c.pre ? Object.keys(st.visited).filter(k => k.startsWith(c.pre + ":")).length : 0
+const foundOf = c => Math.min(c.total, Math.max(st.found[c.id] || 0, ticked(c)))   // totals were corrected after launch, so an old count can be too high
+const countBy = (c, k) => { st.found[c.id] = Math.max(ticked(c), Math.min(c.total, foundOf(c) + k)); save() }
+const huntPins = () => filter?.startsWith("set:") && !hits && !trip ? sets[filter.slice(4)] || [] : null
+async function loadItems(wait = 3000) {
+  const r = await fetch("../data/items.json?v=19").then(r => r.ok ? r.json() : null).catch(() => null)
+  if (!r) { setTimeout(() => loadItems(Math.min(60000, wait * 2)), wait); return }
+  for (const s of r.sets) {
+    sets[s.id] = s.items.map(([id, x, y, region, name]) => ({ id, name, cat: `set:${s.id}`, set: s.id, region, x, y, tag: "guide", note: coll[s.id].note }))
+    for (const p of sets[s.id]) place[p.id] = p
+  }
+  const v = top()
+  if (v?.type === "collectible" && coll[v.id].pre) { drawCollectible(v); zoomToSet(v.id) }
+  else if (!v && location.hash.startsWith("#place/")) route()   // a link to one of them, opened before they loaded
+  queue()
+}
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "4.4.0"
+const VERSION = "5.0.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
 const DEF = { fav: {}, pins: [], recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, spoilers: false, hideVisited: false, hidden: [], visited: {}, done: {}, found: {} }
 const st = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || "{}") } } catch { return { ...DEF } } })()
-const save = (progress = true) => { if (progress && acct.user) { st.dirty = true; changes++; schedulePush() } try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {} }
+const save = (progress = true) => {
+  if (progress && acct.user) { st.dirty = true; changes++; schedulePush() }
+  try { localStorage.setItem(KEY, JSON.stringify(st)); unsaved = false } catch { if (!unsaved) { unsaved = true; warnUnsaved() } }
+}
+let unsaved = false
+// a full or blocked store would lose ticks without a word
+function warnUnsaved() {
+  const n = document.createElement("div"); n.className = "hint glass unsaved"; n.setAttribute("role", "alert")
+  n.innerHTML = `<b>Your progress isn't being saved</b><p><span>This browser is out of space or blocks storage. ${acct.user ? "Ticks still go to your account." : "Sign in from Settings to keep your ticks."}</span></p><button class="act on">OK</button>`
+  n.querySelector("button").onclick = () => n.remove(); document.body.appendChild(n)
+}
 
 // ---------- accounts: sign in with email to keep progress on every device (api.jaybulb.com, table flamingo_progress) ----------
 // ?api=http://localhost:8787 points a QA run at a local API; any other host is ignored, so a link can't send tokens elsewhere
@@ -183,7 +213,7 @@ function drawWorld() {
 // Real streets and highways, traced from the GTADB tiles. They load after the map. One path per square of the map, so the
 // browser can skip the ones off screen.
 async function drawStreets(wait = 4000) {
-  const r = await fetch("../data/streets.json?v=18").then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch("../data/streets.json?v=19").then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => drawStreets(Math.min(60000, wait * 2)), wait); return }   // a dropped connection: try again, less and less often
   for (const [k, cls] of [["streets", "street"], ["highways", "highway"]]) {
     const cells = {}
@@ -196,6 +226,7 @@ async function drawStreets(wait = 4000) {
 const mapEl = $("#map"), world = $("#world")
 const view = { s: 1, x: 0, y: 0 }
 let fitS = 1
+const MIN_ZOOM = .45   // times the scale that fits all of Leonida: small enough to fit it above a phone's card
 const size = () => ({ w: mapEl.clientWidth, h: mapEl.clientHeight })
 // the land's bounds, islands and Keys included, so the fit fills the screen with land rather than sea
 const B = (() => { const pts = [...data.map.land, ...data.map.islands.flatMap(i => i.pts)]; const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return { x0: Math.min(...xs) - 20, y0: Math.min(...ys) - 20, x1: Math.max(...xs) + 20, y1: Math.max(...ys) + 30 } })()
@@ -208,7 +239,7 @@ function fitView(pad = { t: 64, b: 104, l: 8, r: 8 }) {
 }
 function clamp(v) {
   const { w, h } = size(), [W, H] = data.size
-  v.s = Math.min(Math.max(v.s, fitS * .7), fitS * 14)
+  v.s = Math.min(Math.max(v.s, fitS * MIN_ZOOM), fitS * 14)
   // the map may slide until its edge reaches a fifth of the screen, so pins near the coast can clear the sheet
   v.x = Math.min(Math.max(v.x, w * .2 - W * v.s), w * .8)
   v.y = Math.min(Math.max(v.y, h * .2 - H * v.s), h * .8)
@@ -236,7 +267,7 @@ function animateTo(t, ms = 420) {
   anim = requestAnimationFrame(step)
 }
 function zoomAt(f, px, py, animate = false) {
-  const s = Math.min(Math.max(view.s * f, fitS * .7), fitS * 14), k = s / view.s
+  const s = Math.min(Math.max(view.s * f, fitS * MIN_ZOOM), fitS * 14), k = s / view.s
   const t = { s, x: px - (px - view.x) * k, y: py - (py - view.y) * k }
   animate ? animateTo(t, 280) : setView(t)
 }
@@ -299,7 +330,7 @@ mapEl.addEventListener("pointermove", e => {
   } else if (gesture?.kind === "pinch" && p.length >= 2) {
     moved = true
     const [a, b] = p, d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2
-    const g = gesture.v, s = Math.min(Math.max(g.s * d / gesture.d0, fitS * .7), fitS * 14), k = s / g.s
+    const g = gesture.v, s = Math.min(Math.max(g.s * d / gesture.d0, fitS * MIN_ZOOM), fitS * 14), k = s / g.s
     setView({ s, x: cx - (gesture.cx0 - g.x) * k, y: cy - (gesture.cy0 - g.y) * k })
   }
 })
@@ -366,7 +397,8 @@ function visible(p) {
   if (p.id === selected) return true
   if (hits) return hits.includes(p.id)
   if (trip) return trip.ids.includes(p.id)
-  if (filter) return p.cat === filter
+  if (filter) return p.cat === filter && !(p.set && st.hideVisited && st.visited[p.id])
+  if (p.set) return false
   if (st.hidden.includes(p.cat)) return false
   if (st.hideVisited && st.visited[p.id]) return false
   // people and vehicles sit on top of their place; only show them when asked for
@@ -401,12 +433,14 @@ function render() {
     d.style.translate = c.style.translate = `calc(${view.x + r.label[0] * view.s}px - 50%) calc(${view.y + r.label[1] * view.s}px - 50%)`
     d.classList.toggle("hide", overview || z > 3.4); c.classList.toggle("hide", !overview)
   }
-  const list = overview ? [] : [...pinned.filter(visible), ...myPins().filter(p => p.id === selected || (filter ? filter === "mypin" : !hits && !trip && !st.hidden.includes("mypin")))].sort((a, b) => trip ? trip.ids.indexOf(a.id) - trip.ids.indexOf(b.id) : prio(a) - prio(b))
+  const pool = huntPins() || pinned, sel = selected && place[selected]
+  const list = overview ? [] : [...(sel?.x != null && !pool.includes(sel) ? [...pool, sel] : pool).filter(visible), ...myPins().filter(p => p.id === selected || (filter ? filter === "mypin" : !hits && !trip && !st.hidden.includes("mypin")))].sort((a, b) => trip ? trip.ids.indexOf(a.id) - trip.ids.indexOf(b.id) : prio(a) - prio(b))
   const pos = p => [view.x + p.x * view.s, view.y + p.y * view.s]
   // group pins that would overlap; the selected pin always stands alone
-  const groups = []
+  const groups = [], { w: W, h: H } = size()
   for (const p of list) {
     const [x, y] = pos(p)
+    if (p.id !== selected && (x < -40 || y < -40 || x > W + 40 || y > H + 40)) continue   // only what's on screen
     const g = (st.cluster || trip) && !hits && p.id !== selected && groups.find(g => !g.sel && Math.abs(g.x - x) < 30 && Math.abs(g.y - y) < 30)
     if (g) g.items.push(p); else groups.push({ x, y, items: [p], sel: p.id === selected })
   }
@@ -435,7 +469,7 @@ function render() {
       }
       ci++
       const top = g.items[0]
-      c._items = g.items; c.hidden = false; c.classList.toggle("many", g.items.length > 9)
+      c._items = g.items; c.hidden = false; c.classList.toggle("many", g.items.length > 9); c.classList.toggle("visited", g.items.every(p => p.set && st.visited[p.id]))
       boxesPins.push([g.x - 20, g.y - 20, g.x + 20, g.y + 20])
       c.style.setProperty("--c", cat[top.cat].color)
       c.style.translate = `${g.x}px ${g.y}px`
@@ -471,7 +505,8 @@ function zoomToItems(items, bottom = 0) {
   items = items.filter(p => p.x != null); if (!items.length) return
   const xs = items.map(p => p.x), ys = items.map(p => p.y)
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
-  const { w, h } = size(), pad = 70, wide = w >= 900 && document.body.classList.contains("sheet-open")
+  const { w, h } = size(), pad = bottom > 200 ? 44 : 70,   // less room to spare above a card
+    wide = w >= 900 && document.body.classList.contains("sheet-open")
   const L = wide ? 410 : 0, top = 70, avail = h - top - (bottom || 110)
   const s = Math.min((w - L - pad * 2) / Math.max(30, x1 - x0), (avail - pad) / Math.max(30, y1 - y0), fitS * 14)
   animateTo({ s, x: L + (w - L) / 2 - (x0 + x1) / 2 * s, y: top + avail / 2 - (y0 + y1) / 2 * s })
@@ -481,9 +516,18 @@ function zoomToItems(items, bottom = 0) {
 const CHIPS = ["robbery", "safehouse", "store", "business", "activity", "landmark", "race", "nature", "waink", "weapons", "transport", "vehicle", "people"]
 function drawChips() {
   const c = $("#chips")
+  const set = filter?.startsWith("set:") ? cat[filter] : null
   c.innerHTML = `<button class="chip all glass${filter ? "" : " on"}" data-c="">All</button>` +
+    (set ? `<button class="chip glass on" data-c="${set.id}" style="--c:${set.color}" aria-label="${esc(set.name)}. Stop showing them.">${icon("collectible")}${esc(set.name)}${icon("close")}</button>` : "") +
+    `<button class="chip glass" data-c="collectible" style="--c:#ff9500">${icon("collectible")}Collectibles</button>` +
     CHIPS.filter(id => cat[id] && pinned.some(p => p.cat === id)).map(id => `<button class="chip glass${filter === id ? " on" : ""}" data-c="${id}" style="--c:${cat[id].color}">${icon(id)}${esc(cat[id].name.split(" &")[0].split(",")[0])}</button>`).join("")
-  c.querySelectorAll(".chip").forEach(b => b.onclick = () => setFilter(b.dataset.c || null))
+  c.querySelectorAll(".chip").forEach(b => b.onclick = () => b.dataset.c === "collectible" ? (stack.length = 0, openList("collectible")) : setFilter(b.dataset.c || null))
+}
+const zoomToSet = id => sets[id] && zoomToItems(sets[id], innerWidth < 900 ? sheetH() + 100 : 0)
+// a set's card with its pins on the map; a set without pins is only a counter
+function openSet(id) {
+  push({ type: "collectible", id })
+  if (coll[id].pre) { filter = `set:${id}`; drawChips(); zoomToSet(id) }
 }
 function setFilter(id) {
   filter = id === filter ? null : id; drawChips(); queue()
@@ -504,7 +548,8 @@ function showSheet() {
   const v = top()
   sheet.classList.add("open"); document.body.classList.add("sheet-open")
   sheet.classList.toggle("full", v.type === "search" || v.type === "list" || v.type === "layers" || v.type === "route" || v.type === "left")
-  sheet.classList.toggle("card", v.type === "place" || v.type === "pin")   // half height on a phone, so the pin stays in view
+  sheet.classList.toggle("set", v.type === "collectible" && !!coll[v.id].pre)
+  sheet.classList.toggle("card", v.type === "place" || v.type === "pin" || v.type === "collectible" && !!coll[v.id].pre)   // half height on a phone, so the pin stays in view
   sheet.classList.toggle("bare", v.type !== "search" && stack.length === 1)
   if (v.type !== "search") { hits = null; sheet.classList.remove("peek") }
   if (!stack.some(x => x.type === "route")) { trip = null; drawRouteLine() }
@@ -543,8 +588,13 @@ function openPlace(id, { fromMap = false } = {}) {
   const p = place[id]; if (!p) return
   const q = top()?.type === "search" && top().q?.trim()
   if (q) remember("recentQ", q, 6)
-  remember("recentP", id, 6)
-  if (fromMap || top()?.type === "place") stack.length = 0
+  if (p.set) {   // its set stays one step back, with the rest of its pins on the map
+    if (filter !== p.cat) { filter = p.cat; drawChips() }
+    stack.length = 0; stack.push({ type: "collectible", id: p.set })
+  } else {
+    remember("recentP", id, 6)
+    if (fromMap || top()?.type === "place") stack.length = 0
+  }
   push({ type: "place", id })
   if (p.x != null) focus(p.x, p.y)
 }
@@ -570,7 +620,7 @@ function wire(root = body) {
   root.querySelectorAll("[data-place]").forEach(b => b.onclick = () => openPlace(b.dataset.place))
   root.querySelectorAll("[data-pin]").forEach(b => b.onclick = () => { const p = myPins().find(x => x.id === b.dataset.pin); push({ type: "pin", id: b.dataset.pin }); if (p) focus(p.x, p.y) })
   root.querySelectorAll("[data-mission]").forEach(b => b.onclick = () => push({ type: "mission", id: b.dataset.mission }))
-  root.querySelectorAll("[data-coll]").forEach(b => b.onclick = () => push({ type: "collectible", id: b.dataset.coll }))
+  root.querySelectorAll("[data-coll]").forEach(b => b.onclick = () => openSet(b.dataset.coll))
   root.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { push({ type: "region", id: b.dataset.region }); const r = region[b.dataset.region]; zoomToItems(pinned.filter(p => p.region === r.id)) })
   root.querySelectorAll("[data-list]").forEach(b => b.onclick = () => openList(b.dataset.list))
   root.querySelectorAll("[data-left]").forEach(b => b.onclick = openLeft)
@@ -678,8 +728,8 @@ function drawLeft() {
 // what's near a spot that you haven't done yet, with how far it is as the crow flies
 const distance = u => { const m = u * (data.metresPerUnit || 15); return m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km` }
 function nearbyHTML(at, n, skip = "") {
-  const near = closest(pinned.filter(p => p.id !== skip && !["people", "vehicle", "district"].includes(p.cat) && !st.visited[p.id] && !st.hidden.includes(p.cat)), at, n)
-  return near.length ? `<p class="sec">Left to do nearby</p><div class="group" id="nearby">${near.map(({ p, d }) => placeRow(p, "", `${distance(d)} · ${KIND[p.kind] || cat[p.cat].one}`)).join("")}</div>` : ""
+  const near = closest(at.set ? sets[at.set].filter(p => p.id !== skip && !st.visited[p.id]) : pinned.filter(p => p.id !== skip && !["people", "vehicle", "district"].includes(p.cat) && !st.visited[p.id] && !st.hidden.includes(p.cat)), at, n)
+  return near.length ? `<p class="sec">${at.set ? "Next nearest" : "Left to do nearby"}</p><div class="group" id="nearby">${near.map(({ p, d }) => placeRow(p, "", `${distance(d)} · ${KIND[p.kind] || cat[p.cat].one}`)).join("")}</div>` : ""
 }
 // a run through what's left in a region: unvisited pins you can see, in the shortest order
 const routeStops = id => pinned.filter(p => p.region === id && p.cat !== "people" && p.cat !== "vehicle" && !st.visited[p.id] && !st.hidden.includes(p.cat))
@@ -709,17 +759,24 @@ function drawMission(v) {
   wire()
 }
 function drawCollectible(v) {
-  const c = coll[v.id], n = foundOf(c)
+  const c = coll[v.id], n = foundOf(c), t = ticked(c), pins = sets[c.id]
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:#ff9500">${icon("collectible")}</span><div><h2>${esc(c.name)}</h2><p>Collectible · ${c.total} in Leonida</p></div></div>
     <p class="note">${esc(c.note)}</p>
     <div class="stepper"><button class="round" id="dec" aria-label="One fewer">${icon("minus")}</button><div class="num" aria-live="polite">${n}<small> / ${c.total}</small></div><button class="round" id="inc" aria-label="One more">${icon("plus")}</button></div>
     <div class="bar"><i style="width:${n / c.total * 100}%"></i></div>
     ${c.need ? `<p class="fine"><b>${c.need} of ${c.total}</b> needed for a 100% save${n >= c.need ? ". You have enough." : `, so ${c.need - n} to go.`}</p>` : ""}
     ${c.id === "ramp-jumps" && st.found["stunt-jumps"] ? `<p class="fine">You'd counted ${+st.found["stunt-jumps"]} stunts before they were split into four kinds.</p>` : ""}
-    <p class="fine">We don't have their exact spots yet. Count them here as you find them.</p>`
-  const set = k => { st.found[c.id] = Math.max(0, Math.min(c.total, n + k)); save(); drawCollectible(v) }
-  $("#dec").onclick = () => set(-1); $("#inc").onclick = () => set(1)
+    ${!c.pre ? `<p class="fine">We don't have their exact spots yet. Count them here as you find them.</p>`
+      : `<p class="fine">${t && n > t ? `${t} ticked on the map; the rest you counted yourself. ` : ""}Tick them off below or on the map. Spots from <a href="https://jeanropke.github.io/GTAVIMap/" target="_blank" rel="noopener">GTAVIMap</a>.</p>` +
+        (pins ? data.regions.map(r => { const g = pins.filter(p => p.region === r.id); return g.length ? `<p class="sec chap">${esc(r.name)}<span>${g.filter(p => st.visited[p.id]).length} / ${g.length}</span></p><div class="group">${g.map(p => tickRow(p, cat[p.cat])).join("")}</div>` : "" }).join("")
+          : `<p class="fine" role="status">Loading the pins…</p>`)}`
+  const step = k => { const y = body.scrollTop; countBy(c, k); drawCollectible(v); body.scrollTop = y }
+  $("#dec").onclick = () => step(-1); $("#inc").onclick = () => step(1)
+  wire(); wireTicks(() => drawCollectible(v))
 }
+// a row with its own tick on the left that never leaves the list; the rest of it opens the card
+const tickRow = (p, c) => `<div class="row shop${st.visited[p.id] ? " on" : ""}"><button class="hit" data-hit="${p.id}" aria-pressed="${!!st.visited[p.id]}" aria-label="${esc(p.name)}: ${c.tick.todo.toLowerCase()}"><span class="chk">${icon("check")}</span></button><button class="go" data-place="${p.id}"><span class="t"><b>${esc(p.name)}</b><small>${esc([KIND[p.kind], p.x == null && "spot not mapped yet"].filter(Boolean).join(" · "))}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
+const wireTicks = draw => body.querySelectorAll("[data-hit]").forEach(b => b.onclick = () => { const y = body.scrollTop, id = b.dataset.hit; toggleVisit(id); draw(); body.scrollTop = y; body.querySelector(`[data-hit="${id}"]`)?.focus({ preventScroll: true }) })
 function drawList(v) {
   const c = cat[v.id]
   let rows, n
@@ -733,9 +790,8 @@ function drawList(v) {
     rows = `<div class="group">${data.collectibles.map(collRow).join("")}</div>`
   } else if (c.tick) {
     const { items, seen, word } = tally(v.id); n = items.length
-    const shop = p => `<div class="row shop${st.visited[p.id] ? " on" : ""}"><button class="hit" data-hit="${p.id}" aria-pressed="${!!st.visited[p.id]}" aria-label="${esc(p.name)}: ${c.tick.todo.toLowerCase()}"><span class="chk">${icon("check")}</span></button><button class="go" data-place="${p.id}"><span class="t"><b>${esc(p.name)}</b><small>${esc([KIND[p.kind], p.x == null && "spot not mapped yet"].filter(Boolean).join(" · "))}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
     rows = `<div class="bar"><i style="width:${seen / n * 100}%"></i></div><p class="fine" id="hitCount">${seen} of ${n} ${word}</p>` +
-      data.regions.map(r => { const g = items.filter(p => p.region === r.id).sort((a, b) => (a.x == null) - (b.x == null) || a.name.localeCompare(b.name)); return g.length ? `<p class="sec chap">${esc(r.name)}<span>${g.filter(p => st.visited[p.id]).length} / ${g.length}</span></p><div class="group">${g.map(shop).join("")}</div>` : "" }).join("") +
+      data.regions.map(r => { const g = items.filter(p => p.region === r.id).sort((a, b) => (a.x == null) - (b.x == null) || a.name.localeCompare(b.name)); return g.length ? `<p class="sec chap">${esc(r.name)}<span>${g.filter(p => st.visited[p.id]).length} / ${g.length}</span></p><div class="group">${g.map(p => tickRow(p, c)).join("")}</div>` : "" }).join("") +
       (data.tips?.[v.id] ? `<p class="sec">Tips</p><div class="group tips">${data.tips[v.id].map(t => `<p>${esc(t)}</p>`).join("")}</div>` : "")
   } else {
     const items = data.places.filter(p => p.cat === v.id).sort((a, b) => a.name.localeCompare(b.name)); n = items.length
@@ -744,7 +800,7 @@ function drawList(v) {
   }
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:${c.color}">${icon(c.id)}</span><div><h2>${esc(c.name)}</h2><p>${n} in Leonida</p></div></div>${rows}`
   wire()
-  body.querySelectorAll("[data-hit]").forEach(b => b.onclick = () => { const y = body.scrollTop, id = b.dataset.hit; toggleVisit(id); drawList(v); body.scrollTop = y; body.querySelector(`[data-hit="${id}"]`)?.focus({ preventScroll: true }) })
+  wireTicks(() => drawList(v))
 }
 
 // your own pin: name, note, delete
@@ -825,7 +881,7 @@ function drawSettings() {
       <a class="row link" href="/brand/"><span class="t"><b>Brand kit</b></span></a>
       <a class="row link" href="mailto:info@jaybulb.com?subject=Flamingo%20map"><span class="t"><b>Report a wrong pin</b></span></a>
     </div>
-    <p class="foot">${esc(data.disclaimer)} Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from the game, its trailers and Rockstar's site, checked against community maps. Coastline and many pin positions: <a href="https://map.gtadb.org" target="_blank" rel="noopener">GTADB</a> map tiles and landmarks (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), traced and simplified.</p>`
+    <p class="foot">${esc(data.disclaimer)} Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from the game, its trailers and Rockstar's site, checked against community maps. Coastline and many pin positions: <a href="https://map.gtadb.org" target="_blank" rel="noopener">GTADB</a> map tiles and landmarks (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), traced and simplified. Collectible positions: <a href="https://jeanropke.github.io/GTAVIMap/" target="_blank" rel="noopener">GTAVIMap</a>.</p>`
   const b = $("#settingsBody")
   wireAcct(b)
   b.querySelectorAll("[data-theme]").forEach(x => x.onclick = () => { st.theme = x.dataset.theme; save(false); applyTheme(); drawSettings() })
@@ -878,7 +934,7 @@ function drawStory() {
   b.querySelectorAll("[data-done]").forEach(r => r.onclick = () => { const id = r.dataset.done; st.done[id] ? delete st.done[id] : st.done[id] = Date.now(); save(); const y = $("#story").scrollTop; drawStory(); $("#story").scrollTop = y })
   b.querySelectorAll("[data-list]").forEach(x => x.onclick = () => { setTab("map"); stack.length = 0; openList(x.dataset.list) })
   b.querySelector("[data-left]").onclick = () => { setTab("map"); stack.length = 0; openLeft() }
-  b.querySelectorAll("[data-step]").forEach(x => x.onclick = () => { const c = coll[x.dataset.step]; st.found[c.id] = Math.max(0, Math.min(c.total, foundOf(c) + +x.dataset.k)); save(); x.parentElement.querySelector("output").textContent = `${st.found[c.id]}/${c.total}` })
+  b.querySelectorAll("[data-step]").forEach(x => x.onclick = () => { const c = coll[x.dataset.step]; countBy(c, +x.dataset.k); x.parentElement.querySelector("output").textContent = `${st.found[c.id]}/${c.total}` })
 }
 
 // ---------- tabs ----------
@@ -901,7 +957,7 @@ $("#searchBtn").onclick = () => openSearch()
 
 // ---------- start ----------
 drawWorld(); drawChips(); applySettings()
-drawStreets()
+drawStreets(); loadItems()
 // first run: three hints in one card, once
 if (!st.hinted) {
   const h = document.createElement("div"); h.className = "hint glass"; h.setAttribute("role", "dialog"); h.setAttribute("aria-label", "Getting started")
@@ -924,7 +980,7 @@ function route() {
   if (kind === "place" && place[id]) openPlace(id, { fromMap: true })
   else if (kind === "region" && region[id]) { stack.length = 0; push({ type: "region", id }); zoomToItems(pinned.filter(p => p.region === id)) }
   else if (kind === "mission" && mission[id]) { stack.length = 0; push({ type: "mission", id }) }
-  else if (kind === "collectible" && coll[id]) { stack.length = 0; push({ type: "collectible", id }) }
+  else if (kind === "collectible" && coll[id]) { stack.length = 0; openSet(id) }
   else if (kind === "list" && cat[id]) { stack.length = 0; openList(id) }
   else if (kind === "left") { stack.length = 0; openLeft() }
   else if (kind === "search") { stack.length = 0; push({ type: "search", q: id }) }

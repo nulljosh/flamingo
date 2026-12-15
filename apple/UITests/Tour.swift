@@ -46,6 +46,16 @@ final class Tour: XCTestCase {
         for _ in 0..<3 where !text("1 of 35 hit").waitForExistence(timeout: 2) { app.swipeDown(velocity: .slow) }
         check(text("1 of 35 hit").exists, "a tick counts"); shot("robberies"); close()
 
+        // collectibles: a set's pins, a tick, one of them, and back to the set
+        tap(app.buttons["Collectibles"].firstMatch, "Collectibles"); tap(button("Cocaine flamingos"), "Cocaine flamingos"); shot("finds")
+        check(text("of 125 needed").waitForExistence(timeout: 5), "a set opens")
+        for _ in 0..<4 where !app.buttons["Flamingo 6, Mark found"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+        tap(app.buttons["Flamingo 6, Mark found"].firstMatch, "the first flamingo's tick")
+        check(app.buttons["Flamingo 6, Found"].firstMatch.waitForExistence(timeout: 5), "a flamingo ticks off")
+        tap(app.buttons["Flamingo 7"].firstMatch, "Flamingo 7")
+        check(text("Next nearest").waitForExistence(timeout: 5) || app.staticTexts["NEXT NEAREST"].exists, "one of them opens, with the next nearest"); shot("find"); close()
+        tap(app.buttons["All"].firstMatch, "All")
+
         // a place card: visited, saved, what's near
         tap(app.buttons["Search"].firstMatch, "Search for a place")
         let field = app.textFields.firstMatch; tap(field, "the search field"); field.typeText("shore court"); shot("search")

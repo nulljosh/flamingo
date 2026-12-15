@@ -109,6 +109,20 @@ final class Drive {
         mouse(.leftMouseDown, a); for i in 1...8 { mouse(.leftMouseDragged, CGPoint(x: a.x + CGFloat(i) * 12, y: a.y)); await wait(0.02) }; await wait(0.2); mouse(.leftMouseUp, CGPoint(x: a.x + 96, y: a.y)); await wait()
         check(model.cam.x - c.x > 50, "dragging moves the map", "\(model.cam.x - c.x)")
 
+        // collectibles: a set's pins on the map, one opened from the map, ticked, and back to the set
+        model.open(.collectible("shipwrecks")); await wait()
+        check(model.filter == "set:shipwrecks", "a set puts its pins on the map", model.filter ?? "nothing")
+        let w = Finds.sets["shipwrecks"]![0], k = model.maxS * 0.8
+        model.go(Cam(s: k, x: model.size.width / 2 - w.point.x * k, y: model.size.height / 2 - w.point.y * k), animated: false); await wait(0.4)
+        await click(spot(w.point.x, w.point.y))
+        check(model.selected == w.id, "clicking a wreck opens its card", model.selected ?? "nothing")
+        let set = D.collectibles["shipwrecks"]!, had = store.found(set)
+        store.toggleVisited(w.id); check(store.found(set) == had + 1, "ticking it counts"); store.toggleVisited(w.id)
+        await key("[", 33, .command); await wait()
+        check(model.selected == nil && model.filter == "set:shipwrecks", "Back returns to the set", "\(model.selected ?? "none"), \(model.filter ?? "none")")
+        await key("\u{1b}", 53); await wait()
+        check(model.filter == nil, "closing it puts the pins away")
+
         // your own pin
         let before = store.s.pins?.count ?? 0
         let id = store.addPin(x: 640, y: 540); model.open(.pin(id)); await wait(0.5)
