@@ -84,17 +84,35 @@ struct HandySection: View {
             return (l, n.p, n.d)
         }.sorted { $0.d < $1.d }
         if !near.isEmpty {
-            Section("Handy nearby") {
-                ForEach(near, id: \.l.id) { n in
-                    RowLink(value: Route.place(n.p.id)) {
-                        HStack(spacing: 12) {
-                            Badge(symbol: n.l.symbol, color: n.l.tint)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(n.p.name).lineLimit(1)
-                                Text("\(Trip.distance(n.d)) · \(n.l.one)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                        }
-                    }
+            Section("Handy nearby") { ForEach(near, id: \.l.id) { NearRow(l: $0.l, p: $0.p, d: $0.d) } }
+        }
+    }
+}
+
+// and the closest thing you haven't done yet of each kind, four at most
+struct TodoSection: View {
+    let at: CGPoint
+    var skip = ""
+    var set: String? = nil
+    @EnvironmentObject var store: Store
+    var body: some View {
+        let near = D.kinds(todo: true, spoilers: false).filter { $0.tick != nil && $0.id != set }.compactMap { l -> (l: Layer, p: Place, d: Double)? in
+            guard let n = Trip.closest((Finds.sets[l.id] ?? []).filter { $0.id != skip && store.s.visited[$0.id] == nil }, to: at, 1).first else { return nil }
+            return (l, n.p, n.d)
+        }.sorted { $0.d < $1.d }.prefix(4)
+        if !near.isEmpty { Section("To do nearby") { ForEach(near, id: \.l.id) { NearRow(l: $0.l, p: $0.p, d: $0.d) } } }
+    }
+}
+
+struct NearRow: View {
+    let l: Layer, p: Place, d: Double
+    var body: some View {
+        RowLink(value: Route.place(p.id)) {
+            HStack(spacing: 12) {
+                Badge(symbol: l.symbol, color: l.tint)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(p.name).lineLimit(1)
+                    Text("\(Trip.distance(d)) · \(l.one)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
         }

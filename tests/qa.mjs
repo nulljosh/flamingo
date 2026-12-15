@@ -93,6 +93,23 @@ for (const theme of ["light", "dark"]) {
   check((await page.locator('#sheetBody [data-set="gas"]').count()) === 1, `${theme}: "petrol" finds gas stations`)
   await page.click("#sClose")
 
+  // things to do: kinds with a tick, the closest from any place, and secrets behind the spoiler switch
+  await page.click('.chip[data-c="todo"]'); await page.waitForTimeout(300)
+  check((await page.locator("[data-set]").count()) === 15 && (await page.locator('[data-set="secret"]').count()) === 0, `${theme}: things to do lists 15 kinds and no secrets`)
+  await shot(page, `phone-todo-${theme}`)
+  await page.click('[data-set="hideout"]'); await page.waitForTimeout(800)
+  await shot(page, `phone-hideouts-${theme}`)
+  await page.locator("#sheetBody [data-hit]").first().click(); await page.waitForTimeout(150)
+  check((await page.textContent("#sheetBody .fine")).startsWith("1 of 40 cleared"), `${theme}: clearing a hideout counts`)
+  await page.locator("#sheetBody [data-hit]").first().click()
+  const chip = await page.locator('.chip[data-c="set:hideout"]').boundingBox()
+  check(chip.x >= 0 && chip.x + chip.width < 390, `${theme}: the chip that closes a set is in view`, JSON.stringify(chip))
+  await page.click("#sClose"); await page.click('.chip[data-c="set:hideout"]'); await page.evaluate(() => window.flamingo.openPlace("shore-court-garage")); await page.waitForTimeout(800)
+  check((await page.locator("#todo .row").count()) === 4, `${theme}: a place lists four things to do nearby`)
+  await page.click("#sClose"); await page.click("#searchBtn"); await page.fill("#q", "easter egg"); await page.waitForTimeout(250)
+  check((await page.locator('[data-set="secret"]').count()) === 0, `${theme}: secrets stay out of search`)
+  await page.click("#sClose")
+
   // plan a route through a region: numbered stops joined by a line, and the sheet lists them in order
   await page.evaluate(() => { location.hash = "region/port-gellhorn" }); await page.waitForTimeout(800)
   check((await page.locator("#sheetBody .letter").count()) === 0, `${theme}: a region's list has no stray numbers`)

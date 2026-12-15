@@ -138,6 +138,15 @@ final class Drive {
         check(model.filter == nil && model.selected == g.id, "a kind kept on the map can be clicked", "\(model.filter ?? "none"), \(model.selected ?? "nothing")")
         store.setOn(gas, false); await key("\u{1b}", 53); await wait()
 
+        // things to do: a hideout ticks off, and secrets wait for the spoiler switch
+        model.open(.layer("hideout")); await wait()
+        let den = Finds.sets["hideout"]![0]
+        check(ui.side == .cat("todo") && model.filter == "set:hideout", "things to do have their own place in the sidebar", String(describing: ui.side))
+        store.toggleVisited(den.id); check(store.seen(D.layers["hideout"]!) == 1, "clearing a hideout counts"); store.toggleVisited(den.id)
+        let eggs = { (on: Bool) in Search.run("easter egg", spoilers: on).contains { if case .layer(let l) = $0 { l.id == "secret" } else { false } } }
+        check(!eggs(false) && eggs(true), "secrets stay out of search until spoilers are on")
+        await key("\u{1b}", 53); await wait()
+
         // your own pin
         let before = store.s.pins?.count ?? 0
         let id = store.addPin(x: 640, y: 540); model.open(.pin(id)); await wait(0.5)

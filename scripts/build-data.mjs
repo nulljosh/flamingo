@@ -277,10 +277,11 @@ const regionOf = (x, y) => (regions.find(r => within(x, y, r.poly)) || regions.r
 // place's id, so it's one pin and one card.
 const plain = s => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "")
 const already = i => places.find(p => p.x != null && Math.hypot(p.x - i.x, p.y - i.y) < 2.5 && (plain(i.name).includes(plain(p.name)) || plain(p.name).includes(plain(i.name))))
+const doing = new Set(GROUPS.filter(g => g.todo).map(g => g.id))   // a race at a speedway is a pin of its own, not the speedway
 const rowsOf = l => {
   const rows = [], used = new Set()
   for (const i of spotsOf[l.id]) {
-    const p = i.name.startsWith(l.one + ",") ? null : already(i), id = p ? p.id : i.id
+    const p = doing.has(l.group) || i.name.startsWith(l.one + ",") ? null : already(i), id = p ? p.id : i.id
     if (!used.has(id)) { used.add(id); rows.push([id, p ? p.x : i.x, p ? p.y : i.y, p ? p.region : regionOf(i.x, i.y), p ? p.name : i.name]) }
   }
   return rows

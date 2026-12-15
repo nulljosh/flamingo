@@ -101,3 +101,11 @@ test("a kind of shop is found by its name and by what people call it", () => {
   const first = q => search(data, q).find(r => r.kind === "layer")?.item.id
   assert.deepEqual(["gas", "petrol", "ammunation", "respray", "cash machine", "haircut", "Pay n Spray"].map(first), ["gas", "gas", "guns", "spray", "atm", "hair", "spray"])
 })
+
+test("secrets stay out of search until spoilers are on", () => {
+  const kinds = o => search(data, "easter egg", o).filter(r => r.kind === "layer").map(r => r.item.id)
+  assert.deepEqual(kinds(), []); assert.deepEqual(kinds({ spoilers: true }), ["secret"])
+  const spots = [{ id: "secret:x", name: "Hidden Party Cave", set: "secret", x: 1, y: 1 }]
+  assert.deepEqual(search({ ...data, spots }, "hidden party cave").filter(r => r.kind === "spot"), [])
+  assert.equal(search({ ...data, spots }, "hidden party cave", { spoilers: true }).filter(r => r.kind === "spot").length, 1)
+})

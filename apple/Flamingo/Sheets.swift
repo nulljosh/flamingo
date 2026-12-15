@@ -170,7 +170,7 @@ struct LayerRow: View {
                 Badge(symbol: l.symbol, color: l.tint)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(l.name)
-                    Text("\(l.total) in Leonida\(store.isOn(l) ? " · on the map" : "")").font(.subheadline).foregroundStyle(.secondary)
+                    Text((l.tick.map { "\(store.seen(l)) of \(l.total) \($0.done.lowercased())" } ?? "\(l.total) in Leonida") + (store.isOn(l) ? " · on the map" : "")).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
         }
@@ -235,9 +235,9 @@ struct SearchScreen: View {
                     }
                     .padding(.vertical, 6)
                 }
-                Section("Shops & services") {
+                ForEach([true, false], id: \.self) { todo in Section(todo ? "Things to do" : "Shops & services") {
                     LazyVGrid(columns: cols, spacing: 12) {
-                        ForEach(D.data.layers) { l in
+                        ForEach(D.kinds(todo: todo, spoilers: store.s.spoilers)) { l in
                             TileLink(value: Route.layer(l.id)) {
                                 VStack(spacing: 6) {
                                     Badge(symbol: l.symbol, color: l.tint, size: Size.tile)
@@ -248,7 +248,7 @@ struct SearchScreen: View {
                         }
                     }
                     .padding(.vertical, 6)
-                }
+                } }
                 Section("Regions") { ForEach(D.data.regions) { RegionRow(r: $0) } }
                 Section { } footer: { Note(D.data.disclaimer) }
             } else {
@@ -280,7 +280,10 @@ struct SearchScreen: View {
                         }
                     }
                     if !places.isEmpty { Section("Places") { ForEach(places) { PlaceRow(p: $0, letter: lettered.firstIndex(of: $0.id).map { String(UnicodeScalar(65 + $0)!) }) } } }
-                    if !shops.isEmpty { Section("Shops & services") { ForEach(shops) { PlaceRow(p: $0, letter: lettered.firstIndex(of: $0.id).map { String(UnicodeScalar(65 + $0)!) }) } } }
+                    ForEach([true, false], id: \.self) { todo in
+                        let some = shops.filter { D.layers[$0.set ?? ""]?.todo == todo }
+                        if !some.isEmpty { Section(todo ? "Things to do" : "Shops & services") { ForEach(some) { PlaceRow(p: $0, letter: lettered.firstIndex(of: $0.id).map { String(UnicodeScalar(65 + $0)!) }) } } }
+                    }
                     if !regions.isEmpty { Section("Regions") { ForEach(regions) { RegionRow(r: $0) } } }
                     if !missions.isEmpty { Section("Missions") { ForEach(missions) { MissionRow(m: $0) } } }
                     if !colls.isEmpty { Section("Collectibles") { ForEach(colls) { CollectibleRow(c: $0) } } }
@@ -393,6 +396,7 @@ struct PlaceScreen: View {
             }
             if place.pinned {
                 NearbySection(at: place.point, count: 3, skip: place.id, set: place.set)
+                TodoSection(at: place.point, skip: place.id, set: place.set)
                 HandySection(at: place.point, skip: place.id, set: place.set)
             }
             if let parent = place.at.flatMap({ D.places[$0] }) { Section("Found at") { PlaceRow(p: parent) } }
@@ -405,7 +409,7 @@ struct PlaceScreen: View {
         .cardChrome()
         .onAppear {
             model.selected = place.id; model.focus(place)
-            if cat.shop { return }   // a shop from a search or a list leaves the map as it was
+            if let set = place.set, D.layers[set] != nil { return }   // from a search or another card the map stays as it was
             if place.set != nil { model.filter = place.cat } else if !store.isQA { store.remember(place: place.id) }
         }
     }
@@ -447,6 +451,8 @@ struct LeftScreen: View {
                 } header: { head("Missions", l.missions.count) }
             }
             if !l.sets.isEmpty { Section { ForEach(l.sets) { CollectibleRow(c: $0) } } header: { head("Collectibles", l.sets.count) } }
+            let todo = D.kinds(todo: true, spoilers: store.s.spoilers).filter { $0.tick != nil && store.seen($0) < $0.total }
+            if !todo.isEmpty { Section { ForEach(todo) { LayerRow(l: $0) } } header: { head("Things to do", todo.reduce(0) { $0 + $1.total - store.seen($1) }) } }
             ForEach(D.data.regions) { r in
                 let g = l.places.filter { $0.region == r.id }
                 if !g.isEmpty { Section { ForEach(g) { PlaceRow(p: $0) } } header: { head(r.name, g.count) } }
@@ -631,8 +637,9 @@ struct ListScreen: View {
                     let ms = D.data.missions.filter { $0.chapter == ch }
                     Section(store.chapterName(ms[0])) { ForEach(ms) { MissionRow(m: $0) } }
                 }
-            } else if cat.id == "service" {
-                ForEach(D.data.layerGroups) { g in Section(g.name) { ForEach(D.data.layers.filter { $0.group == g.id }) { LayerRow(l: $0) } } }
+            } else if cat.id == "service" || cat.id == "todo" {
+                ForEach(D.data.layerGroups.filter { ($0.todo == true) == (cat.id == "todo") }) { g in Section(g.name) { ForEach(D.kinds(todo: cat.id == "todo", spoilers: store.s.spoilers).filter { $0.group == g.id }) { LayerRow(l: $0) } } }
+                if cat.id == "todo", !store.s.spoilers { Section { } footer: { Note("Secrets and easter eggs are hidden. Turn on spoilers in Settings to see them.") } }
             } else if cat.id == "collectible" {
                 Section { ForEach(D.data.collectibles) { CollectibleRow(c: $0) } }
             } else {
@@ -656,7 +663,7 @@ struct ListScreen: View {
     @ViewBuilder func row(_ p: Place) -> some View { if cat.tick != nil { TickRow(p: p, cat: cat) } else { PlaceRow(p: p) } }
     var subtitle: String {
         cat.id == "mission" ? "\(D.data.missions.filter { store.s.done[$0.id] != nil }.count) of \(D.data.missions.count) done"
-            : cat.id == "service" ? "\(D.data.layers.reduce(0) { $0 + $1.total }.formatted()) in Leonida"
+            : ["service", "todo"].contains(cat.id) ? "\(D.kinds(todo: cat.id == "todo", spoilers: store.s.spoilers).reduce(0) { $0 + $1.total }.formatted()) in Leonida"
             : cat.id == "collectible" ? "\(D.data.collectibles.count) sets" : "\(D.data.places.filter { $0.cat == cat.id }.count) in Leonida"
     }
 }
@@ -664,13 +671,13 @@ struct ListScreen: View {
 // Every category on the map with its count, how many you've visited, and a switch. Show all / Hide all on top.
 struct LayersScreen: View {
     @EnvironmentObject var store: Store
-    var on: Int { D.data.layers.filter { store.isOn($0) }.count }
+    var on: Int { D.data.layers.filter { store.isOn($0) && (store.s.spoilers || $0.spoiler != true) }.count }
     var cats: [Category] { D.data.categories.filter { c in c.id != "people" && c.id != "vehicle" && D.pinned.contains { $0.cat == c.id } } }
     var body: some View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "square.3.layers.3d", color: Color.pink, title: "Layers", sub: "\(cats.filter { !store.s.hidden.contains($0.id) }.count) of \(cats.count) categories\(on > 0 ? " and \(on) kind\(on > 1 ? "s" : "") of shop" : "") on the map")
+                    Header(symbol: "square.3.layers.3d", color: Color.pink, title: "Layers", sub: "\(cats.filter { !store.s.hidden.contains($0.id) }.count) of \(cats.count) categories\(on > 0 ? " and \(on) extra\(on > 1 ? "s" : "")" : "") on the map")
                     HStack(spacing: 8) {
                         wide("Show all") { store.s.hidden = [] }
                         wide("Hide all") { store.s.hidden = cats.map(\.id); store.s.on = [] }
@@ -700,7 +707,7 @@ struct LayersScreen: View {
             } header: { Text("Categories") }
             ForEach(D.data.layerGroups) { g in
                 Section {
-                    ForEach(D.data.layers.filter { $0.group == g.id }) { l in
+                    ForEach(D.kinds(todo: g.todo == true, spoilers: store.s.spoilers).filter { $0.group == g.id }) { l in
                         Toggle(isOn: Binding(get: { store.isOn(l) }, set: { store.setOn(l, $0) })) {
                             HStack(spacing: 12) {
                                 Badge(symbol: l.symbol, color: store.isOn(l) ? l.tint : Color.gray.opacity(0.5))
@@ -712,7 +719,7 @@ struct LayersScreen: View {
                         }
                         .tint(.green)
                     }
-                } header: { Text(g.name) } footer: { if g.id == D.data.layerGroups.last?.id { Note("Shops show once you zoom in. Characters and vehicles show from their chips.") } }
+                } header: { Text(g.name) } footer: { if g.id == D.data.layerGroups.last?.id { Note("Shops and things to do show once you zoom in. Characters and vehicles show from their chips.") } }
             }
         }
         .cardChrome()
@@ -741,6 +748,7 @@ struct PinScreen: View {
                     TextField("A note: what's here, what to come back for", text: Binding(get: { index.flatMap { store.s.pins?[$0].note } ?? "" }, set: { v in if let i = index { store.s.pins?[i].note = v } }), axis: .vertical).lineLimit(3...6)
                 } footer: { Note("Only you see your pins. Sign in to keep them on every device.") }
                 NearbySection(at: CGPoint(x: pins[i].x, y: pins[i].y), count: 5)
+                TodoSection(at: CGPoint(x: pins[i].x, y: pins[i].y))
                 HandySection(at: CGPoint(x: pins[i].x, y: pins[i].y))
                 Section {
                     Button("Delete pin", role: .destructive) { store.s.pins?.remove(at: i); model.route = nil; model.selected = nil }

@@ -69,6 +69,7 @@ final class Store: ObservableObject {
     func addPin(x: Double, y: Double) -> String { let p = MyPin(id: "u\(Int(Date().timeIntervalSince1970 * 1000))", name: "My pin", note: "", x: x, y: y, at: Store.nowMs); s.pins = (s.pins ?? []) + [p]; return p.id }
     func remember(place id: String) { s.recentP = Array(([id] + (s.recentP ?? []).filter { $0 != id }).prefix(6)) }
     var isQA: Bool { qa }
+    func seen(_ l: Layer) -> Int { (Finds.sets[l.id] ?? []).filter { s.visited[$0.id] != nil }.count }
     func isOn(_ l: Layer) -> Bool { s.on?.contains(l.id) == true }
     func setOn(_ l: Layer, _ on: Bool) { s.on = (s.on ?? []).filter { $0 != l.id } + (on ? [l.id] : []) }
     func reset() { s.visited = [:]; s.done = [:]; s.found = [:] }

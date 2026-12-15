@@ -88,7 +88,7 @@ test("collectible pins: every set is complete, ids are its own, and they sit whe
 
 test("the map credits its sources", () => { assert.match(d.credits, /gtadb/i); assert.match(d.credits, /GTAVIMap/); assert.match(items.source, /GTAVIMap/) })
 
-test("shops and services: every layer is complete, ids are its own or a place's, and they're on dry land", () => {
+test("shops and things to do: every layer is complete, ids are its own or a place's, and they're on dry land", () => {
   const places = new Map(d.places.map(p => [p.id, p])), seen = new Set()
   assert.deepEqual(spots.sets.map(s => s.id), d.layers.map(l => l.id))
   for (const l of d.layers) {
@@ -99,6 +99,7 @@ test("shops and services: every layer is complete, ids are its own or a place's,
       if (p) assert.deepEqual([x, y, name], [p.x, p.y, p.name]); else { assert.ok(id.startsWith(l.id + ":"), id); assert.ok(!seen.has(id), id); seen.add(id) }
       assert.ok(name && d.regions.some(r => r.id === region), id)
     }
+    if (["fish", "relic", "coin"].includes(l.id)) continue   // these belong in the water
     const wet = rows.filter(([, x, y]) => !shapes.some(s => inside([x, y], s) || near([x, y], s, 8)))
     assert.ok(wet.length <= rows.length * .03, `${l.id}: ${wet.length} in the water`)
   }

@@ -35,7 +35,7 @@ struct SettingsView: View {
                         })) { HStack(spacing: 12) { Badge(symbol: c.symbol, color: c.tint, size: 30); Text(c.name) } }
                     }
                 } header: { Text("Show on the map") } footer: { Note("Characters and vehicles show from their chips, or on the place they belong to.") }
-                Section { Toggle(isOn: $store.s.spoilers) { row("Show mission and chapter names", "Off until you've played them") } } header: { Text("Spoilers") }
+                Section { Toggle(isOn: $store.s.spoilers) { row("Show mission names and secrets", "Off until you've played them") } } header: { Text("Spoilers") }
                 Section {
                     ShareLink(item: exportURL()) { Text("Export progress") }
                     Button(role: .destructive) { confirmReset = true } label: { Text("Reset progress") }

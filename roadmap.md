@@ -100,6 +100,13 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Only pins on screen are drawn, and the web app says so when a save fails.
 - Four older WAiNK pins moved to their real spots.
 
+## 7.0.0 (2026-12-15): things to do
+- 1,564 things to do in 16 kinds: races and time trials, drone races, gang hideouts, fishing spots, nine rare animals, golf, random encounters, safes, relics, doubloons, rare vehicles, car parts, magazines, street art, book swaps and secrets.
+- Everything you can finish has a tick that says what you did ("Cleared", "Won", "Caught"), kept and synced like every other tick.
+- "To do nearby" on every place and pin: the closest unfinished thing of four different kinds.
+- Secrets and easter eggs are behind the spoiler switch, on the map and in search.
+- What's left counts them.
+
 ## 6.0.0 (2026-12-15): the whole state
 - 1,139 shops and services in 22 kinds, from GTAVIMap: gas, Pay 'n' Spray, mod shops, garages, chargers, ATMs, banks, guns, clothes, food, bars, trains and more. They stay off the map until you pick a kind, and any kind can be kept on with everything else from Layers.
 - "Handy nearby" on every place and every pin of your own: the closest gas, Pay 'n' Spray, gun store, ATM and mod shop, with distances.
@@ -116,7 +123,7 @@ Robberies, what's near, what's left, sync that merges, the Mac app, and collecti
 ### v6 The whole state (done)
 Shops and services as layers, and the closest of each from any pin.
 
-### v7 Things to do
+### v7 Things to do (done)
 Races, gang hideouts, fishing, sunken treasure, safes, cars worth finding and random encounters, with ticks where the game has an end to them. Easter eggs stay behind the spoiler switch.
 
 ### v8 Everyone

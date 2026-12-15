@@ -68,6 +68,12 @@ final class Tour: XCTestCase {
         check((keep.value as? String) == "1", "its switch turns on"); close()
         tap(app.buttons["All"].firstMatch, "All, with shops kept on")
 
+        // things to do: hideouts with a tick, secrets left out
+        tap(app.buttons["Things to do"].firstMatch, "Things to do"); shot("todo")
+        check(!button("Secrets & easter eggs").exists, "secrets wait for the spoiler switch"); tap(button("Gang hideouts"), "Gang hideouts")
+        check(text("40 in Leonida").waitForExistence(timeout: 5), "hideouts open"); shot("hideouts"); close()
+        tap(app.buttons["All"].firstMatch, "All, after hideouts")
+
         // a place card: visited, saved, what's near
         tap(app.buttons["Search"].firstMatch, "Search for a place")
         let field = app.textFields.firstMatch; tap(field, "the search field"); field.typeText("shore court"); shot("search")

@@ -83,7 +83,7 @@ final class MacUI: ObservableObject {
         case .region(let id): side = .region(id)
         case .list(let id) where id != "mission": side = .cat(id)
         case .collectible: side = .cat("collectible")
-        case .layer: side = .cat("service")
+        case .layer(let id): side = .cat(D.layers[id]?.todo == true ? "todo" : "service")
         case .place(let id) where D.places[id]?.set != nil: if let set = D.places[id]?.set, D.layers[set] == nil { side = .cat("collectible") }
         case .left: side = .left
         case nil: if side != .story { side = .map; model.filter = nil }
@@ -183,7 +183,8 @@ struct Sidebar: View {
                 Label("Map", systemImage: "map").tag(MacUI.Side.map)
                 Label("Story", systemImage: "checklist").badge(Text("\(D.data.missions.filter { store.s.done[$0.id] != nil }.count)/\(D.data.missions.count)")).tag(MacUI.Side.story)
                 Label("Collectibles", systemImage: "sparkles").badge(Text("\(D.data.collectibles.reduce(0) { $0 + store.found($1) })/\(D.data.collectibles.reduce(0) { $0 + $1.total })")).tag(MacUI.Side.cat("collectible"))
-                Label("Shops & services", systemImage: "basket.fill").badge(Text(D.data.layers.reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("service"))
+                Label("Things to do", systemImage: "flag.2.crossed.fill").badge(Text(D.kinds(todo: true, spoilers: store.s.spoilers).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("todo"))
+                Label("Shops & services", systemImage: "basket.fill").badge(Text(D.kinds(todo: false, spoilers: true).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("service"))
                 Label("What's left", systemImage: "circle.dashed").tag(MacUI.Side.left)
             }
             Section("Regions") {

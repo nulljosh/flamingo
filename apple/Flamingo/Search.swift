@@ -76,16 +76,16 @@ enum Search {
             if s > 0 { out.append((.collectible(c), s, c.name)) }
         }
         // a kind of shop by its name or what else people call it, then single shops by name
-        for l in D.data.layers {
+        for l in D.data.layers where spoilers || l.spoiler != true {
             let s = max(score(l.name, q), score(l.one, q), (" " + norm(l.also)).contains(" " + q) ? 55 : 0)
             if s > 0 { out.append((.layer(l), s + 5, l.name)) }
         }
-        for p in D.shops {
+        for p in D.shops where spoilers || D.layers[p.set ?? ""]?.spoiler != true {
             let s = score(p.name, q) * 0.9
             if s > 0 { out.append((.shop(p), s, p.name)) }
         }
         if out.isEmpty {
-            for l in D.data.layers where near(l.name, q) { out.append((.layer(l), 10, l.name)) }
+            for l in D.data.layers where near(l.name, q) && (spoilers || l.spoiler != true) { out.append((.layer(l), 10, l.name)) }
             for r in D.data.regions where near(r.name, q) { out.append((.region(r), 10, r.name)) }
             for p in D.data.places where near(p.name, q) { out.append((.place(p), 10, p.name)) }
             for c in D.data.collectibles where near(c.name, q) { out.append((.collectible(c), 10, c.name)) }

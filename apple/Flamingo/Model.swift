@@ -125,11 +125,13 @@ struct Layer: Decodable, Identifiable, Hashable {
     let id, group, name, one, color, symbol, also, note: String
     let total: Int
     let tick: Category.Tick?
+    let spoiler: Bool?   // secrets stay hidden until spoilers are on
+    var todo: Bool { D.todoGroups.contains(group) }
     var cat: String { "set:\(id)" }
     var tint: Color { Color(hex: color) }
     var shortName: String { String(name.split(separator: "&")[0]).trimmingCharacters(in: .whitespaces) }
 }
-struct LayerGroup: Decodable, Identifiable, Hashable { let id, name: String }
+struct LayerGroup: Decodable, Identifiable, Hashable { let id, name: String; let todo: Bool? }
 
 // Collectibles (web/data/items.json) and shops (spots.json): per set, one row for each: id, x, y, region, name. Each is a pin
 // like any place, in a category of its own, and its tick is kept with the visited places, as on the web. A row with a
@@ -163,10 +165,13 @@ enum D {
     static let cats: [String: Category] = Dictionary(uniqueKeysWithValues: data.categories.map { ($0.id, $0) } + data.collectibles.filter { $0.pre != nil }.map {
         ($0.cat, Category(id: $0.cat, name: $0.name, one: $0.one ?? $0.name, color: "#ff9500", symbol: "sparkles", tick: .init(todo: "Mark found", done: "Found"))) }
         + data.layers.map { ($0.cat, Category(id: $0.cat, name: $0.name, one: $0.one, color: $0.color, symbol: $0.symbol, tick: $0.tick)) }
-        + [("service", Category(id: "service", name: "Shops & services", one: "Service", color: "#0a84ff", symbol: "basket.fill", tick: nil))])
+        + [("service", Category(id: "service", name: "Shops & services", one: "Service", color: "#0a84ff", symbol: "basket.fill", tick: nil)),
+           ("todo", Category(id: "todo", name: "Things to do", one: "Thing to do", color: "#d6246e", symbol: "flag.2.crossed.fill", tick: nil))])
     static let regions: [String: Region] = Dictionary(uniqueKeysWithValues: data.regions.map { ($0.id, $0) })
     static let places: [String: Place] = Dictionary(uniqueKeysWithValues: (data.places + Finds.sets.values.flatMap { $0 }.filter { $0.set != nil }).map { ($0.id, $0) })
     static let missions: [String: Mission] = Dictionary(uniqueKeysWithValues: data.missions.map { ($0.id, $0) })
+    static let todoGroups = Set(data.layerGroups.filter { $0.todo == true }.map(\.id))
+    static func kinds(todo: Bool, spoilers: Bool) -> [Layer] { data.layers.filter { $0.todo == todo && (spoilers || $0.spoiler != true) } }
     static let layers: [String: Layer] = Dictionary(uniqueKeysWithValues: data.layers.map { ($0.id, $0) })
     static let shops: [Place] = data.layers.flatMap { Finds.sets[$0.id] ?? [] }.filter { $0.set != nil }   // for search
     static let collectibles: [String: Collectible] = Dictionary(uniqueKeysWithValues: data.collectibles.map { ($0.id, $0) })

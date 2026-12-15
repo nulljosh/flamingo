@@ -389,7 +389,7 @@ struct MapLayer: View, Animatable {
     // what search found; otherwise the filter's own pins, or the places and any shops kept on the map; plus the one that's open
     var pool: [Place] {
         var pins = hits.map { $0.compactMap { D.places[$0] } } ?? D.pins(for: filter)
-        if hits == nil, filter == nil, let on = st.on, !on.isEmpty { pins += on.flatMap { Finds.sets[$0] ?? [] }.filter { $0.set != nil } }
+        if hits == nil, filter == nil, let on = st.on, !on.isEmpty { pins += on.filter { st.spoilers || D.layers[$0]?.spoiler != true }.flatMap { Finds.sets[$0] ?? [] }.filter { $0.set != nil } }
         guard let id = selected, let p = D.places[id], p.pinned, !pins.contains(where: { $0.id == id }) else { return pins }
         return pins + [p]
     }
@@ -500,17 +500,21 @@ struct Chips: View {
     @EnvironmentObject var model: MapModel
     static let ids = ["robbery", "safehouse", "store", "business", "activity", "landmark", "race", "nature", "waink", "weapons", "transport", "vehicle", "people"]
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollViewReader { strip in ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip(nil, "All", nil, nil)
+                chip(nil, "All", nil, nil).id("all")
                 if let f = model.filter, f.hasPrefix("set:"), let c = D.cats[f] { chip(c.id, c.name, c.symbol, c.tint, closes: true) }
                 Button { model.filter = nil; model.open(.list("collectible")) } label: { face("Collectibles", "sparkles", Color(hex: "#ff9500"), on: false) }.buttonStyle(.plain)
                 Button { model.filter = nil; model.open(.list("service")) } label: { face("Services", "basket.fill", Color(hex: "#0a84ff"), on: false) }.buttonStyle(.plain)
+                Button { model.filter = nil; model.open(.list("todo")) } label: { face("Things to do", "flag.2.crossed.fill", Color(hex: "#d6246e"), on: false) }.buttonStyle(.plain)
                 ForEach(Self.ids.compactMap { D.cats[$0] }) { c in chip(c.id, c.shortName, c.symbol, c.tint) }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
         .noEdgeShade()
+        // the chip that takes a set off the map sits next to "All": bring it into view
+        .onChange(of: model.filter) { f in if f?.hasPrefix("set:") == true { strip.scrollTo("all", anchor: .leading) } }
+        }
     }
     func chip(_ id: String?, _ title: String, _ symbol: String?, _ color: Color?, closes: Bool = false) -> some View {
         let on = model.filter == id
