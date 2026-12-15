@@ -13,13 +13,20 @@ trap cleanup EXIT
 mkdir "$WORK/Payload"; ditto -x -k "$ZIP" "$WORK/Payload"; APP="$WORK/Payload/Flamingo.app"
 [ "$(defaults read "$APP/Info.plist" CFBundleIdentifier)" = com.nulljosh.flamingo ] || { echo "not Flamingo"; exit 1; }
 VERSION=$(defaults read "$APP/Info.plist" CFBundleShortVersionString)
-security create-keychain -p "$KP" "$KC"; security unlock-keychain -p "$KP" "$KC"
-security import "$KEYS/ios/dist.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/codesign > /dev/null
-security import "$KEYS/wwdr-g3.cer" -k "$KC" > /dev/null   # Apple's own, which the two certificates hang from
-security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
-security list-keychains -d user -s "$KC" $BEFORE
-WHO=$(security find-identity -v -p codesigning "$KC" | awk '/Apple Distribution/ {print $2; exit}')
-[ -n "$WHO" ] || { echo "no Apple Distribution certificate"; exit 1; }
+# On macOS 13 a new keychain sometimes can't find Apple's chain, however long you wait, so each one is tried on a small file first
+keys() {
+  security list-keychains -d user -s $BEFORE; security delete-keychain "$KC" 2>/dev/null || true
+  KC="$WORK/sign$(uuidgen).keychain-db"   # a new name each time: a bad one is remembered by its path
+  security create-keychain -p "$KP" "$KC"; security unlock-keychain -p "$KP" "$KC"; security set-keychain-settings "$KC"   # stays open during the build
+  security import "$KEYS/ios/dist.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/codesign > /dev/null
+  security import "$KEYS/wwdr-g3.cer" -k "$KC" > /dev/null   # Apple's own, which the certificates hang from
+  security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
+  security list-keychains -d user -s "$KC" $BEFORE
+  WHO=$(security find-identity -v -p codesigning "$KC" | awk '/Apple Distribution/ {print $2; exit}')
+  [ -n "$WHO" ] || { echo "a signing certificate is missing"; exit 1; }
+  cp /bin/ls "$WORK/try"; codesign --force -s "$WHO" "$WORK/try" 2> /dev/null && echo "keychain ready after $n"
+}
+for n in 1 2 3 4 5 6 7 8 9 10; do keys && break; [ $n = 10 ] && { echo "codesign can't use the certificate"; exit 1; }; done
 cp "$PROFILE" "$APP/embedded.mobileprovision"; xattr -cr "$APP"
 security cms -D -i "$PROFILE" > "$WORK/p.plist"; plutil -extract Entitlements xml1 -o "$WORK/e.plist" "$WORK/p.plist"
 find "$APP" \( -name "*.framework" -o -name "*.dylib" \) -prune -exec codesign --force --timestamp -s "$WHO" {} \;

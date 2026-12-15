@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the Mac app for Intel and Apple silicon, signs it for the Mac App Store and makes the package to upload:
-#   scripts/appstore-mac.sh [out folder]
+#   scripts/appstore-mac.sh [out folder]      BUILT=<Flamingo.app> signs a release build you already have
 # Needs Apple Distribution and installer certificates and the profile (folders below). It doesn't upload or submit anything.
 set -euo pipefail
 cd "$(dirname "$0")/../apple"
@@ -12,21 +12,31 @@ cleanup() { security list-keychains -d user -s $BEFORE; security delete-keychain
 trap cleanup EXIT
 
 # the certificates first, so a missing one doesn't cost a build
-security create-keychain -p "$KP" "$KC"; security unlock-keychain -p "$KP" "$KC"
-security import "$KEYS/ios/dist.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/codesign > /dev/null
-security import "$KEYS/temida/installer.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/productbuild -T /usr/bin/productsign > /dev/null
-security import "$KEYS/wwdr-g3.cer" -k "$KC" > /dev/null   # Apple's own, which the two certificates hang from
-security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
-security list-keychains -d user -s "$KC" $BEFORE
-WHO=$(security find-identity -v -p codesigning "$KC" | awk '/Apple Distribution/ {print $2; exit}')
-INST=$(security find-identity -v "$KC" | awk -F'"' '/Mac Developer Installer/ {print $2; exit}')
-[ -n "$WHO" ] && [ -n "$INST" ] || { echo "a signing certificate is missing"; exit 1; }
+# On macOS 13 a new keychain sometimes can't find Apple's chain, however long you wait, so each one is tried on a small file first
+keys() {
+  security list-keychains -d user -s $BEFORE; security delete-keychain "$KC" 2>/dev/null || true
+  KC="$WORK/sign$(uuidgen).keychain-db"   # a new name each time: a bad one is remembered by its path
+  security create-keychain -p "$KP" "$KC"; security unlock-keychain -p "$KP" "$KC"; security set-keychain-settings "$KC"   # stays open during the build
+  security import "$KEYS/ios/dist.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/codesign > /dev/null
+  security import "$KEYS/temida/installer.p12" -k "$KC" -P "$(cat "$PASS")" -T /usr/bin/productbuild -T /usr/bin/productsign > /dev/null
+  security import "$KEYS/wwdr-g3.cer" -k "$KC" > /dev/null   # Apple's own, which the certificates hang from
+  security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
+  security list-keychains -d user -s "$KC" $BEFORE
+  WHO=$(security find-identity -v -p codesigning "$KC" | awk '/Apple Distribution/ {print $2; exit}')
+  INST=$(security find-identity -v "$KC" | awk -F'"' '/Mac Developer Installer/ {print $2; exit}')
+  [ -n "$WHO" ] && [ -n "$INST" ] || { echo "a signing certificate is missing"; exit 1; }
+  cp /bin/ls "$WORK/try"; codesign --force -s "$WHO" "$WORK/try" 2> /dev/null && echo "keychain ready after $n"
+}
+for n in 1 2 3 4 5 6 7 8 9 10; do keys && break; [ $n = 10 ] && { echo "codesign can't use the certificate"; exit 1; }; done
 
 echo "1. build"
-"${XCODEGEN:-xcodegen}" > /dev/null
-xcodebuild build -quiet -scheme FlamingoMac -configuration Release -destination "generic/platform=macOS" -derivedDataPath "$WORK/dd" \
-  COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= 2>&1 | grep -E "error:|BUILD" || true
-APP="$WORK/Flamingo.app"; ditto "$WORK/dd/Build/Products/Release/Flamingo.app" "$APP"
+APP="$WORK/Flamingo.app"
+if [ -n "${BUILT:-}" ]; then ditto "$BUILT" "$APP"; else
+  "${XCODEGEN:-xcodegen}" > /dev/null
+  xcodebuild build -quiet -scheme FlamingoMac -configuration Release -destination "generic/platform=macOS" -derivedDataPath "$WORK/dd" \
+    COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= 2>&1 | grep -E "error:|BUILD" || true
+  ditto "$WORK/dd/Build/Products/Release/Flamingo.app" "$APP"
+fi
 VERSION=$(defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString)
 [ "$(lipo -archs "$APP/Contents/MacOS/Flamingo" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ] || { echo "not a universal build"; exit 1; }
 
