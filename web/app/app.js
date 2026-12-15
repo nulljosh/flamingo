@@ -46,8 +46,15 @@ async function loadSets(file, wait = 3000) {
   }
   if (file === "spots") data.spots = r.sets.flatMap(s => sets[s.id].filter(p => p.set))   // for search
   const v = top()
+  const away = document.body.classList.contains("on-page")   // in Story or Settings; the sheet comes back with the map
+  if (away) return
   if (v && hasPins(v) && r.sets.some(s => s.id === v.id)) { showSheet(); zoomToSet(v.id) }
   else if (v?.type === "place" && file === "spots") drawPlace(v)   // its "Handy nearby" was waiting for these
+  else if (v?.type === "search" && file === "spots") drawSearch(v)
+  else if (v?.type === "pin" && file === "spots") {   // beside its name and note, which may be being typed
+    const pin = (st.pins || []).find(p => p.id === v.id)
+    if (pin) { body.querySelector(".fine").insertAdjacentHTML("beforebegin", handyHTML(pin)); wire() }
+  }
   else if (!v && location.hash.startsWith("#place/")) route()   // a link to one of them, opened before they loaded
   queue()
 }
@@ -409,7 +416,7 @@ function visible(p) {
   if (trip) return trip.ids.includes(p.id)
   if (filter?.startsWith("set:")) return !(cat[filter].tick && st.hideVisited && st.visited[p.id])   // the pool is that set already
   if (filter) return p.cat === filter
-  if (onIds.has(p.id)) return !(cat[p.cat].tick && st.hideVisited && st.visited[p.id])
+  if (onIds.has(p.id)) return !(st.hideVisited && st.visited[p.id] && (!p.set || cat[p.cat].tick))
   if (p.set) return false
   if (st.hidden.includes(p.cat)) return false
   if (st.hideVisited && st.visited[p.id]) return false
@@ -540,7 +547,8 @@ function drawChips() {
 // A set's pins, fitted in the map. For shops, stay put when some are already in view: you want the one near you.
 function zoomToSet(id) {
   if (!sets[id]) return
-  const { w, h } = size(), room = h - (innerWidth < 900 ? sheetH() : 0), near = p => { const x = view.x + p.x * view.s, y = view.y + p.y * view.s; return x > 20 && y > 70 && x < w - 20 && y < room - 20 }
+  const { w, h } = size(), room = h - (innerWidth < 900 ? sheetH() : 0), L = w >= 900 && document.body.classList.contains("sheet-open") ? 410 : 20,
+    near = p => { const x = view.x + p.x * view.s, y = view.y + p.y * view.s; return x > L && y > 70 && x < w - 20 && y < room - 20 }
   if (cat[`set:${id}`].plain && view.s / fitS > OVERVIEW && sets[id].some(near)) return queue()
   zoomToItems(sets[id], innerWidth < 900 ? sheetH() + 116 : 0)
 }
@@ -617,7 +625,10 @@ function openPlace(id, { fromMap = false } = {}) {
     stack.length = 0; stack.push({ type: setType(p.set), id: p.set })
   } else {
     remember("recentP", id, 6)
-    if (fromMap || top()?.type === "place") stack.length = 0
+    // some places are shops too: from their kind's pins or another card, back goes where you were
+    const kind = filter?.startsWith("set:") && sets[filter.slice(4)]?.includes(p) ? filter.slice(4) : null
+    if (fromMap) { stack.length = 0; if (kind) stack.push({ type: setType(kind), id: kind }) }
+    else if (top()?.type === "place" && !data.layers.some(l => sets[l.id]?.includes(p))) stack.length = 0
   }
   push({ type: "place", id })
   if (p.x != null) focus(p.x, p.y)
@@ -671,7 +682,8 @@ function drawSearch(v) {
   } else {
     const res = search(data, v.q, { spoilers: st.spoilers })
     const mineHit = myPins().filter(p => norm(p.name + " " + p.note).includes(norm(v.q)))
-    hits = res.filter(r => (r.kind === "place" || r.kind === "spot") && r.item.x != null).slice(0, 26).map(r => r.item.id)
+    // the places first, so a town's own shops don't take all the letters
+    hits = ["place", "spot"].flatMap(k => res.filter(r => r.kind === k && r.item.x != null)).slice(0, 26).map(r => r.item.id)
     if (!hits.length) hits = null
     queue()
     if (!res.length && !mineHit.length) body.innerHTML = `<div class="empty"><b>No results</b>Nothing in Leonida matches “${esc(v.q)}”.${st.spoilers ? "" : "<br>Mission names are hidden. Turn on spoilers in Settings to search them."}</div>`

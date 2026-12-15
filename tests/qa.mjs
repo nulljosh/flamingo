@@ -91,7 +91,17 @@ for (const theme of ["light", "dark"]) {
   check((await page.evaluate(() => JSON.parse(localStorage["flamingo.v1"]).on.length)) === 0, `${theme}: Layers takes it off again`)
   await page.click("#sClose"); await page.click("#searchBtn"); await page.fill("#q", "petrol"); await page.waitForTimeout(250)
   check((await page.locator('#sheetBody [data-set="gas"]').count()) === 1, `${theme}: "petrol" finds gas stations`)
+  await page.fill("#q", "ocean beach"); await page.waitForTimeout(250)
+  const unlettered = await page.evaluate(() => [...document.querySelectorAll("#sheetBody .sec")].find(s => s.textContent === "Places").nextElementSibling.querySelectorAll(".row b:not(:has(.letter))").length)
+  check(unlettered === 0, `${theme}: a search letters the places before the shops`, `${unlettered} places without a letter`)
+  await page.fill("#q", "247 gas west kalaga"); await page.waitForTimeout(250)
+  check((await page.locator("#sheetBody .row b").allInnerTexts()).filter(x => x.endsWith("247 Gas, West Kalaga")).length === 1, `${theme}: a shop that's also a place is listed once`)
   await page.click("#sClose")
+  // a place that's also a gun store: back goes to the gun stores, and it stays hidden once it's visited
+  await page.evaluate(() => { location.hash = "layer/guns" }); await page.waitForTimeout(700)
+  await page.click('#sheetBody [data-place="rodgers-ranch"]'); await page.waitForTimeout(500); await page.click("#sBack"); await page.waitForTimeout(300)
+  check((await page.textContent("#sheetBody h2")) === "Gun stores", `${theme}: back from a place that's a shop goes to its list`)
+  await page.click("#sClose"); await page.click('.chip[data-c="set:guns"]'); await page.waitForTimeout(300)
 
   // plan a route through a region: numbered stops joined by a line, and the sheet lists them in order
   await page.evaluate(() => { location.hash = "region/port-gellhorn" }); await page.waitForTimeout(800)
@@ -233,6 +243,18 @@ for (const theme of ["light", "dark"]) {
   await ctx.close()
 }
 
+// a slow connection: the shops arrive late, after you've moved on
+{
+  const ctx = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" }), page = await ctx.newPage()
+  await page.addInitScript(() => localStorage.setItem("flamingo.v1", JSON.stringify({ hinted: true, pins: [{ id: "u1", name: "Stash", note: "", x: 640, y: 540, at: 1 }] })))
+  await page.route("**/spots.json*", async r => { await new Promise(f => setTimeout(f, 3000)); await r.continue() })
+  await page.goto(`${base}/app/#layer/gas`); await page.waitForTimeout(800); await page.click("#tabStory"); await page.waitForTimeout(4000)
+  check(!(await page.isVisible("#sheet.open")) && (await page.evaluate(() => location.hash)) === "#story", "slow: shops that load late stay off the Story page")
+  await page.goto("about:blank"); await page.goto(`${base}/app/`); await page.waitForTimeout(700); await page.click("#searchBtn"); await page.click('[data-pin="u1"]'); await page.waitForTimeout(300)
+  const early = await page.locator("#handy").count(); await page.waitForTimeout(4000)
+  check(early === 0 && (await page.locator("#handy .row").count()) === 5, "slow: your pin's closest shops fill in when they load", `${early}`)
+  await ctx.close()
+}
 // desktop: the sheet is a left panel
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "light" })

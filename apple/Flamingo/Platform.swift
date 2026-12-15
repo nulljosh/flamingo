@@ -173,3 +173,20 @@ enum Haptics {
         #endif
     }
 }
+
+#if os(macOS)
+// The search box takes the keyboard. Asking SwiftUI isn't always enough: when the sidebar keeps it, or gets it back as the
+// window comes to the front, the letters you type pick regions there.
+enum SearchBox {
+    private static func field(in v: NSView) -> NSTextField? {
+        if let f = v as? NSTextField, f.isEditable, !f.isHidden { return f }
+        for s in v.subviews { if let f = field(in: s) { return f } }
+        return nil
+    }
+    static func focus(_ window: NSWindow? = nil) {
+        guard let w = window ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }), !(w.firstResponder is NSTextView),
+              let v = w.contentView, let f = field(in: v), w.makeFirstResponder(f) else { return }
+        if let e = w.firstResponder as? NSTextView { e.setSelectedRange(NSRange(location: e.string.utf16.count, length: 0)) }   // keep what's typed
+    }
+}
+#endif

@@ -17,17 +17,20 @@
 
 It runs in the browser on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is waiting for Apple's review. Both are built from `apple/`.
 
+<p align="center"><img src="docs/architecture.svg" width="400" alt="How Flamingo is built: open map data goes through one script into the data files every app uses"> <img src="docs/timeline.svg" width="400" alt="Every big release so far, and what is next"></p>
+
 ## Develop
 ```
 python3 -m http.server 8790 -d web    # then open localhost:8790/app/
 node scripts/build-data.mjs           # rebuild the map data
+node scripts/pictures.mjs              # redraw the two pictures above
 node --test tests/*.test.mjs          # unit and data tests
 node tests/qa.mjs                     # the app in headless Chrome
 scripts/mac-shots.sh <app> <folder>   # pictures of every Mac screen
 scripts/release-mac.sh                # a signed, notarized Flamingo.dmg
 ```
 
-What's next is in [roadmap.md](roadmap.md). Found a wrong pin? Email [info@jaybulb.com](mailto:info@jaybulb.com?subject=Flamingo).
+What's next is in [the roadmap](docs/roadmap.md). Found a wrong pin? Email [info@jaybulb.com](mailto:info@jaybulb.com?subject=Flamingo).
 
 ## Credits
 Map shapes and many pin positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), [map.gtadb.org](https://map.gtadb.org), traced, simplified and regrouped into six regions. Pins are approximate.

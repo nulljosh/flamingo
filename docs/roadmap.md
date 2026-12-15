@@ -111,6 +111,8 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Search finds kinds by what people call them ("petrol", "haircut") and single shops by name.
 - A shop we already had as a place is the same pin and the same card, not a second one.
 - ATMs and chargers have no name in the source, so they take their neighbourhood's from GTADB.
+- From a code review and a filmed QA of the Mac app: typing in the Mac search always goes to the search box, not the sidebar; search letters the places before the shops; Back from a shop's card goes where you were; a deleted pin closes its card; shops that load late no longer open over Story; two gas and gun store pins moved to their real spots.
+- `scripts/pictures.mjs` draws the README's architecture and timeline pictures from the map data.
 
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned twice on 2026-12-15: after launch, and again for v6 to v10 once the shop and activity data turned out to be usable and GTA Online had no date.

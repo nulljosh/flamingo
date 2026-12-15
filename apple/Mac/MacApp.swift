@@ -104,7 +104,7 @@ struct MacRoot: View {
 
     var body: some View {
         NavigationSplitView {
-            Sidebar().navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
+            Sidebar().navigationSplitViewColumnWidth(min: 220, ideal: 256, max: 320)
         } detail: {
             ZStack {
                 HStack(spacing: 0) {

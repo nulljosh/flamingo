@@ -30,7 +30,7 @@ shot finds -qaRoute collectible/cocaine-flamingos
 shot find -qaRoute place/fl:003
 shot shops -qaSide cat/service
 shot gas -qaRoute layer/gas
-shot shops-on -qaShops -qaZoom 720,640,4
+shot shops-on -qaZoom 720,640,4 -qaShops   # in this order: macOS pairs up the arguments, and opens one left over as a file
 shot layers -qaRoute layers
 shot left -qaSide left -qaVisited
 shot story -qaSide story -qaVisited

@@ -140,7 +140,7 @@ const P = [
   ["gellhorn-raceway","Gellhorn International Raceway","race","port-gellhorn",292,510,"confirmed","Race track outside town."],
   ["gellhorn-outfitters","Gellhorn Outfitters","weapons","port-gellhorn",291,394,"confirmed","Ammu-Nation in Port Gellhorn."],
   ["gellhorn-fun-fair","Gellhorn Fun Fair","waink","port-gellhorn",305.6,448,"confirmed","A WAiNK scan at the fairground."],
-  ["rodgers-ranch","Rodgers Ranch & Shooting Range","weapons","port-gellhorn",421,320,"confirmed","North-east of Port Gellhorn, in Kelly County."],
+  ["rodgers-ranch","Rodgers Ranch & Shooting Range","weapons","port-gellhorn",343.7,358.8,"confirmed","North-east of Port Gellhorn, in Kelly County."],
   ["thrillbilly-mud-club","Thrillbilly Mud Club","race","port-gellhorn",477,344,"confirmed","Mud racing off Route 32, Kelly County."],
   // Ambrosia
   ["ambrosia-town","Ambrosia","district","ambrosia",551,394,"confirmed","Company town under the refinery's smoke."],
@@ -162,7 +162,7 @@ const P = [
   ["kalaga-reservoir","Kalaga Reservoir","nature","mount-kalaga",552,211,"confirmed","Reservoir in the park."],
   ["jutting-cliff","Jutting Cliff","meditation","mount-kalaga",550,175,"confirmed","Meditation spot just north of Kalaga Reservoir."],
   ["lawton-paper-mill","Lawton Co. Paper Mill","waink","mount-kalaga",472.1,165.2,"confirmed","A WAiNK scan at the paper mill."],
-  ["gas-west-kalaga","247 Gas, West Kalaga","store","mount-kalaga",362,260,"confirmed","Gas station near the paper mill."],
+  ["gas-west-kalaga","247 Gas, West Kalaga","store","mount-kalaga",474.3,179,"confirmed","Gas station near the paper mill."],
   // named, but where they sit is not known yet
   ["vinewood-beach","Vinewood Beach","meditation",null,null,null,"confirmed","Seaside meditation spot in Waning Sands."],
   ["leaf-links","Leaf Links Golf Club","activity","vice-city",789,499,"confirmed","Mini golf here counts toward 100%. Full courses don't."],
