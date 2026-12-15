@@ -15,6 +15,7 @@ struct SheetRoot: View {
         switch r {
         case .search: SearchScreen()
         case .layers: LayersScreen()
+        case .left: LeftScreen()
         case .pin(let id): PinScreen(id: id)
         case .place(let id): PlaceScreen(place: D.places[id]!)
         case .region(let id): RegionScreen(region: D.regions[id]!)
@@ -41,6 +42,7 @@ struct CloseButton: View {
 struct PlaceRow: View {
     let p: Place
     var letter: String? = nil
+    var sub: String? = nil
     @EnvironmentObject var store: Store
     var body: some View {
         NavigationLink(value: Route.place(p.id)) {
@@ -51,12 +53,37 @@ struct PlaceRow: View {
                         if let letter { Text(letter).font(.caption.weight(.bold)).foregroundStyle(.secondary).frame(minWidth: 20, minHeight: 20).background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 6, style: .continuous)) }
                         Text(p.name).lineLimit(1)
                     }
-                    Text(D.where_(p)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text(sub ?? D.where_(p)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
                 if store.s.visited[p.id] != nil { Image(systemName: "checkmark").font(.body.bold()).foregroundStyle(.green) }
             }
         }
+    }
+}
+// a shop in the robbery list: a tick on the left that never leaves the list, the rest opens its card
+struct TickRow: View {
+    let p: Place
+    let cat: Category
+    @EnvironmentObject var store: Store
+    var body: some View {
+        let on = store.s.visited[p.id] != nil
+        HStack(spacing: 4) {
+            Button { store.toggleVisited(p.id) } label: {
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundStyle(on ? Color.green : Color(uiColor: .tertiaryLabel))
+                    .frame(width: 48, height: 48).contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)   // keeps its own tap area inside a List row
+            .accessibilityLabel("\(p.name), \(on ? cat.done : cat.todo)")
+            .accessibilityAddTraits(on ? .isSelected : [])
+            NavigationLink(value: Route.place(p.id)) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(p.name).foregroundStyle(on ? .secondary : .primary).lineLimit(1)
+                    Text([p.kindName, p.pinned ? nil : "Spot not mapped yet"].compactMap { $0 }.joined(separator: " · ")).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+        }
+        .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 16))
     }
 }
 struct MissionRow: View {
@@ -99,7 +126,7 @@ struct CollectibleRow: View {
                 Badge(symbol: "sparkles", color: Color(hex: "#ff9500"))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(c.name)
-                    Text("\(store.s.found[c.id] ?? 0) of \(c.total) found").font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(store.found(c)) of \(c.total) found").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
         }
@@ -148,6 +175,7 @@ struct SearchScreen: View {
                         HStack { Text("Recents"); Spacer(); Button("Clear") { store.s.recentQ = []; store.s.recentP = [] }.font(.footnote.weight(.semibold)).textCase(nil) }
                     }
                 }
+                Section { NavigationLink(value: Route.left) { LeftLabel() } }
                 Section("Browse") {
                     LazyVGrid(columns: cols, spacing: 12) {
                         ForEach(D.data.categories) { c in
@@ -254,7 +282,8 @@ struct PlaceScreen: View {
     @EnvironmentObject var model: MapModel
     var body: some View {
         let cat = D.cats[place.cat]!
-        let tag: (String, Color) = place.tag == "confirmed" ? ("Confirmed by Rockstar", .green) : place.tag == "spotted" ? ("Seen in official footage", .blue) : ("Fan theory", .orange)
+        let tag: (String, Color) = place.tag == "confirmed" ? ("Confirmed by Rockstar", .green) : place.tag == "spotted" ? ("Seen in official footage", .blue)
+            : place.tag == "guide" ? ("Found in the game by players", .teal) : ("Fan theory", .orange)
         let here = D.data.places.filter { $0.at == place.id }
         let ms = D.data.missions.filter { $0.at == place.id }
         List {
@@ -265,7 +294,7 @@ struct PlaceScreen: View {
                     HStack(spacing: 8) {
                         let v = store.s.visited[place.id] != nil
                         Button { store.toggleVisited(place.id) } label: {
-                            Label(v ? "Visited" : "Mark visited", systemImage: "checkmark").frame(maxWidth: .infinity).frame(height: 48)
+                            Label(v ? cat.done : cat.todo, systemImage: "checkmark").frame(maxWidth: .infinity).frame(height: 48)
                                 .foregroundStyle(v ? .white : .pink).background(v ? Color.pink : Color(uiColor: .tertiarySystemFill), in: Capsule())
                         }
                         let f = store.s.fav?[place.id] != nil
@@ -282,11 +311,15 @@ struct PlaceScreen: View {
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
+            if let code = place.code {
+                Section { LabeledContent("Safe code") { Text(code).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.primary).textSelection(.enabled) } }
+            }
+            if place.pinned { NearbySection(at: place.point, count: 3, skip: place.id) }
             if let parent = place.at.flatMap({ D.places[$0] }) { Section("Found at") { PlaceRow(p: parent) } }
             if !here.isEmpty { Section("Here") { ForEach(here) { PlaceRow(p: $0) } } }
             if !ms.isEmpty { Section("Missions that start here") { ForEach(ms) { MissionRow(m: $0) } } }
             if let r = place.region.flatMap({ D.regions[$0] }) {
-                Section { RegionRow(r: r) } header: { Text("Region") } footer: { Text(place.pinned ? "Pin positions are approximate." : "Named in the game, but where it sits isn't known yet.") }
+                Section { RegionRow(r: r) } header: { Text("Region") } footer: { Text(place.pinned ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet.") }
             }
         }
         .listStyle(.insetGrouped).scrollContentBackground(.hidden)
@@ -294,6 +327,56 @@ struct PlaceScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { model.selected = place.id; model.focus(place); if !store.isQA { store.remember(place: place.id) } }
     }
+}
+
+// everything unfinished in one list: the next missions, the sets still short, then places by region
+struct Leftover {
+    let places: [Place], missions: [Mission], sets: [Collectible]
+    @MainActor init(_ store: Store) {
+        places = D.data.places.filter { $0.cat != "people" && store.s.visited[$0.id] == nil }
+            .sorted { (MapLayer.priority.firstIndex(of: $0.cat) ?? 99, $0.name) < (MapLayer.priority.firstIndex(of: $1.cat) ?? 99, $1.name) }
+        missions = D.data.missions.filter { store.s.done[$0.id] == nil }
+        sets = D.data.collectibles.filter { store.found($0) < ($0.need ?? $0.total) }
+    }
+    var text: String {
+        let parts = [(places.count, "place"), (missions.count, "mission"), (sets.count, "collectible")].filter { $0.0 > 0 }.map { "\($0.0) \($0.1)\($0.0 > 1 ? "s" : "")" }
+        return parts.isEmpty ? "All done" : parts.joined(separator: " · ")
+    }
+}
+struct LeftLabel: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        HStack(spacing: 12) {
+            Badge(symbol: "checklist", color: .pink)
+            VStack(alignment: .leading, spacing: 1) { Text("What's left").foregroundStyle(Color.primary); Text(Leftover(store).text).font(.subheadline).foregroundStyle(.secondary) }
+        }
+    }
+}
+struct LeftScreen: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        let l = Leftover(store)
+        List {
+            Section { Header(symbol: "checklist", color: .pink, title: "What's left", sub: l.text).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)) }
+            if !l.missions.isEmpty {
+                Section {
+                    ForEach(l.missions.prefix(3)) { MissionRow(m: $0) }
+                    if l.missions.count > 3, D.cats["mission"] != nil { NavigationLink(value: Route.list("mission")) { Text("All missions").foregroundStyle(Color.pink) } }
+                } header: { head("Missions", l.missions.count) }
+            }
+            if !l.sets.isEmpty { Section { ForEach(l.sets) { CollectibleRow(c: $0) } } header: { head("Collectibles", l.sets.count) } }
+            ForEach(D.data.regions) { r in
+                let g = l.places.filter { $0.region == r.id }
+                if !g.isEmpty { Section { ForEach(g) { PlaceRow(p: $0) } } header: { head(r.name, g.count) } }
+            }
+            let un = l.places.filter { $0.region == nil }
+            if !un.isEmpty { Section { ForEach(un) { PlaceRow(p: $0) } } header: { head("Not placed yet", un.count) } }
+        }
+        .listStyle(.insetGrouped).scrollContentBackground(.hidden)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
+        .navigationBarTitleDisplayMode(.inline)
+    }
+    private func head(_ name: String, _ n: Int) -> some View { HStack { Text(name); Spacer(); Text("\(n) left").monospacedDigit().textCase(nil) } }
 }
 
 struct RegionScreen: View {
@@ -356,7 +439,7 @@ struct CollectibleScreen: View {
     let item: Collectible
     @EnvironmentObject var store: Store
     var body: some View {
-        let n = store.s.found[item.id] ?? 0
+        let n = store.found(item)
         List {
             Section {
                 VStack(alignment: .leading, spacing: 16) {
@@ -370,7 +453,12 @@ struct CollectibleScreen: View {
                         stepButton("plus", 1)
                     }
                     ProgressView(value: Double(n), total: Double(item.total)).tint(.pink)
-                    Text("Where each one sits isn't mapped yet. Count them here as you find them.").font(.footnote).foregroundStyle(.secondary)
+                    if let need = item.need { Text("\(need) of \(item.total) needed for 100%\(n >= need ? ". You have enough." : ", so \(need - n) to go.")").font(.footnote.weight(.semibold)).monospacedDigit() }
+                    // ramp jumps were counted with every other stunt until 4.2; that count stays saved under its old id
+                    if item.id == "ramp-jumps", let old = store.s.found["stunt-jumps"], old > 0 {
+                        Text("You'd counted \(old) stunts before they were split into four kinds.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Text("We don't have their exact spots yet. Count them here as you find them.").font(.footnote).foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             }
@@ -394,7 +482,20 @@ struct ListScreen: View {
     @EnvironmentObject var model: MapModel
     var body: some View {
         List {
-            Section { Header(symbol: cat.symbol, color: cat.tint, title: cat.name, sub: subtitle).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)) }
+            Section {
+                VStack(alignment: .leading, spacing: 14) {
+                    Header(symbol: cat.symbol, color: cat.tint, title: cat.name, sub: subtitle)
+                    if cat.tick != nil {
+                        let items = D.counted(cat), hit = items.filter { store.s.visited[$0.id] != nil }.count
+                        ProgressView(value: Double(hit), total: Double(max(1, items.count))).tint(.pink)
+                        Text("\(hit) of \(items.count) \(cat.done.lowercased())").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                }
+                .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+            }
+            if let tips = D.data.tips?[cat.id], !tips.isEmpty {
+                Section("Tips") { ForEach(tips, id: \.self) { Text($0).font(.subheadline) } }
+            }
             if cat.id == "mission" {
                 ForEach(1...5, id: \.self) { ch in
                     let ms = D.data.missions.filter { $0.chapter == ch }
@@ -403,13 +504,18 @@ struct ListScreen: View {
             } else if cat.id == "collectible" {
                 Section { ForEach(D.data.collectibles) { CollectibleRow(c: $0) } }
             } else {
-                let items = D.data.places.filter { $0.cat == cat.id }.sorted { $0.name < $1.name }
+                let ticks = cat.tick != nil   // a list to tick off: mapped shops first, then the ones still to place
+                let items = D.data.places.filter { $0.cat == cat.id }.sorted { ticks && $0.pinned != $1.pinned ? $0.pinned : $0.name < $1.name }
                 ForEach(D.data.regions) { r in
                     let g = items.filter { $0.region == r.id }
-                    if !g.isEmpty { Section(r.name) { ForEach(g) { PlaceRow(p: $0) } } }
+                    if !g.isEmpty {
+                        Section { ForEach(g) { row($0) } } header: {
+                            HStack { Text(r.name); if ticks { Spacer(); Text("\(g.filter { store.s.visited[$0.id] != nil }.count) / \(g.count)").monospacedDigit() } }
+                        }
+                    }
                 }
                 let un = items.filter { $0.region == nil }
-                if !un.isEmpty { Section("Not placed yet") { ForEach(un) { PlaceRow(p: $0) } } }
+                if !un.isEmpty { Section("Not placed yet") { ForEach(un) { row($0) } } }
             }
         }
         .listStyle(.insetGrouped).scrollContentBackground(.hidden)
@@ -417,6 +523,7 @@ struct ListScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if D.pinned.contains(where: { $0.cat == cat.id }) { model.filter = cat.id; model.zoomTo(D.pinned.filter { $0.cat == cat.id }) } }
     }
+    @ViewBuilder func row(_ p: Place) -> some View { if cat.tick != nil { TickRow(p: p, cat: cat) } else { PlaceRow(p: p) } }
     var subtitle: String {
         cat.id == "mission" ? "\(D.data.missions.filter { store.s.done[$0.id] != nil }.count) of \(D.data.missions.count) done"
             : cat.id == "collectible" ? "\(D.data.collectibles.count) sets" : "\(D.data.places.filter { $0.cat == cat.id }.count) in Leonida"
@@ -441,7 +548,7 @@ struct LayersScreen: View {
             }
             Section {
                 ForEach(cats) { c in
-                    let items = D.pinned.filter { $0.cat == c.id }, seen = items.filter { store.s.visited[$0.id] != nil }.count
+                    let items = D.counted(c), seen = items.filter { store.s.visited[$0.id] != nil }.count
                     Toggle(isOn: Binding(get: { !store.s.hidden.contains(c.id) }, set: { on in
                         if on { store.s.hidden.removeAll { $0 == c.id } } else { store.s.hidden.append(c.id) }
                     })) {
@@ -451,7 +558,7 @@ struct LayersScreen: View {
                                 Text(c.name).foregroundStyle(store.s.hidden.contains(c.id) ? .secondary : .primary)
                                 HStack(spacing: 8) {
                                     ProgressView(value: Double(seen), total: Double(max(1, items.count))).tint(c.tint).frame(maxWidth: 110)
-                                    Text("\(seen) / \(items.count) visited").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                    Text("\(seen) / \(items.count) \(c.done.lowercased())").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                                 }
                             }
                         }
@@ -487,6 +594,7 @@ struct PinScreen: View {
                     TextField("Name", text: Binding(get: { store.s.pins?[i].name ?? "" }, set: { store.s.pins?[i].name = $0.isEmpty ? "My pin" : $0 }))
                     TextField("A note: what's here, what to come back for", text: Binding(get: { store.s.pins?[i].note ?? "" }, set: { store.s.pins?[i].note = $0 }), axis: .vertical).lineLimit(3...6)
                 } footer: { Text("Only you see your pins. Sign in to keep them on every device.") }
+                NearbySection(at: CGPoint(x: pins[i].x, y: pins[i].y), count: 5)
                 Section {
                     Button("Delete pin", role: .destructive) { store.s.pins?.remove(at: i); model.route = nil; model.selected = nil }
                 }

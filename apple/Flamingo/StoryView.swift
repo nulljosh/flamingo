@@ -10,6 +10,7 @@ enum Story {
 }
 
 struct StoryView: View {
+    var openLeft: () -> Void = {}
     @EnvironmentObject var store: Store
     @State private var pct = ""
     @FocusState private var focused: Bool
@@ -28,6 +29,7 @@ struct StoryView: View {
                     }
                     .padding(.vertical, 6)
                 }
+                Section { Button(action: openLeft) { LeftLabel() } }
                 Section {
                     HStack {
                         Text("Completion on your save")
@@ -70,14 +72,14 @@ struct StoryView: View {
                 }
                 Section("Places") {
                     ForEach(D.data.categories.filter { c in c.id != "people" && c.id != "vehicle" && D.pinned.contains { $0.cat == c.id } }) { c in
-                        let items = D.pinned.filter { $0.cat == c.id }, seen = items.filter { store.s.visited[$0.id] != nil }.count
+                        let items = D.counted(c), seen = items.filter { store.s.visited[$0.id] != nil }.count
                         HStack(spacing: 12) {
                             Badge(symbol: c.symbol, color: c.tint)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(c.name)
                                 HStack(spacing: 8) {
                                     ProgressView(value: Double(seen), total: Double(max(1, items.count))).tint(c.tint).frame(maxWidth: 110)
-                                    Text("\(seen) / \(items.count) visited").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                    Text("\(seen) / \(items.count) \(c.done.lowercased())").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                                 }
                             }
                         }
@@ -89,7 +91,7 @@ struct StoryView: View {
                             Badge(symbol: "sparkles", color: Color(hex: "#ff9500"))
                             VStack(alignment: .leading, spacing: 1) { Text(c.name); Text("\(c.total) in Leonida").font(.subheadline).foregroundStyle(.secondary) }
                             Spacer()
-                            Stepper("\(store.s.found[c.id] ?? 0)/\(c.total)", onIncrement: { store.step(c, 1) }, onDecrement: { store.step(c, -1) }).fixedSize().monospacedDigit()
+                            Stepper("\(store.found(c))/\(c.total)", onIncrement: { store.step(c, 1) }, onDecrement: { store.step(c, -1) }).fixedSize().monospacedDigit()
                         }
                     }
                 }
@@ -98,7 +100,7 @@ struct StoryView: View {
             .readableColumn()
             .navigationTitle("Story")
             .onAppear { pct = store.s.savePct ?? "" }
-            .onChange(of: pct) { store.s.savePct = $0 }
+            .onChange(of: pct) { store.s.savePct = $0.isEmpty ? nil : $0 }
             .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { focused = false } } }
         }
     }

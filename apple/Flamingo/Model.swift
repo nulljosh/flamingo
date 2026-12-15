@@ -13,6 +13,7 @@ struct Leonida: Decodable {
     let places: [Place]
     let missions: [Mission]
     let collectibles: [Collectible]
+    let tips: [String: [String]]?   // by category id; added in 4.1, so optional for older data files
 
     struct Geo: Decodable {
         let land: [[Double]]
@@ -45,7 +46,11 @@ struct Region: Decodable, Identifiable, Hashable {
 }
 
 struct Category: Decodable, Identifiable, Hashable {
+    struct Tick: Decodable, Hashable { let todo, done: String }
     let id, name, one, color, symbol: String
+    let tick: Tick?   // its own words for "Mark visited" and "Visited" (robberies: "Mark hit", "Hit")
+    var todo: String { tick?.todo ?? "Mark visited" }
+    var done: String { tick?.done ?? "Visited" }
     var tint: Color { Color(hex: color) }
     var shortName: String { String(name.split(separator: "&")[0].split(separator: ",")[0]).trimmingCharacters(in: .whitespaces) }
 }
@@ -55,6 +60,8 @@ struct Place: Decodable, Identifiable, Hashable {
     let region: String?
     let x, y: Double?
     let at: String?
+    let kind, code: String?   // robberies: pawn or jeweler, and the safe's code when known
+    var kindName: String? { kind == "pawn" ? "Pawn shop" : kind == "jeweler" ? "Jeweller" : nil }
     var pinned: Bool { x != nil }
     var point: CGPoint { CGPoint(x: x ?? 0, y: y ?? 0) }
 }
@@ -71,6 +78,7 @@ struct Mission: Decodable, Identifiable, Hashable {
 struct Collectible: Decodable, Identifiable, Hashable {
     let id, name, note: String
     let total: Int
+    let need: Int?   // how many a 100% save needs
 }
 
 enum D {
@@ -81,7 +89,9 @@ enum D {
     static let missions: [String: Mission] = Dictionary(uniqueKeysWithValues: data.missions.map { ($0.id, $0) })
     static let collectibles: [String: Collectible] = Dictionary(uniqueKeysWithValues: data.collectibles.map { ($0.id, $0) })
     static let pinned = data.places.filter { $0.pinned }
-    static func where_(_ p: Place) -> String { "\(cats[p.cat]?.one ?? "") · \(p.region.flatMap { regions[$0]?.name } ?? "Location not known yet")" }
+    // a category with its own tick (robberies) is a full list to work through, so it also counts places without a pin
+    static func counted(_ c: Category) -> [Place] { (c.tick == nil ? pinned : data.places).filter { $0.cat == c.id } }
+    static func where_(_ p: Place) -> String { "\(p.kindName ?? cats[p.cat]?.one ?? "") · \(p.region.flatMap { regions[$0]?.name } ?? "Location not known yet")" }
 }
 
 extension Color {

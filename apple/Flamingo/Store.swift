@@ -18,6 +18,7 @@ final class Store: ObservableObject {
         var savePct: String? = nil
         var linked: Bool? = nil   // this device has synced with the signed-in account
         var dirty: Bool? = nil    // progress changed since the last sync
+        var base: Sync.Progress? = nil   // the copy last synced, to merge changes against
         var recentQ: [String]? = nil
         var fav: [String: Double]? = nil
         var pins: [MyPin]? = nil
@@ -56,7 +57,9 @@ final class Store: ObservableObject {
     var scheme: ColorScheme? { s.theme == "dark" ? .dark : s.theme == "light" ? .light : nil }
     func toggleVisited(_ id: String) { if s.visited[id] != nil { s.visited[id] = nil } else { s.visited[id] = Store.nowMs } }
     func toggleDone(_ id: String) { if s.done[id] != nil { s.done[id] = nil } else { s.done[id] = Store.nowMs } }
-    func step(_ c: Collectible, _ k: Int) { s.found[c.id] = max(0, min(c.total, (s.found[c.id] ?? 0) + k)) }
+    // a saved count can be above the total when a data update lowers it
+    func found(_ c: Collectible) -> Int { max(0, min(c.total, s.found[c.id] ?? 0)) }
+    func step(_ c: Collectible, _ k: Int) { s.found[c.id] = max(0, min(c.total, found(c) + k)) }
     func remember(query q: String) { let t = q.trimmingCharacters(in: .whitespaces); guard !t.isEmpty else { return }; s.recentQ = Array(([t] + (s.recentQ ?? []).filter { $0 != t }).prefix(6)) }
     func toggleFav(_ id: String) { var f = s.fav ?? [:]; f[id] = f[id] == nil ? Store.nowMs : nil; s.fav = f }
     func addPin(x: Double, y: Double) -> String { let p = MyPin(id: "u\(Int(Date().timeIntervalSince1970 * 1000))", name: "My pin", note: "", x: x, y: y, at: Store.nowMs); s.pins = (s.pins ?? []) + [p]; return p.id }

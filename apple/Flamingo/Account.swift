@@ -2,9 +2,9 @@ import SwiftUI
 import Security
 
 // Accounts and progress sync, the same as the web app: email sign-in at api.jaybulb.com, one owner-only row per account
-// in `flamingo_progress`. The rules match web/app/sync.js: the first link unions both sides, then the newer side wins.
+// in `flamingo_progress`. The rules match web/app/sync.js: the first link unions both sides, then changes merge one item at a time against the last synced copy.
 enum Sync {
-    struct Progress: Equatable { var visited: [String: Double]; var done: [String: Double]; var found: [String: Int]; var savePct: String; var fav: [String: Double] = [:]; var pins: [Store.MyPin] = [] }
+    struct Progress: Codable, Equatable { var visited: [String: Double]; var done: [String: Double]; var found: [String: Int]; var savePct: String; var fav: [String: Double] = [:]; var pins: [Store.MyPin] = [] }
     static func union(_ a: Progress, _ b: Progress) -> Progress {
         var v = a.visited; for (k, t) in b.visited { v[k] = v[k].map { min($0, t) } ?? t }
         var d = a.done; for (k, t) in b.done { d[k] = d[k].map { min($0, t) } ?? t }
@@ -13,11 +13,31 @@ enum Sync {
         let pins = a.pins + b.pins.filter { p in !a.pins.contains { $0.id == p.id } }   // same pin on both: this side's edit wins
         return Progress(visited: v, done: d, found: f, savePct: a.savePct.isEmpty ? b.savePct : a.savePct, fav: fv, pins: pins)
     }
-    enum Take { case local, remote, union }
-    static func reconcile(local: Progress, linked: Bool, dirty: Bool, remote: Progress?) -> (Take, Progress, Bool) {
+    // Three-way merge: what changed here since `base` goes up, what changed there comes down. Where both sides changed the
+    // same thing a tick beats no tick, the higher count wins, and for the save % and your own pins this device wins.
+    static func merge(_ base: Progress, _ a: Progress, _ b: Progress) -> Progress {
+        func each<V: Equatable>(_ x: [String: V], _ m: [String: V], _ t: [String: V], _ both: (V?, V?) -> V?) -> [String: V] {
+            var o: [String: V] = [:]
+            for k in Set(m.keys).union(t.keys) {
+                let mine = m[k] != x[k], theirs = t[k] != x[k]
+                o[k] = mine && theirs ? both(m[k], t[k]) : theirs ? t[k] : m[k]
+            }
+            return o
+        }
+        func tick(_ m: Double?, _ t: Double?) -> Double? { if let m, let t { return min(m, t) }; return m ?? t }
+        func byId(_ p: [Store.MyPin]) -> [String: Store.MyPin] { Dictionary(p.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
+        let pins = each(byId(base.pins), byId(a.pins), byId(b.pins)) { m, t in m ?? t }
+        return Progress(visited: each(base.visited, a.visited, b.visited, tick), done: each(base.done, a.done, b.done, tick),
+                        found: each(base.found, a.found, b.found) { m, t in max(m ?? 0, t ?? 0) },
+                        savePct: a.savePct != base.savePct ? a.savePct : b.savePct,
+                        fav: each(base.fav, a.fav, b.fav, tick),
+                        pins: (a.pins + b.pins.filter { p in !a.pins.contains { $0.id == p.id } }).compactMap { pins[$0.id] })   // this device's order, then new ones
+    }
+    enum Take { case local, remote, union, merge }
+    static func reconcile(local: Progress, linked: Bool, dirty: Bool, base: Progress?, remote: Progress?) -> (Take, Progress, Bool) {
         guard let remote else { return (.local, local, true) }
         if !linked { return (.union, union(local, remote), true) }
-        if dirty { return (.local, local, true) }
+        if dirty { return base.map { (.merge, merge($0, local, remote), true) } ?? (.union, union(local, remote), true) }
         return (.remote, remote, false)
     }
 }
@@ -32,10 +52,20 @@ final class Account: ObservableObject {
     private var session: Session? { didSet { saveSession() } }
     weak var store: Store?
     private var pushTask: Task<Void, Never>?
+    private var pulling: Task<Void, Never>?
 
     struct Session: Codable { var access_token: String; var refresh_token: String; var user: User }
     struct User: Codable { var id: String; var email: String? }
-    struct Row: Codable { var id: String; var visited: [String: Double]?; var done: [String: Double]?; var found: [String: Int]?; var save_pct: String?; var fav: [String: Double]?; var pins: [Store.MyPin]? }
+    struct Row: Codable { var id: String; var visited: [String: Double]?; var done: [String: Double]?; var found: [String: Int]?; var save_pct: String?; var fav: [String: Double]?; var pins: [Store.MyPin]?
+        // an empty save % goes out as null: a key left out would keep the account's old value
+        func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(id, forKey: .id)
+            try c.encodeIfPresent(visited, forKey: .visited); try c.encodeIfPresent(done, forKey: .done); try c.encodeIfPresent(found, forKey: .found)
+            try c.encode(save_pct, forKey: .save_pct)
+            try c.encodeIfPresent(fav, forKey: .fav); try c.encodeIfPresent(pins, forKey: .pins)
+        }
+    }
 
     init() {
         let a = ProcessInfo.processInfo.arguments
@@ -70,13 +100,13 @@ final class Account: ObservableObject {
     }
     func signOut() async {
         _ = try? await call("POST", "/auth/logout", body: [String: String](), authed: true) as Empty
-        session = nil; email = nil; syncedAt = nil; store?.s.linked = false; store?.s.dirty = false
+        session = nil; email = nil; syncedAt = nil; store?.s.linked = false; store?.s.dirty = false; store?.s.base = nil
         message = "Signed out. Your progress stays on this device."
     }
     func deleteAccount() async {
         do {
             let _: Empty = try await call("DELETE", "/auth/user", body: nil as [String: String]?, authed: true)
-            session = nil; email = nil; syncedAt = nil; store?.s.linked = false; store?.s.dirty = false
+            session = nil; email = nil; syncedAt = nil; store?.s.linked = false; store?.s.dirty = false; store?.s.base = nil
             message = "Account deleted. Your progress stays on this device."
         } catch { message = error.localizedDescription }
     }
@@ -92,24 +122,40 @@ final class Account: ObservableObject {
         pushTask?.cancel()
         pushTask = Task { try? await Task.sleep(nanoseconds: 1_500_000_000); if !Task.isCancelled { await push() } }
     }
+    // Every sync reads the account first, merges, and sends the result if there is anything to send.
     func push() async {
-        guard let s = session, let st = store else { return }
-        let p = local
-        let row = Row(id: s.user.id, visited: p.visited, done: p.done, found: p.found, save_pct: p.savePct.isEmpty ? nil : p.savePct, fav: p.fav, pins: p.pins)
-        do {
-            let _: Empty = try await call("POST", "/rest/flamingo_progress?on_conflict=id", body: row, authed: true, prefer: "resolution=merge-duplicates")
-            st.s.dirty = false; st.s.linked = true; syncedAt = Date()
-        } catch { message = "Couldn't sync: \(error.localizedDescription)" }
+        if let t = pulling { await t.value }   // a change made while one was running still has to go
+        await pull()
     }
+    private func send(_ p: Sync.Progress, _ uid: String) async throws {
+        let row = Row(id: uid, visited: p.visited, done: p.done, found: p.found, save_pct: p.savePct.isEmpty ? nil : p.savePct, fav: p.fav, pins: p.pins)
+        let _: Empty = try await call("POST", "/rest/flamingo_progress?on_conflict=id", body: row, authed: true, prefer: "resolution=merge-duplicates")
+    }
+    private func failed(_ error: Error) {
+        if error is CancellationError || (error as? URLError)?.code == .cancelled { return }   // a newer change took over
+        message = "Couldn't sync: \(error.localizedDescription)"
+    }
+    // one pull at a time; whoever asks while it runs waits for it
     func pull() async {
-        guard session != nil, let st = store else { return }
+        if let t = pulling { return await t.value }
+        let t = Task { await pullNow() }
+        pulling = t
+        await t.value
+        pulling = nil
+    }
+    private func pullNow() async {
+        guard let s = session, let st = store else { return }
         do {
             let rows: [Row] = try await call("GET", "/rest/flamingo_progress", body: nil as [String: String]?, authed: true)
+            guard session?.user.id == s.user.id else { return }
             let remote = rows.first.map { Sync.Progress(visited: $0.visited ?? [:], done: $0.done ?? [:], found: $0.found ?? [:], savePct: $0.save_pct ?? "", fav: $0.fav ?? [:], pins: $0.pins ?? []) }
-            let (_, p, needPush) = Sync.reconcile(local: local, linked: st.s.linked ?? false, dirty: st.s.dirty ?? false, remote: remote)
+            let (_, p, needPush) = Sync.reconcile(local: local, linked: st.s.linked ?? false, dirty: st.s.dirty ?? false, base: st.s.base, remote: remote)
             st.applyRemote(p)
-            if needPush { await push() } else { st.s.linked = true; syncedAt = Date() }
-        } catch { message = "Couldn't sync: \(error.localizedDescription)" }
+            if needPush { st.s.dirty = true; try await send(p, s.user.id) }
+            guard session?.user.id == s.user.id else { return }   // signed out meanwhile
+            st.s.base = p; st.s.linked = true; syncedAt = Date()
+            if local == p { st.s.dirty = false } else { progressChanged() }   // a change made while this was on its way still has to go
+        } catch { failed(error) }
     }
 
     // ---- http ----
@@ -131,7 +177,7 @@ final class Account: ObservableObject {
             return try await call(method, path, body: body, authed: authed, prefer: prefer, retried: true)
         }
         if code >= 300 {
-            if code == 401 && authed { session = nil; email = nil }
+            if code == 401 && authed { session = nil; email = nil; store?.s.linked = false; store?.s.base = nil }   // the next sign-in may be another account: merge again
             let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
             throw APIError(errorDescription: msg ?? "Request failed (\(code))")
         }

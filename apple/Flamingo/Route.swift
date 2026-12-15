@@ -33,10 +33,35 @@ enum Trip {
         }
         return o
     }
+    // the n places closest to a point, nearest first, with the distance in map units
+    static func closest(_ ps: [Place], to at: CGPoint, _ n: Int) -> [(p: Place, d: Double)] {
+        Array(ps.map { (p: $0, d: Double(hypot($0.point.x - at.x, $0.point.y - at.y))) }.sorted { $0.d != $1.d ? $0.d < $1.d : $0.p.id < $1.p.id }.prefix(n))
+    }
+    static func distance(_ units: Double) -> String {
+        let m = units * (D.data.metresPerUnit ?? 15)
+        return m < 950 ? "\(max(10, Int((m / 10).rounded()) * 10)) m" : String(format: "%.1f km", m / 1000)
+    }
     // the run through what is left in a region: unvisited pins you can see, in route order
     static func stops(_ region: String, _ s: Store.State) -> [Place] {
         let ps = D.pinned.filter { $0.region == region && $0.cat != "people" && $0.cat != "vehicle" && s.visited[$0.id] == nil && !s.hidden.contains($0.cat) }
         return order(ps.map(\.point)).map { ps[$0] }
+    }
+}
+
+// what's near a spot that you haven't done yet, and how far it is as the crow flies
+struct NearbySection: View {
+    let at: CGPoint
+    let count: Int
+    var skip = ""
+    @EnvironmentObject var store: Store
+    var body: some View {
+        let left = D.pinned.filter { $0.id != skip && !["people", "vehicle", "district"].contains($0.cat) && store.s.visited[$0.id] == nil && !store.s.hidden.contains($0.cat) }
+        let near = Trip.closest(left, to: at, count)
+        if !near.isEmpty {
+            Section("Left to do nearby") {
+                ForEach(near, id: \.p.id) { n in PlaceRow(p: n.p, sub: "\(Trip.distance(n.d)) · \(n.p.kindName ?? D.cats[n.p.cat]!.one)") }
+            }
+        }
     }
 }
 
@@ -61,7 +86,7 @@ struct TripScreen: View {
         .listStyle(.insetGrouped).scrollContentBackground(.hidden)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { model.selected = nil; model.trip = stops.map(\.id); model.zoomTo(stops) }
+        .onAppear { model.selected = nil; model.trip = stops.map(\.id); if model.route == .search { model.peek = true }; model.zoomTo(stops) }   // from search, fold the sheet down so the route shows
         .onDisappear { model.trip = nil }
     }
 }

@@ -5,6 +5,7 @@ struct FlamingoApp: App {
     @StateObject private var store = Store()
     @StateObject private var model = MapModel()
     @StateObject private var account = Account()
+    @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -12,6 +13,8 @@ struct FlamingoApp: App {
                 .environmentObject(model)
                 .environmentObject(account)
                 .onAppear { store.account = account; account.store = store; Task { await account.pull() } }
+                // coming back to the app: take what other devices changed before this one pushes anything
+                .onChange(of: phase) { _, p in if p == .active { Task { await account.pull() } } }
                 .preferredColorScheme(store.scheme)
                 .tint(.pink)
         }
@@ -35,6 +38,10 @@ struct RootView: View {
                 .inspector(isPresented: Binding(get: { model.route != nil && tab == .map }, set: { if !$0 { model.route = nil; model.selected = nil } })) {
                     if let r = model.route {
                         SheetRoot(start: r).id(r.id)
+                            .background(GeometryReader { g in
+                                let h = hsize == .regular ? 0 : g.size.height + g.safeAreaInsets.bottom   // a column beside the map covers none of it
+                                Color.clear.onAppear { model.sheetInset = h }.onChange(of: h) { _, h in model.sheetInset = h }
+                            })
                             .presentationDetents([.height(340), .medium, .large], selection: detent)
                             .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                             .presentationBackground(.regularMaterial)
@@ -42,7 +49,7 @@ struct RootView: View {
                     }
                 }
                 .ignoresSafeArea(.container, edges: .bottom)
-            if tab == .story { StoryView().transition(.opacity) }
+            if tab == .story { StoryView(openLeft: { tab = .map; model.open(.left) }).transition(.opacity) }
             if tab == .settings { SettingsView().transition(.opacity) }
             if tab == .map && store.s.hinted != true && (!store.isQA || ProcessInfo.processInfo.arguments.contains("-qaHint")) { hint.padding(.bottom, 92).padding(.trailing, inspectorInset).transition(.move(edge: .bottom).combined(with: .opacity)) }
             dock.padding(.bottom, 8).padding(.trailing, inspectorInset)
@@ -131,6 +138,7 @@ struct RootView: View {
                 switch p.first {
                 case "search": model.open(.search)
                 case "layers": model.open(.layers)
+                case "left": model.open(.left)
                 case "pin": model.open(.pin(p[1]))
                 case "place": model.open(.place(p[1]))
                 case "region": model.open(.region(p[1]))

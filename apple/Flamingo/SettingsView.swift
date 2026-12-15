@@ -8,10 +8,11 @@ struct SettingsView: View {
             Form {
                 AccountSection()
                 Section("Progress") {
+                    let spots = D.data.places.filter { $0.cat != "people" }
                     HStack(spacing: 8) {
-                        stat(D.data.places.filter { store.s.visited[$0.id] != nil }.count, D.pinned.filter { $0.cat != "people" }.count, "Places visited")
+                        stat(spots.filter { store.s.visited[$0.id] != nil }.count, spots.count, "Places visited")
                         stat(D.data.missions.filter { store.s.done[$0.id] != nil }.count, D.data.missions.count, "Missions done")
-                        stat(D.data.collectibles.reduce(0) { $0 + min($1.total, store.s.found[$1.id] ?? 0) }, D.data.collectibles.reduce(0) { $0 + $1.total }, "Collectibles")
+                        stat(D.data.collectibles.reduce(0) { $0 + store.found($1) }, D.data.collectibles.reduce(0) { $0 + $1.total }, "Collectibles")
                     }
                     .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 }
@@ -49,7 +50,7 @@ struct SettingsView: View {
                     Link("Map data: GTADB (CC BY 4.0)", destination: URL(string: "https://map.gtadb.org")!)
                     Link("Report a wrong pin", destination: URL(string: "mailto:info@jaybulb.com?subject=Flamingo%20map")!)
                 } header: { Text("About") } footer: {
-                    Text("\(D.data.disclaimer) Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from Rockstar's trailers and site, cross-checked against community maps. Coastline and many pin positions: GTADB map tiles and landmarks (CC BY 4.0, map.gtadb.org), traced and simplified.")
+                    Text("\(D.data.disclaimer) Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from the game, its trailers and Rockstar's site, checked against community maps. Coastline and many pin positions: GTADB map tiles and landmarks (CC BY 4.0, map.gtadb.org), traced and simplified.")
                 }
                 Color.clear.frame(height: 60).listRowBackground(Color.clear)
             }
@@ -69,7 +70,8 @@ struct SettingsView: View {
     }
     func exportURL() -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("flamingo-progress.json")
-        let body: [String: Any] = ["app": "flamingo", "visited": store.s.visited, "done": store.s.done, "found": store.s.found]
+        let pins: [[String: Any]] = (store.s.pins ?? []).map { ["id": $0.id, "name": $0.name, "note": $0.note, "x": $0.x, "y": $0.y, "at": $0.at] }
+        let body: [String: Any] = ["app": "flamingo", "exported": ISO8601DateFormatter().string(from: Date()), "visited": store.s.visited, "done": store.s.done, "found": store.s.found, "savePct": store.s.savePct ?? "", "saved": store.s.fav ?? [:], "pins": pins]
         if let d = try? JSONSerialization.data(withJSONObject: body, options: [.prettyPrinted, .sortedKeys]) { try? d.write(to: url) }
         return url
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Route: Hashable, Identifiable {
-    case search, layers, pin(String), place(String), region(String), mission(String), collectible(String), list(String), trip(String)
+    case search, layers, left, pin(String), place(String), region(String), mission(String), collectible(String), list(String), trip(String)
     var id: String { "\(self)" }
 }
 
@@ -19,7 +19,11 @@ final class MapModel: ObservableObject {
     @Published var trip: [String]?      // a planned route: stops in order, drawn as numbered pins joined by a line
     var size: CGSize = .zero
     var fitS: CGFloat = 1
-    var sheetInset: CGFloat = 0
+    var sheetInset: CGFloat = 0         // how much of the map the sheet covers; 0 beside the iPad column
+    static let maxZoom: CGFloat = 14    // times the scale that fits all of Leonida
+    var maxS: CGFloat { fitS * Self.maxZoom }
+    // at full height the sheet hides the map anyway, so leave the camera some room to work with
+    private var covered: CGFloat { route == nil ? 0 : min(sheetInset, size.height * 0.6) }
 
     // the land's bounds, islands and Keys included
     static let bounds: CGRect = {
@@ -35,7 +39,7 @@ final class MapModel: ObservableObject {
     }
     func clamp(_ c: Cam) -> Cam {
         var c = c
-        c.s = min(max(c.s, fitS * 0.7), fitS * 14)
+        c.s = min(max(c.s, fitS * 0.7), maxS)
         let W = D.data.size[0], H = D.data.size[1]
         c.x = min(max(c.x, size.width * 0.2 - W * c.s), size.width * 0.8)
         c.y = min(max(c.y, size.height * 0.2 - H * c.s), size.height * 0.8)
@@ -47,21 +51,30 @@ final class MapModel: ObservableObject {
     func focus(_ p: Place) {
         guard p.pinned else { return }
         let s = max(cam.s, fitS * 3.2)
-        let cy = min(size.height * 0.3, size.height - sheetInset - 80)
+        let cy = min(size.height * 0.3, size.height - covered - 80)
         go(Cam(s: s, x: size.width / 2 - p.point.x * s, y: cy - p.point.y * s))
     }
-    func zoomTo(_ items: [Place], bottom: CGFloat = 140) {
+    func zoomTo(_ items: [Place], bottom: CGFloat? = nil) {
+        let bottom = bottom ?? max(140, covered + 16)   // the dock, or the sheet over it
         let ps = items.filter(\.pinned)
         guard !ps.isEmpty else { return }
         let xs = ps.map { $0.point.x }, ys = ps.map { $0.point.y }
         let x0 = xs.min()!, x1 = xs.max()!, y0 = ys.min()!, y1 = ys.max()!
         let pad: CGFloat = 80
         let top: CGFloat = 110, avail = size.height - top - bottom
-        let s = min((size.width - pad * 2) / max(30, x1 - x0), (avail - pad) / max(30, y1 - y0), fitS * 14)
+        let s = min((size.width - pad * 2) / max(30, x1 - x0), (avail - pad) / max(30, y1 - y0), maxS)
         go(Cam(s: s, x: size.width / 2 - (x0 + x1) / 2 * s, y: top + avail / 2 - (y0 + y1) / 2 * s))
     }
+    // a tapped group zooms to its places; when that gets no closer, all the way in, where groups fan out
+    func openGroup(_ items: [Place]) {
+        let was = cam
+        zoomTo(items)
+        if cam.s <= was.s * 1.02, let p = items.first(where: \.pinned)?.point {
+            go(Cam(s: maxS, x: size.width / 2 - p.x * maxS, y: (110 + size.height - max(140, covered + 16)) / 2 - p.y * maxS))
+        }
+    }
     func zoom(_ f: CGFloat, at p: CGPoint) {
-        let s = min(max(cam.s * f, fitS * 0.7), fitS * 14), k = s / cam.s
+        let s = min(max(cam.s * f, fitS * 0.7), maxS), k = s / cam.s
         go(Cam(s: s, x: p.x - (p.x - cam.x) * k, y: p.y - (p.y - cam.y) * k))
     }
     func open(_ r: Route) {
@@ -81,8 +94,8 @@ struct MapScreen: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                MapLayer(cam: model.cam, size: geo.size, selected: model.selected, filter: model.filter, hits: model.route == .search ? model.hits : model.trip, numbered: model.route != .search && model.trip != nil, st: store.s, fitS: model.fitS,
-                         tapPlace: { model.open(.place($0)) }, tapGroup: { model.zoomTo($0) }, tapPin: { model.open(.pin($0)) })
+                MapLayer(cam: model.cam, size: geo.size, selected: model.selected, filter: model.filter, hits: model.trip ?? (model.route == .search ? model.hits : nil), numbered: model.trip != nil, st: store.s, fitS: model.fitS,
+                         tapPlace: { model.open(.place($0)) }, tapGroup: { model.openGroup($0) }, tapPin: { model.open(.pin($0)) })
                     .gesture(pan.simultaneously(with: pinch))
                     .simultaneousGesture(dropPin)
                     .onTapGesture(count: 2, coordinateSpace: .local) { model.zoom(2, at: $0) }
@@ -140,7 +153,7 @@ struct MapScreen: View {
             .onChanged { v in
                 if pinchStart == nil { pinchStart = model.cam }
                 guard let c = pinchStart else { return }
-                let s = min(max(c.s * v.magnification, model.fitS * 0.7), model.fitS * 14), k = s / c.s
+                let s = min(max(c.s * v.magnification, model.fitS * 0.7), model.maxS), k = s / c.s
                 let a = v.startLocation
                 model.cam = model.clamp(Cam(s: s, x: a.x - (a.x - c.x) * k, y: a.y - (a.y - c.y) * k))
                 start = nil
@@ -169,7 +182,7 @@ struct MapLayer: View, Animatable {
         set { cam = Cam(s: newValue.first, x: newValue.second.first, y: newValue.second.second) }
     }
 
-    static let priority = ["district", "safehouse", "landmark", "race", "store", "business", "activity", "transport", "nature", "weapons", "waink", "meditation", "vehicle", "people"]
+    static let priority = ["district", "safehouse", "landmark", "race", "store", "robbery", "business", "activity", "transport", "nature", "weapons", "waink", "meditation", "vehicle", "people"]
     static let land = smoothPath(D.data.map.land)
     static let islands = D.data.map.islands.map { smoothPath($0.pts) }
     static let keys: [Path] = D.data.map.keys.map { k in
@@ -197,7 +210,7 @@ struct MapLayer: View, Animatable {
             ForEach(D.data.regions) { r in
                 let p = pt(r.label[0], r.label[1])
                 if overview {
-                    let n = D.pinned.filter { $0.region == r.id && $0.cat != "people" && $0.cat != "vehicle" }
+                    let n = D.data.places.filter { $0.region == r.id && $0.cat != "people" }   // the same count as the region's page
                     Button { tapGroup(n) } label: {
                         HStack(spacing: 8) {
                             Text(r.short).font(.system(size: 16, weight: .semibold)).foregroundStyle(.primary)
@@ -210,7 +223,7 @@ struct MapLayer: View, Animatable {
                     .buttonStyle(.plain)
                     .position(x: min(max(p.x, CGFloat(r.short.count) * 4.6 + 44), size.width - CGFloat(r.short.count) * 4.6 - 44), y: p.y)
                     .accessibilityLabel("\(r.name), \(n.count) places")
-                } else if z < 3.4 {
+                } else if z < 3.4, !covered(p, r.short, groups) {
                     Text(r.short.uppercased()).font(.system(size: 12, weight: .bold)).tracking(1.6).foregroundStyle(.secondary)
                         .shadow(color: dark ? .black : .white, radius: 2).position(p).allowsHitTesting(false)
                 }
@@ -233,14 +246,15 @@ struct MapLayer: View, Animatable {
                         .accessibilityLabel("\(p.name), \(D.cats[p.cat]?.one ?? "")")
                 } else {
                     let color = D.cats[g.items[0].cat]?.tint ?? .gray
-                    Text("\(g.items.count)").font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                    let stop = numbered ? hits?.firstIndex(of: g.items[0].id).map { $0 + 1 } : nil   // "8+": stop 8 and more beside it
+                    Text(stop.map { "\($0)+" } ?? "\(g.items.count)").font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(.white)
                         .frame(width: 36, height: 36).background(color, in: Circle())
                         .overlay(Circle().stroke(.white, lineWidth: 2))
                         .background(Circle().fill(color.opacity(0.22)).frame(width: 46, height: 46))
                         .shadow(color: .black.opacity(0.25), radius: 5, y: 3)
                         .position(g.at)
                         .onTapGesture { tapGroup(g.items) }
-                        .accessibilityLabel("\(g.items.count) places. Zoom in.")
+                        .accessibilityLabel(stop.map { "Stop \($0) and \(g.items.count - 1) more. Zoom in." } ?? "\(g.items.count) places. Zoom in.")
                 }
             }
         }
@@ -288,16 +302,34 @@ struct MapLayer: View, Animatable {
         if st.hideVisited && st.visited[p.id] != nil { return false }
         return p.cat != "people" && p.cat != "vehicle"
     }
+    // a region's name gives way to pins on top of it
+    func covered(_ p: CGPoint, _ name: String, _ groups: [Group]) -> Bool {
+        let hw = CGFloat(name.count) * 5.2 + 4, box = CGRect(x: p.x - hw, y: p.y - 9, width: hw * 2, height: 18)
+        return groups.contains { CGRect(x: $0.at.x - 18, y: $0.at.y - 18, width: 36, height: 36).intersects(box) }
+    }
     func makeGroups() -> [Group] {
-        let list = D.pinned.filter(visible).sorted { (Self.priority.firstIndex(of: $0.cat) ?? 99) < (Self.priority.firstIndex(of: $1.cat) ?? 99) }
+        let stops = numbered ? hits ?? [] : []
+        let list = numbered ? stops.compactMap { D.places[$0] }.filter { $0.pinned } : D.pinned.filter(visible).sorted { (Self.priority.firstIndex(of: $0.cat) ?? 99) < (Self.priority.firstIndex(of: $1.cat) ?? 99) }
+        let fan = cam.s >= fitS * MapModel.maxZoom * 0.999   // zooming can't split a group any further
         var out: [Group] = []
         for p in list {
             let at = pt(p.point.x, p.point.y)
-            if st.cluster && hits == nil && p.id != selected, let i = out.firstIndex(where: { !$0.sel && abs($0.at.x - at.x) < 30 && abs($0.at.y - at.y) < 30 }) {
+            // the selected pin stands alone, except in a fan, where it keeps its spot
+            if (st.cluster && hits == nil || numbered) && (fan || p.id != selected), let i = out.firstIndex(where: { (fan || !$0.sel) && abs($0.at.x - at.x) < 30 && abs($0.at.y - at.y) < 30 }) {
                 out[i].items.append(p)
             } else { out.append(Group(at: at, items: [p], sel: p.id == selected)) }
         }
-        return out
+        return fan ? out.flatMap(fanned) : out
+    }
+    // a group's places side by side on a small circle, from the top, clockwise
+    func fanned(_ g: Group) -> [Group] {
+        let n = g.items.count
+        if n == 1 { return [g] }
+        let r = max(24, CGFloat(n) * 32 / (2 * .pi))
+        return g.items.enumerated().map { i, p in
+            let a = 2 * .pi * CGFloat(i) / CGFloat(n)
+            return Group(at: CGPoint(x: g.at.x + r * sin(a), y: g.at.y - r * cos(a)), items: [p], sel: p.id == selected)
+        }
     }
     @ViewBuilder func labels(_ groups: [Group], z: CGFloat) -> some View {
         let shown = labelPlacement(groups, z: z)
@@ -306,12 +338,14 @@ struct MapLayer: View, Animatable {
                 .foregroundStyle(dark ? Color(hex: "#d1d1d6") : Color(hex: "#3a3a3c"))
                 .shadow(color: dark ? .black.opacity(0.8) : .white, radius: 1.5).shadow(color: dark ? .black.opacity(0.8) : .white, radius: 3)
                 .lineLimit(1).fixedSize()
-                .frame(width: Self.labelWidth(p), alignment: .leading)
-                .position(x: at.x + 21 + Self.labelWidth(p) / 2, y: at.y)
+                .frame(width: Self.labelWidth(p), alignment: labelOnLeft(p, at) ? .trailing : .leading)
+                .position(x: labelOnLeft(p, at) ? at.x - 21 - Self.labelWidth(p) / 2 : at.x + 21 + Self.labelWidth(p) / 2, y: at.y)
                 .allowsHitTesting(false)
         }
     }
     static func labelWidth(_ p: Place) -> CGFloat { CGFloat(p.name.count) * (p.cat == "district" ? 7.8 : 7.2) + 6 }
+    // at the screen's right edge a label goes left of its pin
+    func labelOnLeft(_ p: Place, _ at: CGPoint) -> Bool { let w = Self.labelWidth(p); return at.x + 20 + w > size.width - 4 && at.x - 20 - w > 4 }
     func labelPlacement(_ groups: [Group], z: CGFloat) -> [(Place, CGPoint)] {
         guard st.labels else { return [] }
         let pins = groups.map { CGRect(x: $0.at.x - 18, y: $0.at.y - 18, width: 36, height: 36) }
@@ -321,7 +355,7 @@ struct MapLayer: View, Animatable {
             .sorted { a, b in a.0.id == selected ? true : b.0.id == selected ? false : (Self.priority.firstIndex(of: a.0.cat) ?? 99) < (Self.priority.firstIndex(of: b.0.cat) ?? 99) }
         for (p, at) in cands {
             let w = Self.labelWidth(p)
-            let box = CGRect(x: at.x + 20, y: at.y - 9, width: w, height: 18)
+            let box = CGRect(x: labelOnLeft(p, at) ? at.x - 20 - w : at.x + 20, y: at.y - 9, width: w, height: 18)
             let own = CGRect(x: at.x - 18, y: at.y - 18, width: 36, height: 36)
             if boxes.contains(where: { $0.intersects(box) }) || pins.contains(where: { $0 != own && $0.intersects(box) }) { continue }
             boxes.append(box); out.append((p, at))
