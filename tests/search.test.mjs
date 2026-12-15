@@ -63,3 +63,9 @@ test("sync: first link unions, then the newer side wins", () => {
   assert.deepEqual(u.pins.map(p => p.name), ["mine", "other"]); assert.deepEqual(u.fav, { x: 3, y: 1 })
   assert.deepEqual(union({}, {}).visited, {})
 })
+
+test("shops match either spelling, and many places don't push missions out", () => {
+  for (const q of ["jeweler", "jeweller"]) assert.ok(search(data, q).filter(r => r.item.kind === "jeweler").length >= 20, q)
+  const ms = search(data, "vice city", { spoilers: true }).filter(r => r.kind === "mission")
+  assert.ok(ms.length >= 26, `${ms.length} missions`)
+})

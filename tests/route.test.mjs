@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { tour, pathLength } from "../web/app/route.js"
+import { tour, pathLength, closest } from "../web/app/route.js"
 
 const P = (x, y, id) => ({ x, y, id })
 
@@ -27,4 +27,11 @@ test("every point appears once", () => {
   assert.equal(out.length, 40)
   assert.equal(new Set(out.map(p => p.id)).size, 40)
   assert.ok(pathLength(out) < pathLength(pts))
+})
+
+test("closest gives the nearest points first, and never more than there are", () => {
+  const pts = [P(9, 0, "far"), P(1, 0, "near"), P(4, 0, "mid")]
+  assert.deepEqual(closest(pts, { x: 0, y: 0 }, 2).map(c => c.p.id), ["near", "mid"])
+  assert.equal(closest(pts, { x: 0, y: 0 }, 9).length, 3)
+  assert.deepEqual(closest([], { x: 0, y: 0 }), [])
 })

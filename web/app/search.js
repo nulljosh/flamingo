@@ -26,7 +26,7 @@ export function search(data, query, { spoilers = false, limit = 60 } = {}) {
   const out = []
   for (const p of data.places) {
     let s = score(p.name, q)
-    if (!s) s = Math.max(score(cats[p.cat]?.one, q), score(cats[p.cat]?.name, q)) * .5
+    if (!s) s = Math.max(score(cats[p.cat]?.one, q), score(cats[p.cat]?.name, q), score(p.kind, q)) * .5
     if (!s) s = score(regs[p.region]?.name, q) * .4
     if (!s) s = score(p.note, q) * .3
     if (s) out.push({ kind: "place", item: p, score: s + (p.x != null ? 1 : 0) + (p.cat === "district" ? 2 : 0) })
@@ -45,5 +45,6 @@ export function search(data, query, { spoilers = false, limit = 60 } = {}) {
     const s = score(c.name, q)
     if (s) out.push({ kind: "collectible", item: c, score: s })
   }
-  return out.sort((a, b) => b.score - a.score || (a.item.name || "").localeCompare(b.item.name || "")).slice(0, limit)
+  const seen = {}   // the limit is per kind, so many places can't push the missions out
+  return out.sort((a, b) => b.score - a.score || (a.item.name || "").localeCompare(b.item.name || "")).filter(r => (seen[r.kind] = (seen[r.kind] || 0) + 1) <= limit)
 }

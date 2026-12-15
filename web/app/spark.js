@@ -20,7 +20,7 @@ export function createClient(url, _anonKey, opts = {}) {
   async function fresh() {
     if (session && expired()) {
       refreshing ??= raw("POST", "/auth/token?grant_type=refresh_token", { refresh_token: session.refresh_token }, false)
-        .then((r) => { r.error ? save(null, "SIGNED_OUT") : save(r.data, "TOKEN_REFRESHED"); }).finally(() => { refreshing = null; });
+        .then((r) => { if (!r.error) save(r.data, "TOKEN_REFRESHED"); else if ([400, 401, 403].includes(r.error.status)) save(null, "SIGNED_OUT"); /* offline or a server error: stay signed in */ }).finally(() => { refreshing = null; });
       await refreshing;
     }
     return session?.access_token;

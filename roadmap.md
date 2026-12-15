@@ -61,6 +61,10 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - Launch corrections: collectible totals (108 WAiNK scans, 18 meditation spots, 18 card sets, stunts split into four kinds), how many a 100% save needs, three missing mission names, seven wrong leads, and four pins moved or added.
 - Tests now run on GitHub. They also check that no id ever disappears and that the app, its offline cache and the data are one version.
 
+## 4.2.0 (2026-12-15): left to do nearby
+- A dropped pin lists the five closest things you haven't done, with distances; a place card lists three.
+- Fixes from a full code review: sync no longer overwrites an account it hasn't merged with, and retries after a failure; going offline doesn't sign you out; typing a save % keeps its digits in order; notes don't trigger map shortcuts; groups fan out at full zoom; "jeweler" and "jeweller" both work in search.
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned 2026-12-15, a month after launch.
 

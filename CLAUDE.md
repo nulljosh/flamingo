@@ -1,11 +1,18 @@
 # Flamingo
 
-Unofficial searchable map of GTA VI's Leonida. Web first (target: flamingo.jaybulb.com), then iPhone, iPad and Mac (`apple/`, SwiftUI, xcodegen). Repo nulljosh/flamingo.
+Unofficial GTA VI map. `web/` is the site and app (flamingo.jaybulb.com); `apple/` is the iPhone and iPad app (SwiftUI, xcodegen). Plan and feature grades: `roadmap.md`. Sources: `docs/research/`.
 
-- `scripts/build-data.mjs` is the one source of truth; it writes `web/data/leonida.json`, which every app reads. Never hand-edit the JSON
-- `web/index.html` is the landing page, styled after Keyrate: jaybulb tokens, topbar, a tilted hero object, footer glyph band. `web/app/` is the map app: `app.js` (map, sheet, settings), `search.js` (pure, tested), `app.css`
-- Landing screenshots in `web/img/` are copied from the QA run (`node tests/qa.mjs`); never mock them up
-- Tests: `node --test tests/search.test.mjs`, `node tests/qa.mjs`, `node tests/landing.mjs` (serve `web/` on :8790 first). They use Playwright from epiphany's node_modules with `channel: "chrome"`
-- Deploy: `env -u CLOUDFLARE_API_TOKEN npx wrangler deploy`
-- Rules: no "GTA" in the app name or icon; keep the not-affiliated line; no Rockstar art or map imagery; no beige, no purple, no emojis; mission names stay behind the spoiler toggle
-- The loop: see `docs/LOOP-HANDOFF.md`
+## Rules
+- Data comes from `scripts/build-data.mjs`. Never hand-edit `web/data/leonida.json`.
+- Never remove or rename an id that has shipped: players' ticks are stored by id (`tests/ids.json`).
+- Only use positions we're allowed to use, and credit them. No invented pins.
+- No "GTA" in the app name or icon, no Rockstar art, and keep the not-affiliated line. Mission names stay behind the spoiler switch.
+- No beige, purple or emojis. Screenshots come from the QA run, never mock-ups.
+- This repo is public. `metadata/review-information.json` has contact details and stays untracked.
+
+## Ship
+1. Web and iPhone together. Bump `VERSION` in `app.js` and every `?v=` (`app/index.html`, `app.js`, `sw.js`); a test checks they match.
+2. Serve `web/` on :8790, then run `node --test tests/*.test.mjs`, `node tests/qa.mjs` and `node tests/landing.mjs`. Look at the screenshots.
+3. Push, wait for green CI, then deploy: `env -u CLOUDFLARE_API_TOKEN npx wrangler deploy`.
+
+After a sync change, also run `node tests/account.mjs` against a local `../jaybulb-api`.

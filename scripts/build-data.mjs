@@ -92,7 +92,7 @@ const P = [
   ["ptt-hideout","PTT Youngin$ Hideout","activity","vice-city",633,792,"confirmed","A loud crew's base in Southside. Raid it for contraband."],
   ["vercetti-estate","Vercetti Estate","landmark","vice-city",811,623,"confirmed","Tommy Vercetti's old mansion on Starfish Island."],
   ["shitzu-squalo","Shitzu Squalo","vehicle","vice-city",867,544,"confirmed","Speedboat built for fishing trips out to Gambit Bay.","washington-beach"],
-  ["vapid-stanier-55","'55 Vapid Stanier","vehicle","vice-city",857,632,"confirmed","1950s car kept at Shore Court Garage.","shore-court-garage"],
+  ["vapid-stanier-55","'55 Vapid Stanier","vehicle","vice-city",868,614,"confirmed","1950s car kept at Shore Court Garage.","shore-court-garage"],
   // Leonida Keys
   ["jasons-house","Jason's House, Key Lento","safehouse","leonida-keys",589,1044,"confirmed","Jason's place in the Keys, rent-free from Brian Heder in exchange for work."],
   ["brians-boat-yard","Brian's Boat Yard","business","leonida-keys",577,1066,"confirmed","Brian Heder's boat yard, a front for running drugs by water."],
@@ -109,7 +109,7 @@ const P = [
   ["watson-bay","Watson Bay","district","grassrivers",412,888,"confirmed","A small Gulf town on stilts and docks, home of Paradise Garage."],
   ["paradise-garage","Paradise Garage","safehouse","grassrivers",478,871,"confirmed","Garage in Watson Bay with a weapon locker."],
   ["the-bite-house","The Bite House","business","grassrivers",414,866,"spotted","Waterfront restaurant in Watson Bay."],
-  ["dominator-buggy","'67 Vapid Dominator Buggy","vehicle","grassrivers",470,853,"confirmed","Off-road buggy made for the Mount Kalaga trails.","paradise-garage"],
+  ["dominator-buggy","'67 Vapid Dominator Buggy","vehicle","grassrivers",476,878,"confirmed","Off-road buggy made for the Mount Kalaga trails.","paradise-garage"],
   ["gambit-bay","Gambit Bay","nature","leonida-keys",560,1024,"confirmed","The first named fishing spot, a boat ride from Washington Beach."],
   ["hamlet","Hamlet","district","grassrivers",566,885,"confirmed","Small town named in the first trailer."],
   ["boone-speedway","Boone Speedway","race","grassrivers",539,897,"confirmed","Oval track in Hamlet."],
@@ -240,7 +240,7 @@ const chapters = [
 // [id, name, total, how many a 100% save needs (0 when the game counts it with others), note]
 const collectibles = [
   ["cocaine-flamingos","Cocaine flamingos",125,100,"Pink lawn flamingos stashed across the state."],
-  ["stunt-jumps","Stunt jumps",130,0,"Ramps, rooftops and broken bridges. A 100% save needs any 300 of the 397 stunts."],
+  ["ramp-jumps","Stunt jumps",130,0,"Ramps, rooftops and broken bridges. A 100% save needs any 300 of the 397 stunts."],
   ["bridge-flights","Under the bridges",202,0,"Fly under each bridge. Counts toward the 300 stunts."],
   ["knife-flights","Knife flights",40,0,"Fly on your side between two buildings. Counts toward the 300 stunts."],
   ["base-jumps","Base jumps",25,0,"Jump with a parachute. Counts toward the 300 stunts."],

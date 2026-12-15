@@ -38,6 +38,11 @@ function twoOpt(pts, order) {
   return o
 }
 
+// the n points closest to `at`, nearest first: [{ p, d }], with d in map units
+export function closest(pts, at, n = 5) {
+  return pts.map(p => ({ p, d: d(p, at) })).sort((a, b) => a.d - b.d || (a.p.id < b.p.id ? -1 : 1)).slice(0, n)
+}
+
 // pts: [{x, y, ...}] -> the same objects, in route order
 export function tour(pts) {
   if (pts.length < 3) return pts.slice()

@@ -4,14 +4,14 @@ import { search, norm } from "./search.js"
 import { estimate, missionsDone, STORY_SHARE } from "./story.js"
 import { createClient } from "./spark.js"
 import { reconcile, toRow } from "./sync.js"
-import { tour, pathLength } from "./route.js"
+import { tour, pathLength, closest } from "./route.js"
 
 const $ = s => document.querySelector(s)
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`
 const NS = "http://www.w3.org/2000/svg"
 
-const data = await (await fetch("../data/leonida.json?v=12")).json()
+const data = await (await fetch("../data/leonida.json?v=13")).json()
 const cat = Object.fromEntries(data.categories.map(c => [c.id, c]))
 const region = Object.fromEntries(data.regions.map(r => [r.id, r]))
 const place = Object.fromEntries(data.places.map(p => [p.id, p]))
@@ -25,33 +25,38 @@ const foundOf = c => Math.min(c.total, st.found[c.id] || 0)   // totals were cor
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "4.1.0"
+const VERSION = "4.2.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
 const DEF = { fav: {}, pins: [], recentQ: [], recentP: [], hinted: false, savePct: "", theme: "system", labels: true, regions: false, cluster: true, spoilers: false, hideVisited: false, hidden: [], visited: {}, done: {}, found: {} }
 const st = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || "{}") } } catch { return { ...DEF } } })()
-const save = (progress = true) => { if (progress && acct.user) { st.dirty = true; schedulePush() } try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {} }
+const save = (progress = true) => { if (progress && acct.user) { st.dirty = true; changes++; schedulePush() } try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {} }
 
 // ---------- accounts: sign in with email to keep progress on every device (api.jaybulb.com, table flamingo_progress) ----------
 // ?api=http://localhost:8787 points a QA run at a local API; any other host is ignored, so a link can't send tokens elsewhere
 const apiParam = (() => { try { const u = new URL(new URLSearchParams(location.search).get("api")); return ["localhost", "127.0.0.1"].includes(u.hostname) ? u.origin : null } catch { return null } })()
 const sb = createClient(apiParam || "https://api.jaybulb.com")
 const acct = { user: null, mode: "out", msg: "", busy: false, syncedAt: 0 }
-let pushTimer = 0
+let pushTimer = 0, changes = 0
 function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(pushProgress, 1500) }
-async function pushProgress() {
+async function pushProgress(merged = false) {
   if (!acct.user) return
+  if (!st.linked && !merged) return pullProgress()   // never overwrite an account this device hasn't merged with yet
+  const sent = changes
   const { error } = await sb.from("flamingo_progress").upsert(toRow(acct.user.id, { visited: st.visited, done: st.done, found: st.found, savePct: st.savePct, fav: st.fav, pins: st.pins }), { onConflict: "id" })
-  if (!error) { st.dirty = false; st.linked = true; acct.syncedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {} ; refreshAcct() }
+  acct.failed = !!error
+  if (error) return refreshAcct()
+  { st.dirty = changes !== sent; if (st.dirty) schedulePush(); st.linked = true; acct.syncedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {} ; refreshAcct() }
 }
 async function pullProgress() {
   if (!acct.user) return
   const { data, error } = await sb.from("flamingo_progress").select("*")
-  if (error) return
+  acct.failed = !!error
+  if (error) return refreshAcct()
   const r = reconcile(st, data?.[0] || null)
   Object.assign(st, { visited: r.progress.visited, done: r.progress.done, found: r.progress.found, savePct: r.progress.savePct, fav: r.progress.fav, pins: r.progress.pins })
-  if (r.push) { st.dirty = true; await pushProgress() } else { st.linked = true; acct.syncedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {} }
+  if (r.push) { st.dirty = true; await pushProgress(true) } else { st.linked = true; acct.syncedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)) } catch {} }
   queue(); refreshAcct()
   if (document.body.classList.contains("on-story")) drawStory()
 }
@@ -60,16 +65,17 @@ sb.auth.onAuthStateChange((event, session) => {
   acct.user = session?.user || null
   if (event === "PASSWORD_RECOVERY") { acct.mode = "reset"; setTab("settings") }
   else acct.mode = acct.user ? "in" : (acct.mode === "form" ? "form" : "out")
-  if (acct.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) pullProgress()
+  if (acct.user && ["SIGNED_IN", "INITIAL_SESSION", "USER_UPDATED"].includes(event)) pullProgress()
   if (!acct.user) { st.linked = false; st.dirty = false }
   refreshAcct()
 })
-addEventListener("focus", () => acct.user && !st.dirty && pullProgress())
+const catchUp = () => { if (acct.user) st.dirty ? pushProgress() : pullProgress() }
+addEventListener("focus", catchUp); addEventListener("online", catchUp)
 function acctHTML() {
   const m = acct.msg ? `<p class="acct-msg">${esc(acct.msg)}</p>` : ""
   if (acct.mode === "in") {
     const ago = acct.syncedAt ? Math.max(0, Math.round((Date.now() - acct.syncedAt) / 60000)) : null
-    return `<div class="row"><span class="ic" style="--c:var(--pink)">${icon("people")}</span><span class="t"><b>${esc(acct.user.email)}</b><small>${st.dirty ? "Syncing…" : ago == null ? "Signed in" : ago < 1 ? "Synced just now" : `Synced ${ago} min ago`}</small></span></div>
+    return `<div class="row"><span class="ic" style="--c:var(--pink)">${icon("people")}</span><span class="t"><b>${esc(acct.user.email)}</b><small>${acct.failed ? "Couldn't sync. It retries when you're back online." : st.dirty ? "Syncing…" : ago == null ? "Signed in" : ago < 1 ? "Synced just now" : `Synced ${ago} min ago`}</small></span></div>
       <button class="row link" id="acSync"><span class="t"><b>Sync now</b></span></button>
       <button class="row link" id="acOut"><span class="t"><b>Sign out</b></span></button>
       <button class="row danger" id="acDel"><span class="t"><b>Delete account</b></span></button>${m}`
@@ -235,7 +241,12 @@ mapEl.addEventListener("pointerdown", e => {
   if (ptrs.size === 1) pressTimer = setTimeout(() => { if (!moved && ptrs.size === 1) { pressed = true; dropPin(e.clientX, e.clientY) } }, 550)
 })
 let pressTimer = 0, pressed = false
-mapEl.addEventListener("contextmenu", e => { e.preventDefault(); dropPin(e.clientX, e.clientY) })
+mapEl.addEventListener("contextmenu", e => {   // Android fires this on a long-press too, so it must not drop a second pin
+  e.preventDefault(); clearTimeout(pressTimer)
+  if (pressed) return
+  if (ptrs.size) pressed = true
+  dropPin(e.clientX, e.clientY)
+})
 // your own pin, where you pressed: kept in st.pins (and synced with an account)
 function dropPin(cx, cy) {
   const x = Math.round((cx - view.x) / view.s), y = Math.round((cy - view.y) / view.s)
@@ -299,7 +310,7 @@ mapEl.addEventListener("wheel", e => {
   else setView({ x: view.x - e.deltaX, y: view.y - e.deltaY })
 }, { passive: false })
 addEventListener("keydown", e => {
-  if (document.body.classList.contains("on-page") || e.target.closest("input")) return
+  if (document.body.classList.contains("on-page") || e.target.closest("input, textarea") || e.metaKey || e.ctrlKey) return
   const { w, h } = size()
   if (e.key === "+" || e.key === "=") zoomAt(1.6, w / 2, h / 2, true)
   else if (e.key === "-") zoomAt(1 / 1.6, w / 2, h / 2, true)
@@ -322,7 +333,8 @@ const rlabels = data.regions.map(r => {
   const d = document.createElement("div"); d.className = "rlabel"; d.textContent = r.short; $("#rlabels").appendChild(d)
   const items = pinned.filter(p => p.region === r.id && p.cat !== "people")
   const c = document.createElement("button"); c.className = "rcard glass"; c.style.setProperty("--c", r.color)
-  c.innerHTML = `${esc(r.short)}<span class="n">${items.length}</span>`; c.setAttribute("aria-label", `${r.name}, ${items.length} places. Zoom in.`)
+  const n = data.places.filter(p => p.region === r.id && p.cat !== "people").length   // the same count as the region's own page
+  c.innerHTML = `${esc(r.short)}<span class="n">${n}</span>`; c.setAttribute("aria-label", `${r.name}, ${n} places. Zoom in.`)
   c.onclick = e => { e.stopPropagation(); zoomToItems(items) }
   $("#pins").appendChild(c)
   return { r, d, c }
@@ -368,7 +380,7 @@ function render() {
     d.style.translate = c.style.translate = `calc(${view.x + r.label[0] * view.s}px - 50%) calc(${view.y + r.label[1] * view.s}px - 50%)`
     d.classList.toggle("hide", overview || z > 3.4); c.classList.toggle("hide", !overview)
   }
-  const list = overview ? [] : [...pinned.filter(visible), ...myPins().filter(p => p.id === selected || (filter ? filter === "mypin" : !hits && !st.hidden.includes("mypin")))].sort((a, b) => trip ? trip.ids.indexOf(a.id) - trip.ids.indexOf(b.id) : prio(a) - prio(b))
+  const list = overview ? [] : [...pinned.filter(visible), ...myPins().filter(p => p.id === selected || (filter ? filter === "mypin" : !hits && !trip && !st.hidden.includes("mypin")))].sort((a, b) => trip ? trip.ids.indexOf(a.id) - trip.ids.indexOf(b.id) : prio(a) - prio(b))
   const pos = p => [view.x + p.x * view.s, view.y + p.y * view.s]
   // group pins that would overlap; the selected pin always stands alone
   const groups = []
@@ -376,6 +388,11 @@ function render() {
     const [x, y] = pos(p)
     const g = (st.cluster || trip) && !hits && p.id !== selected && groups.find(g => !g.sel && Math.abs(g.x - x) < 30 && Math.abs(g.y - y) < 30)
     if (g) g.items.push(p); else groups.push({ x, y, items: [p], sel: p.id === selected })
+  }
+  // zoomed all the way in, a group can't split any further: fan it out in a circle
+  if (view.s >= fitS * 13.9) for (const g of groups.filter(g => g.items.length > 1)) {
+    const n = g.items.length, R = Math.max(24, n * 34 / (2 * Math.PI))
+    groups.splice(groups.indexOf(g), 1, ...g.items.map((p, i) => ({ x: g.x + R * Math.sin(2 * Math.PI * i / n), y: g.y - R * Math.cos(2 * Math.PI * i / n), items: [p], sel: false })))
   }
   const shown = new Set(), labels = [], boxesPins = []
   let ci = 0
@@ -392,7 +409,7 @@ function render() {
       let c = clusterPool[ci]
       if (!c) {
         c = document.createElement("button"); c.className = "cluster"; c.innerHTML = "<span></span>"
-        c.onclick = e => { e.stopPropagation(); zoomToItems(c._items) }
+        c.onclick = e => { e.stopPropagation(); zoomToItems(c._items, trip && innerWidth < 900 ? sheetH() + 110 : 0) }
         $("#pins").appendChild(c); clusterPool.push(c)
       }
       ci++
@@ -515,7 +532,7 @@ const KIND = { pawn: "Pawn shop", jeweler: "Jeweller" }
 const where = p => [KIND[p.kind] || cat[p.cat].one, p.region ? region[p.region].name : "Location not known yet", ...(p.x == null && p.region ? ["spot not mapped yet"] : [])].join(" · ")
 const row = (attrs, ic, color, title, sub, right = icon("chev").replace('class="i"', 'class="i chev"'), sq = false) =>
   `<button class="row" ${attrs}><span class="ic${sq ? " sq" : ""}" style="--c:${color}">${icon(ic)}</span><span class="t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span>${right}</button>`
-const placeRow = (p, letter = "") => row(`data-place="${p.id}"`, p.cat, cat[p.cat].color, (letter ? `<span class="letter">${letter}</span>` : "") + esc(p.name), esc(where(p)), st.visited[p.id] ? icon("check").replace('class="i"', 'class="i done"') : undefined)
+const placeRow = (p, letter = "", sub = where(p)) => row(`data-place="${p.id}"`, p.cat, cat[p.cat].color, (letter ? `<span class="letter">${letter}</span>` : "") + esc(p.name), esc(sub), st.visited[p.id] ? icon("check").replace('class="i"', 'class="i done"') : undefined)
 const pinRow = p => row(`data-pin="${p.id}"`, "pin", "#ff3d8b", esc(p.name), esc(p.note || "Your pin"))
 // fold the search sheet down and fit the lettered pins in the map above it
 function showHits() {
@@ -595,6 +612,7 @@ function drawPlace(v) {
     ${parent ? `<p class="sec">Found at</p><div class="group">${placeRow(parent)}</div>` : ""}
     ${here.length ? `<p class="sec">Here</p><div class="group">${here.map(p => placeRow(p)).join("")}</div>` : ""}
     ${ms.length ? `<p class="sec">Missions that start here</p><div class="group">${ms.map(missionRow).join("")}</div>` : ""}
+    ${p.x != null ? nearbyHTML(p, 3, p.id) : ""}
     ${p.region ? `<p class="sec">Region</p><div class="group">${row(`data-region="${p.region}"`, "region", region[p.region].color, esc(region[p.region].name), esc(region[p.region].inspiration), undefined, true)}</div>` : ""}
     <p class="fine">${p.x != null ? "Pin positions are approximate." : "It's in the game, but we don't have its exact spot yet."}</p>`
   $("#visit").onclick = () => { toggleVisit(p.id); drawPlace(v) }
@@ -615,6 +633,12 @@ function drawRegion(v) {
     <p class="sec">Places</p><div class="group">${items.sort((a, b) => prio(a) - prio(b) || a.name.localeCompare(b.name)).map(p => placeRow(p)).join("")}</div>`
   wire()
   const plan = $("#plan"); if (plan) plan.onclick = () => push({ type: "route", id: r.id })
+}
+// what's near a spot that you haven't done yet, with how far it is as the crow flies
+const distance = u => { const m = u * (data.metresPerUnit || 15); return m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km` }
+function nearbyHTML(at, n, skip = "") {
+  const near = closest(pinned.filter(p => p.id !== skip && !["people", "vehicle", "district"].includes(p.cat) && !st.visited[p.id] && !st.hidden.includes(p.cat)), at, n)
+  return near.length ? `<p class="sec">Left to do nearby</p><div class="group" id="nearby">${near.map(({ p, d }) => placeRow(p, "", `${distance(d)} · ${KIND[p.kind] || cat[p.cat].one}`)).join("")}</div>` : ""
 }
 // a run through what's left in a region: unvisited pins you can see, in the shortest order
 const routeStops = id => pinned.filter(p => p.region === id && p.cat !== "people" && p.cat !== "vehicle" && !st.visited[p.id] && !st.hidden.includes(p.cat))
@@ -650,6 +674,7 @@ function drawCollectible(v) {
     <div class="stepper"><button class="round" id="dec" aria-label="One fewer">${icon("minus")}</button><div class="num" aria-live="polite">${n}<small> / ${c.total}</small></div><button class="round" id="inc" aria-label="One more">${icon("plus")}</button></div>
     <div class="bar"><i style="width:${n / c.total * 100}%"></i></div>
     ${c.need ? `<p class="fine"><b>${c.need} of ${c.total}</b> needed for a 100% save${n >= c.need ? ". You have enough." : `, so ${c.need - n} to go.`}</p>` : ""}
+    ${c.id === "ramp-jumps" && st.found["stunt-jumps"] ? `<p class="fine">You'd counted ${+st.found["stunt-jumps"]} stunts before they were split into four kinds.</p>` : ""}
     <p class="fine">We don't have their exact spots yet. Count them here as you find them.</p>`
   const set = k => { st.found[c.id] = Math.max(0, Math.min(c.total, n + k)); save(); drawCollectible(v) }
   $("#dec").onclick = () => set(-1); $("#inc").onclick = () => set(1)
@@ -688,11 +713,13 @@ function drawPin(v) {
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("pin")}</span><div><h2>${esc(pin.name)}</h2><p>Your pin · ${new Date(pin.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</p></div></div>
     <div class="pin-form"><input id="pinName" value="${esc(pin.name)}" maxlength="60" aria-label="Name" placeholder="Name"><textarea id="pinNote" rows="3" maxlength="500" aria-label="Note" placeholder="A note: what's here, what to come back for">${esc(pin.note)}</textarea></div>
     <div class="actions"><button class="act" id="pinShare">${icon("share")}Share</button><button class="act danger" id="pinDel">${icon("close")}Delete</button></div>
+    ${nearbyHTML(pin, 5)}
     <p class="fine">Only you see your pins.${acct.user ? " They sync with your account." : " Sign in to keep them on every device."}</p>`
   const name = $("#pinName"), note = $("#pinNote")
   if (v.fresh) { v.fresh = false; setTimeout(() => { name.focus(); name.select() }, 350) }
   const upd = () => { pin.name = name.value.trim() || "My pin"; pin.note = note.value; save(); body.querySelector("h2").textContent = pin.name; const b = pinEls.get(pin.id); if (b) b.setAttribute("aria-label", pin.name); labelEls.get(pin.id)?.remove(); labelEls.delete(pin.id); queue() }
   name.oninput = upd; note.oninput = upd
+  wire()
   $("#pinDel").onclick = () => { st.pins = st.pins.filter(p => p.id !== pin.id); save(); pinEls.get(pin.id)?.remove(); pinEls.delete(pin.id); labelEls.get(pin.id)?.remove(); labelEls.delete(pin.id); closeSheet() }
   $("#pinShare").onclick = async () => { const t = `${pin.name}${pin.note ? ": " + pin.note : ""}`; try { navigator.share ? await navigator.share({ title: pin.name, text: t }) : (await navigator.clipboard.writeText(t), $("#pinShare").lastChild.textContent = "Copied") } catch {} }
 }
@@ -779,15 +806,18 @@ function applySettings() { mapEl.classList.toggle("tints", !!st.regions); queue(
 function drawStory() {
   const ms = data.missions, n = ms.filter(m => st.done[m.id]).length
   const next = ms.find(m => !st.done[m.id])
-  const g = st.savePct !== "" ? estimate(st.savePct, ms) : null
   const where = m => `${chapterName(m)}, mission ${m.n}${st.spoilers && m.name ? `: ${m.name}` : ""}`
+  const guessHTML = () => {
+    const g = st.savePct !== "" ? estimate(st.savePct, ms) : null
+    return g ? (g.finished ? `That's past the end of the story: <b>all ${ms.length} missions</b> are probably done.` : `About <b>${g.done} of ${ms.length}</b> missions done. You're probably on <b>${esc(where(g.next))}</b>.`) + `<button class="act" id="applyGuess">${icon("check")}Mark the first ${g.done} done</button>` : "Enter the % from your save's pause menu and Flamingo guesses where you are."
+  }
   $("#storyBody").innerHTML = `<h1>Story</h1>
     <div class="big"><p class="num">${n}<small> / ${ms.length} missions</small></p><div class="bar"><i style="width:${n / ms.length * 100}%"></i></div>
       <p class="next">${next ? `Next up: <b>${esc(where(next))}</b>` : "<b>Story complete.</b>"}</p></div>
     <p class="sec">Where am I?</p>
     <div class="group">
       <div class="guess"><label for="pct">Completion on your save</label><span class="pct"><input id="pct" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="0" value="${esc(st.savePct)}">%</span></div>
-      <div class="guess-out" id="guessOut">${g ? (g.finished ? `That's past the end of the story: <b>all ${ms.length} missions</b> are probably done.` : `About <b>${g.done} of ${ms.length}</b> missions done. You're probably on <b>${esc(where(g.next))}</b>.`) + `<button class="act" id="applyGuess">${icon("check")}Mark the first ${g.done} done</button>` : "Enter the % from your save's pause menu and Flamingo guesses where you are."}</div>
+      <div class="guess-out" id="guessOut">${guessHTML()}</div>
     </div>
     <p class="foot">A guess. It assumes the story is about ${STORY_SHARE}% of a 100% save, as in GTA V. Rockstar hasn't published the real weights.</p>
     ${[1, 2, 3, 4, 5].map(ch => { const cm = ms.filter(m => m.chapter === ch), d = cm.filter(m => st.done[m.id]).length
@@ -800,8 +830,9 @@ function drawStory() {
     <p class="foot">Mission names follow the spoiler switch in Settings.</p>`
   const b = $("#storyBody")
   const pct = $("#pct")
-  pct.oninput = () => { st.savePct = pct.value; save(); const pos = pct.selectionStart; drawStory(); const p2 = $("#pct"); p2.focus(); try { p2.setSelectionRange(pos, pos) } catch {} }
-  $("#applyGuess") && ($("#applyGuess").onclick = () => { const k = missionsDone(st.savePct, ms.length); ms.forEach((m, i) => { if (i < k) st.done[m.id] ||= Date.now(); else delete st.done[m.id] }); save(); drawStory() })
+  pct.oninput = () => { st.savePct = pct.value; save(); $("#guessOut").innerHTML = guessHTML(); wireGuess() }
+  const wireGuess = () => $("#applyGuess") && ($("#applyGuess").onclick = () => { const k = missionsDone(st.savePct, ms.length); ms.forEach((m, i) => { if (i < k) st.done[m.id] ||= Date.now(); else delete st.done[m.id] }); save(); drawStory() })
+  wireGuess()
   b.querySelectorAll("[data-done]").forEach(r => r.onclick = () => { const id = r.dataset.done; st.done[id] ? delete st.done[id] : st.done[id] = Date.now(); save(); const y = $("#story").scrollTop; drawStory(); $("#story").scrollTop = y })
   b.querySelectorAll("[data-list]").forEach(x => x.onclick = () => { setTab("map"); stack.length = 0; openList(x.dataset.list) })
   b.querySelectorAll("[data-step]").forEach(x => x.onclick = () => { const c = coll[x.dataset.step]; st.found[c.id] = Math.max(0, Math.min(c.total, foundOf(c) + +x.dataset.k)); save(); x.parentElement.querySelector("output").textContent = `${st.found[c.id]}/${c.total}` })
