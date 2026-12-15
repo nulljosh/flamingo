@@ -11,7 +11,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`
 const NS = "http://www.w3.org/2000/svg"
 
-const data = await (await fetch("../data/leonida.json?v=16")).json()
+const data = await (await fetch("../data/leonida.json?v=17")).json()
 const cat = Object.fromEntries(data.categories.map(c => [c.id, c]))
 const region = Object.fromEntries(data.regions.map(r => [r.id, r]))
 const place = Object.fromEntries(data.places.map(p => [p.id, p]))
@@ -25,7 +25,7 @@ const foundOf = c => Math.min(c.total, st.found[c.id] || 0)   // totals were cor
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "4.3.2"
+const VERSION = "4.3.3"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
@@ -182,9 +182,9 @@ function drawWorld() {
 
 // Real streets and highways, traced from the GTADB tiles. They load after the map. One path per square of the map, so the
 // browser can skip the ones off screen.
-async function drawStreets() {
-  const r = await fetch("../data/streets.json?v=16").then(r => r.ok ? r.json() : null).catch(() => null)
-  if (!r) return
+async function drawStreets(wait = 4000) {
+  const r = await fetch("../data/streets.json?v=17").then(r => r.ok ? r.json() : null).catch(() => null)
+  if (!r) { setTimeout(() => drawStreets(Math.min(60000, wait * 2)), wait); return }   // a dropped connection: try again, less and less often
   for (const [k, cls] of [["streets", "street"], ["highways", "highway"]]) {
     const cells = {}
     for (const l of r[k]) { const c = `${Math.floor(l[0] / 1500)},${Math.floor(l[1] / 1500)}`; cells[c] = (cells[c] || "") + `M${l[0]} ${l[1]}l${l.slice(2).join(" ")}` }
