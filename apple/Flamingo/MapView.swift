@@ -505,7 +505,7 @@ struct Chips: View {
                 chip(nil, "All", nil, nil)
                 if let f = model.filter, f.hasPrefix("set:"), let c = D.cats[f] { chip(c.id, c.name, c.symbol, c.tint, closes: true) }
                 Button { model.filter = nil; model.open(.list("collectible")) } label: { face("Collectibles", "sparkles", Color(hex: "#ff9500"), on: false) }.buttonStyle(.plain)
-                Button { model.filter = nil; model.open(.list("service")) } label: { face("Shops", "basket.fill", Color(hex: "#0a84ff"), on: false) }.buttonStyle(.plain)
+                Button { model.filter = nil; model.open(.list("service")) } label: { face("Services", "basket.fill", Color(hex: "#0a84ff"), on: false) }.buttonStyle(.plain)
                 ForEach(Self.ids.compactMap { D.cats[$0] }) { c in chip(c.id, c.shortName, c.symbol, c.tint) }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)

@@ -533,7 +533,7 @@ function drawChips() {
   c.innerHTML = `<button class="chip all glass${filter ? "" : " on"}" data-c="">All</button>` +
     (set ? `<button class="chip glass on" data-c="${set.id}" style="--c:${set.color}" aria-label="${esc(set.name)}. Stop showing them.">${icon(set.id)}${esc(set.name)}${icon("close")}</button>` : "") +
     `<button class="chip glass" data-c="collectible" style="--c:#ff9500">${icon("collectible")}Collectibles</button>` +
-    `<button class="chip glass" data-c="service" style="--c:#0a84ff">${icon("service")}Shops</button>` +
+    `<button class="chip glass" data-c="service" style="--c:#0a84ff">${icon("service")}Services</button>` +
     CHIPS.filter(id => cat[id] && pinned.some(p => p.cat === id)).map(id => `<button class="chip glass${filter === id ? " on" : ""}" data-c="${id}" style="--c:${cat[id].color}">${icon(id)}${esc(cat[id].name.split(" &")[0].split(",")[0])}</button>`).join("")
   c.querySelectorAll(".chip").forEach(b => b.onclick = () => ["collectible", "service"].includes(b.dataset.c) ? (stack.length = 0, openList(b.dataset.c)) : setFilter(b.dataset.c || null))
 }

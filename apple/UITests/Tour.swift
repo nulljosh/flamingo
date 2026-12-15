@@ -61,7 +61,7 @@ final class Tour: XCTestCase {
         tap(app.buttons["All"].firstMatch, "All")
 
         // shops: a kind of shop, kept on the map with everything else
-        tap(app.buttons["Shops"].firstMatch, "Shops"); shot("shops"); tap(button("Gas stations"), "Gas stations")
+        tap(app.buttons["Services"].firstMatch, "Services"); shot("shops"); tap(button("Gas stations"), "Gas stations")
         check(text("57 in Leonida").waitForExistence(timeout: 5), "gas stations open"); shot("gas")
         let keep = app.switches.firstMatch
         if keep.waitForExistence(timeout: 5) { keep.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 0.6) }
