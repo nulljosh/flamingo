@@ -20,7 +20,7 @@ struct StoryView: View {
         let n = ms.filter { store.s.done[$0.id] != nil }.count
         let next = ms.first { store.s.done[$0.id] == nil }
         NavigationStack {
-            List {
+            CardList {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
                         (Text("\(n)").font(.system(size: 44, weight: .bold)) + Text(" / \(ms.count) missions").font(.body).foregroundColor(.secondary)).monospacedDigit()
@@ -35,11 +35,11 @@ struct StoryView: View {
                         Text("Completion on your save")
                         Spacer()
                         HStack(spacing: 2) {
-                            TextField("0", text: $pct).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 56).focused($focused)
+                            TextField("0", text: $pct).numberField().multilineTextAlignment(.trailing).frame(width: 56).focused($focused)
                             Text("%")
                         }
                         .font(.title3.weight(.semibold)).monospacedDigit()
-                        .padding(.horizontal, 12).frame(height: 44).background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                        .padding(.horizontal, 12).frame(height: 44).background(Color.softFill, in: Capsule())
                     }
                     if let p = Double(pct.replacingOccurrences(of: ",", with: ".")) {
                         let k = Story.missionsDone(p, total: ms.count)
@@ -53,7 +53,7 @@ struct StoryView: View {
                                 focused = false
                             } label: {
                                 Label("Mark the first \(k) done", systemImage: "checkmark").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 48)
-                                    .foregroundStyle(.pink).background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                                    .foregroundStyle(.pink).background(Color.softFill, in: Capsule())
                             }
                             .buttonStyle(.plain)
                         }
@@ -95,13 +95,17 @@ struct StoryView: View {
                         }
                     }
                 }
-                Color.clear.frame(height: 60).listRowBackground(Color.clear)
+                #if os(iOS)
+                Color.clear.frame(height: 60).listRowBackground(Color.clear)   // room for the dock
+                #endif
             }
             .readableColumn()
             .navigationTitle("Story")
             .onAppear { pct = store.s.savePct ?? "" }
             .onChange(of: pct) { store.s.savePct = $0.isEmpty ? nil : $0 }
+            #if os(iOS)
             .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { focused = false } } }
+            #endif
         }
     }
 
@@ -111,7 +115,7 @@ struct StoryView: View {
         let done = store.s.done[m.id] != nil
         return Button { store.toggleDone(m.id) } label: {
             HStack(spacing: 12) {
-                Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundStyle(done ? Color.green : Color(uiColor: .tertiaryLabel))
+                Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundStyle(done ? Color.green : Color.faint)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(store.missionName(m)).foregroundStyle(done ? .secondary : .primary)
                     (isNext ? Text("Next up · ").foregroundColor(.pink).bold() : Text("")) + Text(m.who.isEmpty ? "Jason or Lucia" : m.who.joined(separator: " and ")).foregroundColor(.secondary)

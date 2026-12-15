@@ -78,7 +78,7 @@ struct TripScreen: View {
     var body: some View {
         let stops = Trip.stops(region.id, store.s)
         let km = Trip.length(stops.map(\.point)) * (D.data.metresPerUnit ?? 15) / 1000
-        List {
+        CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
                     Header(symbol: "point.topleft.down.to.point.bottomright.curvepath.fill", color: region.tint, title: "Route through \(region.short)",
@@ -89,9 +89,7 @@ struct TripScreen: View {
             }
             Section { ForEach(Array(stops.enumerated()), id: \.element.id) { i, p in PlaceRow(p: p, letter: String(i + 1)) } }
         }
-        .listStyle(.insetGrouped).scrollContentBackground(.hidden)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
-        .navigationBarTitleDisplayMode(.inline)
+        .cardChrome()
         .onAppear { model.selected = nil; model.trip = stops.map(\.id); if model.route == .search { model.peek = true }; model.zoomTo(stops) }   // from search, fold the sheet down so the route shows
         .onDisappear { model.trip = nil }
     }

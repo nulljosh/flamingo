@@ -90,19 +90,33 @@ struct MapScreen: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var model: MapModel
     @State private var start: Cam?
+    #if os(macOS)
+    static let controlsTop: CGFloat = 16
+    #else
+    static let controlsTop: CGFloat = 4
+    #endif
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
                 MapLayer(cam: model.cam, size: geo.size, selected: model.selected, filter: model.filter, hits: model.trip ?? (model.route == .search ? model.hits : nil), numbered: model.trip != nil, st: store.s, fitS: model.fitS,
                          tapPlace: { model.open(.place($0)) }, tapGroup: { model.openGroup($0) }, tapPin: { model.open(.pin($0)) })
+                    #if os(macOS)
+                    .gesture(pan)
+                    #else
                     .gesture(pan.simultaneously(with: pinch))
+                    #endif
                     .simultaneousGesture(dropPin)
                     .onTapGesture(count: 2, coordinateSpace: .local) { model.zoom(2, at: $0) }
                     .ignoresSafeArea()
+                #if os(macOS)
+                MapPointer()   // trackpad, wheel and right click
+                #endif
                 VStack(spacing: 0) {
-                    Chips()
-                    HStack { Spacer(); Controls() }.padding(.horizontal, 16).padding(.top, 4)
+                    #if !os(macOS)
+                    Chips()   // the Mac window has a sidebar for these
+                    #endif
+                    HStack { Spacer(); Controls() }.padding(.horizontal, 16).padding(.top, Self.controlsTop)
                     Spacer()
                 }
             }
@@ -114,12 +128,15 @@ struct MapScreen: View {
     }
 
     private func setSize(_ s: CGSize, first: Bool) {
+        let was = model.size, wasFit = model.fitS
         model.size = s
         let f = model.fit()
         model.fitS = f.s
-        if first || model.route == nil { model.cam = f }
-        // the iPad inspector column changes the width: keep the picked place in view
+        // until you've moved the map, it fits the window; after that the same spot stays in the middle
+        if first || (model.route == nil && model.cam.s <= wasFit * 1.02) { model.cam = f }
+        // a column beside the map changes the width: keep the picked place in view
         else if let id = model.selected, let p = D.places[id] { model.focus(p) }
+        else { model.cam.x += (s.width - was.width) / 2; model.cam.y += (s.height - was.height) / 2 }
     }
     private var pan: some Gesture {
         DragGesture(minimumDistance: 2)
@@ -143,10 +160,11 @@ struct MapScreen: View {
                 guard case .second(true, let drag?) = v, hypot(drag.translation.width, drag.translation.height) < 8 else { return }
                 let c = model.cam
                 let id = store.addPin(x: (drag.startLocation.x - c.x) / c.s, y: (drag.startLocation.y - c.y) / c.s)
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                Haptics.tap()
                 model.open(.pin(id))
             }
     }
+    #if !os(macOS)
     @State private var pinchStart: Cam?
     private var pinch: some Gesture {
         MagnifyGesture()
@@ -160,6 +178,7 @@ struct MapScreen: View {
             }
             .onEnded { _ in pinchStart = nil }
     }
+    #endif
 }
 
 // Draws the map and places the pins for one camera. Animatable, so a camera change animates the map and pins together.
@@ -241,6 +260,7 @@ struct MapLayer: View, Animatable {
                     PinView(place: p, selected: p.id == selected, visited: st.visited[p.id] != nil, letter: hits?.firstIndex(of: p.id).map { numbered ? String($0 + 1) : String(UnicodeScalar(65 + $0)!) })
                         .position(g.at)
                         .onTapGesture { tapPlace(p.id) }
+                        .hoverName(p.name)
                         .accessibilityAddTraits(.isButton)
                         .accessibilityLabel("\(p.name), \(D.cats[p.cat]?.one ?? "")")
                 } else {
@@ -414,7 +434,7 @@ struct MyPinView: View {
 
 struct Chips: View {
     @EnvironmentObject var model: MapModel
-    static let ids = ["safehouse", "store", "business", "activity", "landmark", "race", "nature", "waink", "weapons", "transport", "vehicle", "people"]
+    static let ids = ["robbery", "safehouse", "store", "business", "activity", "landmark", "race", "nature", "waink", "weapons", "transport", "vehicle", "people"]
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -423,6 +443,7 @@ struct Chips: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
+        .noEdgeShade()
     }
     func chip(_ id: String?, _ title: String, _ symbol: String?, _ color: Color?) -> some View {
         let on = model.filter == id
@@ -434,7 +455,7 @@ struct Chips: View {
                 if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? .white : (color ?? .primary)) }
                 Text(title).font(.system(size: 15, weight: .semibold))
             }
-            .foregroundStyle(on ? (id == nil ? Color(uiColor: .systemBackground) : .white) : .primary)
+            .foregroundStyle(on ? (id == nil ? Color.paper : .white) : .primary)
             .padding(.horizontal, 16).frame(height: 44)
             .background { if on { Capsule().fill(color ?? .primary) } }
             .glass(Capsule())
@@ -447,17 +468,22 @@ struct Controls: View {
     @EnvironmentObject var model: MapModel
     var body: some View {
         VStack(spacing: 0) {
-            Button { model.filter = nil; model.open(.layers) } label: {
-                Image(systemName: "square.3.layers.3d").font(.system(size: 17, weight: .semibold)).frame(width: 48, height: 48)
-            }
-            .accessibilityLabel("Layers: choose what shows on the map")
+            #if os(macOS)
+            // layers and "show all" are in the window's toolbar
+            button("plus", "Zoom in", 36) { model.zoom(1.6, at: CGPoint(x: model.size.width / 2, y: model.size.height / 2)) }
+            Divider().frame(width: 20)
+            button("minus", "Zoom out", 36) { model.zoom(1 / 1.6, at: CGPoint(x: model.size.width / 2, y: model.size.height / 2)) }
+            #else
+            button("square.3.layers.3d", "Layers: choose what shows on the map", 48) { model.filter = nil; model.open(.layers) }
             Divider().frame(width: 28)
-            Button { model.go(model.fit()) } label: {
-                Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 17, weight: .semibold)).frame(width: 48, height: 48)
-            }
-            .accessibilityLabel("Show all of Leonida")
+            button("arrow.up.left.and.arrow.down.right", "Show all of Leonida", 48) { model.go(model.fit()) }
+            #endif
         }
         .buttonStyle(.plain)
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+    private func button(_ symbol: String, _ label: String, _ size: CGFloat, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) { Image(systemName: symbol).font(.system(size: size * 0.36, weight: .semibold)).frame(width: size, height: size).contentShape(Rectangle()) }
+            .accessibilityLabel(label).hoverName(label)
     }
 }

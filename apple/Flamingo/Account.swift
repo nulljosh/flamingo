@@ -246,7 +246,7 @@ struct AccountForm: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Email", text: $email).textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("Email", text: $email).emailField()
                     SecureField("Password", text: $password).textContentType(.password)
                 } footer: { if let m = account.message { Text(m) } }
                 Section {
@@ -256,7 +256,11 @@ struct AccountForm: View {
                 }
                 .disabled(account.busy || email.isEmpty)
             }
-            .navigationTitle("Account").navigationBarTitleDisplayMode(.inline)
+            .formStyle(.grouped)
+            #if os(macOS)
+            .frame(width: 400, height: 300)
+            #endif
+            .navigationTitle("Account").inlineTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }

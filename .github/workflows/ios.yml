@@ -1,17 +1,18 @@
 # The iPhone app: build, unit tests, then a tour of every screen with screenshots (artifact "ios-shots").
-name: ios
+# The Mac app: a universal release build, then pictures of its window (artifact "mac-shots").
+name: apps
 on:
   push:
-    branches: [main, "iphone-*"]
+    branches: [main, "iphone-*", "mac-*"]
     paths: ["apple/**", "web/data/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: ios-${{ github.ref }}
+  group: apps-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  iphone:
     runs-on: macos-15
     timeout-minutes: 30
     defaults:
@@ -44,6 +45,29 @@ jobs:
         if: always()
         with:
           name: ios-shots
+          path: |
+            apple/shots
+            apple/*.log
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apple
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Build
+        run: |
+          xcodegen
+          xcodebuild build -quiet -scheme FlamingoMac -configuration Release -destination "generic/platform=macOS" -derivedDataPath build COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          lipo -archs build/Build/Products/Release/Flamingo.app/Contents/MacOS/Flamingo
+      - name: Pictures
+        run: ../scripts/mac-shots.sh build/Build/Products/Release/Flamingo.app shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-shots
           path: |
             apple/shots
             apple/*.log

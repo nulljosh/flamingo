@@ -115,7 +115,7 @@ struct RootView: View {
             }
             .foregroundStyle(tab == t ? Color.pink : .primary)
             .frame(width: 84, height: 56)
-            .background { if tab == t { Capsule().fill(Color(uiColor: .tertiarySystemFill)).matchedGeometryEffect(id: "pill", in: ns) } }
+            .background { if tab == t { Capsule().fill(Color.softFill).matchedGeometryEffect(id: "pill", in: ns) } }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(tab == t ? .isSelected : [])

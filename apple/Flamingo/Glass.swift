@@ -66,6 +66,6 @@ func polygon(_ pts: [[Double]]) -> Path {
 // Lists on iPad and Mac: a readable column (about 680 pt), centred on the grouped background.
 extension View {
     func readableColumn() -> some View {
-        self.frame(maxWidth: 720).frame(maxWidth: .infinity).background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+        self.formStyle(.grouped).frame(maxWidth: 720).frame(maxWidth: .infinity).background(Color.page.ignoresSafeArea())
     }
 }

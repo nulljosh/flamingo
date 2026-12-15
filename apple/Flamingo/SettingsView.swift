@@ -52,7 +52,9 @@ struct SettingsView: View {
                 } header: { Text("About") } footer: {
                     Text("\(D.data.disclaimer) Grand Theft Auto is a trademark of Take-Two Interactive. Place names come from the game, its trailers and Rockstar's site, checked against community maps. Coastline and many pin positions: GTADB map tiles and landmarks (CC BY 4.0, map.gtadb.org), traced and simplified.")
                 }
-                Color.clear.frame(height: 60).listRowBackground(Color.clear)
+                #if os(iOS)
+                Color.clear.frame(height: 60).listRowBackground(Color.clear)   // room for the dock
+                #endif
             }
             .readableColumn()
             .navigationTitle("Settings")
@@ -66,7 +68,7 @@ struct SettingsView: View {
             ProgressView(value: Double(n), total: Double(max(1, of))).tint(.pink).padding(.top, 4)
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
     func exportURL() -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("flamingo-progress.json")
