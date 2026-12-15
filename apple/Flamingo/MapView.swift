@@ -195,7 +195,6 @@ struct MapLayer: View, Animatable {
     }
     static let towns: [CGRect] = D.data.map.towns.map { CGRect(x: $0[0] - $0[2], y: $0[1] - $0[3], width: $0[2] * 2, height: $0[3] * 2) }
     static let lakes = D.data.map.lakes.map { smoothPath($0.pts) }
-    static let streets = Path { p in for l in D.data.map.streets where l.count > 1 { p.move(to: CGPoint(x: l[0][0], y: l[0][1])); for q in l.dropFirst() { p.addLine(to: CGPoint(x: q[0], y: q[1])) } } }
 
     var dark: Bool { scheme == .dark }
     func c(_ light: String, _ darkHex: String) -> Color { Color(hex: dark ? darkHex : light) }
@@ -279,12 +278,19 @@ struct MapLayer: View, Animatable {
             for (p, kind) in Self.cover { l.fill(p, with: .color(fills[kind]!)) }
             if st.regions { for r in D.data.regions { l.fill(polygon(r.poly), with: .color(r.tint.opacity(dark ? 0.2 : 0.16))) } }
             for t in Self.towns { l.fill(Path(ellipseIn: t), with: .color(c("#e9ecef", "#26292e"))) }
-            if z > 1.8 { l.stroke(Self.streets, with: .color(c("#c3ccd6", "#3f464e")), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)) }
         }
         ctx.stroke(Self.land, with: .color(c("#a9cfd8", "#2c3640")), lineWidth: 1.4 * lw)
         for e in Self.lakes {
             ctx.fill(e, with: .color(c("#c2e7ee", "#07202a"))); ctx.stroke(e, with: .color(c("#a9cfd8", "#2c3640")), lineWidth: lw)
         }
+        // streets get wider as you zoom in; from far out only the highways show. No land clip, so bridges show.
+        let seen = CGRect(x: -cam.x / cam.s, y: -cam.y / cam.s, width: size.width / cam.s, height: size.height / cam.s).insetBy(dx: -4, dy: -4)
+        let road = min(5, max(1, z * 0.4)) * lw
+        func stroke(_ squares: [Streets.Square], _ color: Color, _ width: CGFloat) {
+            for s in squares where s.box.intersects(seen) { ctx.stroke(s.path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)) }
+        }
+        if z > 1.8 { stroke(Streets.shared.streets, c("#c3ccd6", "#3f464e"), road) }
+        stroke(Streets.shared.highways, c("#9fabb8", "#5d6771"), road * 1.6)
         if numbered, let h = hits, h.count > 1 {
             let line = Path { p in p.addLines(h.compactMap { D.places[$0]?.point }) }
             ctx.stroke(line, with: .color(.pink), style: StrokeStyle(lineWidth: 3 * lw, lineCap: .round, lineJoin: .round, dash: [1 * lw, 7 * lw]))

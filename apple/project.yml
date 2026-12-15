@@ -14,8 +14,10 @@ targets:
     platform: iOS
     sources:
       - Flamingo
-      # the one data file every app reads
+      # the data files every app reads
       - path: ../web/data/leonida.json
+        buildPhase: resources
+      - path: ../web/data/streets.json
         buildPhase: resources
     settings:
       base:
@@ -23,8 +25,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
-        MARKETING_VERSION: "4.3.1"
-        CURRENT_PROJECT_VERSION: "14"
+        MARKETING_VERSION: "4.3.2"
+        CURRENT_PROJECT_VERSION: "15"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Flamingo

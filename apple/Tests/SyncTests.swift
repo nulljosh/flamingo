@@ -27,6 +27,11 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(Sync.reconcile(local: a, linked: true, dirty: true, base: b, remote: b).1.visited, ["a": 1])               // b was unticked here
         XCTAssertEqual(Sync.reconcile(local: a, linked: true, dirty: false, base: a, remote: b).1, b)
     }
+    func testStreets() {
+        XCTAssertEqual(Streets.points([10, 20, 5, -10, 0, 1]), [CGPoint(x: 1, y: 2), CGPoint(x: 1.5, y: 1), CGPoint(x: 1.5, y: 1.1)])
+        XCTAssertGreaterThan(Streets.shared.streets.count, 20)
+        XCTAssertGreaterThan(Streets.shared.highways.count, 10)
+    }
     func testSearch() {
         let kinds = Search.run("jeweler", spoilers: false)
         XCTAssertFalse(kinds.isEmpty)

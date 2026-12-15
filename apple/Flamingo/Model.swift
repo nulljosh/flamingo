@@ -22,7 +22,6 @@ struct Leonida: Decodable {
         let lakes: [Lake]
         let roads: [Road]
         let towns: [[Double]]   // built-up areas: cx, cy, rx, ry, street spacing
-        let streets: [[[Double]]]   // traced street lines
     }
     struct Island: Decodable { let id: String; let pts: [[Double]] }
     struct Lake: Decodable { let id: String; let pts: [[Double]] }
@@ -36,6 +35,35 @@ struct Leonida: Decodable {
     }()
 
     lazy var placeByID: [String: Place] = Dictionary(uniqueKeysWithValues: places.map { ($0.id, $0) })
+}
+
+// Streets and highways (web/data/streets.json). Each line is whole numbers in tenths of a map unit: the first point, then the
+// step to each next point. They're grouped by square of the map, so only the squares on screen are drawn.
+struct Streets {
+    struct Square { let box: CGRect; let path: Path }
+    let streets, highways: [Square]
+
+    private struct File: Decodable { let highways, streets: [[Int]] }
+    static let shared: Streets = {
+        guard let url = Bundle.main.url(forResource: "streets", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let f = try? JSONDecoder().decode(File.self, from: data) else { return Streets(streets: [], highways: []) }
+        return Streets(streets: squares(f.streets), highways: squares(f.highways))
+    }()
+
+    static func points(_ line: [Int]) -> [CGPoint] {
+        var x = 0, y = 0, out: [CGPoint] = []
+        for i in stride(from: 0, to: line.count - 1, by: 2) {
+            x += line[i]; y += line[i + 1]
+            out.append(CGPoint(x: Double(x) / 10, y: Double(y) / 10))
+        }
+        return out
+    }
+    static func squares(_ lines: [[Int]]) -> [Square] {
+        var paths: [[Int]: Path] = [:]
+        for l in lines where l.count >= 4 { paths[[l[0] / 1500, l[1] / 1500], default: Path()].addLines(points(l)) }
+        return paths.values.map { Square(box: $0.boundingRect, path: $0) }
+    }
 }
 
 struct Region: Decodable, Identifiable, Hashable {
