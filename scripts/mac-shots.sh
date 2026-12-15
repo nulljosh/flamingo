@@ -4,12 +4,16 @@
 # The app is sandboxed, so each picture is saved in its own temporary folder and copied out.
 set -u
 BIN="$1/Contents/MacOS/Flamingo"; OUT=$2; FAIL=0
-mkdir -p "$OUT"
+mkdir -p "$OUT"; LOG=$(mktemp)
 shot() {
   local name=$1; shift
   for t in Light Dark; do
     local file="mac-$name-$(echo $t | tr A-Z a-z).png" line
-    line=$("$BIN" -qa$t ${FRONT:+-qaFront} -qaShot "$file" "$@" 2>/dev/null | grep "^QA ")
+    # a frozen app fails after 40 seconds, and leaves a note of where it was stuck
+    "$BIN" -qa$t ${FRONT:+-qaFront} -qaShot "$file" "$@" > "$LOG" 2>/dev/null & local pid=$!
+    for _ in {1..80}; do kill -0 $pid 2>/dev/null || break; sleep 0.5; done
+    if kill -0 $pid 2>/dev/null; then sample $pid 3 -file "$OUT/stuck-$name.txt" > /dev/null 2>&1; kill -9 $pid; echo "QA FAIL $file: frozen"; FAIL=1; wait $pid 2>/dev/null; continue; fi
+    line=$(grep "^QA " "$LOG")
     echo "${line:-QA FAIL $file: no answer}"
     case "$line" in "QA PASS "*) cp "${line#QA PASS }" "$OUT/" ;; *) FAIL=1 ;; esac
   done
