@@ -13,7 +13,7 @@
 - **Progress.** Tick off places and missions, count collectibles, plan a route. It stays on your device unless you sign in to sync.
 - **No spoilers.** Mission names stay hidden until you turn them on.
 
-Use it at [flamingo.jaybulb.com](https://flamingo.jaybulb.com), on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is waiting for Apple's review. Both are built from `apple/`.
+It runs in the browser on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is waiting for Apple's review. Both are built from `apple/`.
 
 ## Develop
 ```
