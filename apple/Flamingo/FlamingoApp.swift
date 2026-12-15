@@ -31,12 +31,15 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var hsize
     @State private var tab: Tab = .map
     @Namespace private var ns
+    // a phone's card keeps showing its page while it slides away
+    @State private var leaving: Route?
+    private var shown: Route? { model.route ?? (hsize == .regular ? nil : leaving) }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             MapScreen()
                 .inspector(isPresented: Binding(get: { model.route != nil && tab == .map }, set: { if !$0 { model.route = nil; model.selected = nil } })) {
-                    if let r = model.route {
+                    if let r = shown {
                         SheetRoot(start: r, filter: model.filter).id(r.id)
                             .background(GeometryReader { g in
                                 let h = hsize == .regular ? 0 : g.size.height + g.safeAreaInsets.bottom   // a column beside the map covers none of it
@@ -49,6 +52,9 @@ struct RootView: View {
                     }
                 }
                 .ignoresSafeArea(.container, edges: .bottom)
+                .onChange(of: model.route) { _, now in
+                    if let now { leaving = now } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if model.route == nil { leaving = nil } } }
+                }
             if tab == .story { StoryView(openLeft: { tab = .map; model.open(.left) }, openHundred: { tab = .map; model.open(.hundred) }).transition(.opacity) }
             if tab == .settings { SettingsView().transition(.opacity) }
             if tab == .map && store.s.hinted != true && (!store.isQA || ProcessInfo.processInfo.arguments.contains("-qaHint")) { hint.padding(.bottom, 92).padding(.trailing, inspectorInset).transition(.move(edge: .bottom).combined(with: .opacity)) }
@@ -65,8 +71,8 @@ struct RootView: View {
 
     @State private var detentValue: PresentationDetent = .height(340)
     private var detent: Binding<PresentationDetent> {
-        Binding(get: { model.route == .search ? (model.peek ? .height(340) : .large) : detentValue },
-                set: { d in if model.route == .search { model.peek = d != .large } else { detentValue = d } })
+        Binding(get: { shown == .search ? (model.peek ? .height(340) : .large) : detentValue },
+                set: { d in if shown == .search { model.peek = d != .large } else { detentValue = d } })
     }
 
     // first run: three hints in one card, once

@@ -143,11 +143,12 @@ struct MapScreen: View {
 
     var body: some View {
         GeometryReader { geo in
+            let full = whole(geo)
             ZStack {
                 #if os(macOS)
                 MapPointer()   // trackpad, wheel and right click; underneath, so it never gets in the way of a click
                 #endif
-                MapLayer(cam: model.cam, size: geo.size, selected: model.selected, filter: model.filter, hits: model.trip ?? (model.route == .search ? model.hits : nil), numbered: model.trip != nil, st: store.s, fitS: model.fitS,
+                MapLayer(cam: model.cam, size: full, selected: model.selected, filter: model.filter, hits: model.trip ?? (model.route == .search ? model.hits : nil), numbered: model.trip != nil, st: store.s, fitS: model.fitS,
                          tapPlace: { model.open(.place($0)) }, tapGroup: { model.openGroup($0) }, tapPin: { model.open(.pin($0)) }, tapRegion: { openRegion($0, $1) })
                     .overlay {
                         if model.aim {
@@ -173,13 +174,21 @@ struct MapScreen: View {
                     Spacer()
                 }
             }
-            .onAppear { setSize(geo.size, first: true) }
-            .onChange(of: geo.size) { setSize($0, first: false) }
+            .onAppear { setSize(full, first: true) }
+            .onChange(of: full) { setSize($0, first: false) }
         }
         .ignoresSafeArea(edges: .bottom)
         .background(Color(hex: "#c2e7ee").opacity(0.0001))
     }
 
+    // the map runs under the status bar, so it's that much taller than the room it's given
+    private func whole(_ g: GeometryProxy) -> CGSize {
+        #if os(macOS)
+        g.size
+        #else
+        CGSize(width: g.size.width, height: g.size.height + g.safeAreaInsets.top)
+        #endif
+    }
     // on a phone a card would cover the region, so it only zooms in; the Mac has room beside the map
     private func openRegion(_ id: String, _ places: [Place]) {
         #if os(macOS)

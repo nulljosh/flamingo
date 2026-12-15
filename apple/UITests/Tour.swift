@@ -36,6 +36,13 @@ final class Tour: XCTestCase {
         tap(button("What's left"), "What's left in Browse")
         check(text("missions").waitForExistence(timeout: 5), "What's left counts places and missions"); shot("left"); close()
 
+        // the 100% checklist, and an hour's worth of it
+        tap(app.buttons["Search"].firstMatch, "Search for the 100%")
+        tap(button("Your 100%"), "Your 100%")
+        check(text("How long have you got").waitForExistence(timeout: 5) || app.staticTexts["HOW LONG HAVE YOU GOT?"].exists, "the 100% page opens"); shot("hundred")
+        tap(button("1 hour"), "1 hour"); Thread.sleep(forTimeInterval: 1)
+        check(!button("1 hour").isHittable && app.buttons["Close"].firstMatch.exists, "an hour makes a run"); shot("plan"); close()
+
         // robberies: a tick counts, and the list stays put
         tap(app.buttons["Search"].firstMatch, "Search again")
         tap(button("Robberies"), "Robberies")
