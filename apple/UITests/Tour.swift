@@ -1,0 +1,66 @@
+import XCTest
+
+// Taps through every screen and saves a screenshot of each to SHOTS, the iPhone twin of tests/qa.mjs.
+final class Tour: XCTestCase {
+    let app = XCUIApplication()
+    let out = ProcessInfo.processInfo.environment["SHOTS"] ?? "/tmp/flamingo-shots"
+    let theme = ProcessInfo.processInfo.environment["THEME"] ?? "light"
+
+    func shot(_ name: String) {
+        Thread.sleep(forTimeInterval: 1.2)
+        try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/ios-\(name)-\(theme).png"))
+    }
+    func check(_ ok: Bool, _ name: String) { print("QA \(ok ? "PASS" : "FAIL") \(theme): \(name)"); XCTAssertTrue(ok, name) }
+    func tap(_ e: XCUIElement, _ name: String) {
+        guard e.waitForExistence(timeout: 10) else { check(false, "find \(name)"); return }
+        if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        Thread.sleep(forTimeInterval: 0.8)
+    }
+    func button(_ has: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", has)).firstMatch }
+    func text(_ has: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", has)).firstMatch }
+    func close() { tap(app.buttons["Close"].firstMatch, "Close") }
+
+    func testTour() {
+        continueAfterFailure = true
+        app.launch()
+        tap(app.buttons["Got it"], "the first-run card"); shot("map")
+
+        // what's left, from Browse
+        tap(app.buttons["Search"].firstMatch, "Search"); shot("browse")
+        tap(button("What's left"), "What's left in Browse")
+        check(text("missions").waitForExistence(timeout: 5), "What's left counts places and missions"); shot("left"); close()
+
+        // robberies: a tick counts, and the list stays put
+        tap(app.buttons["Search"].firstMatch, "Search again")
+        tap(button("Robberies"), "Robberies")
+        check(text("0 of 35 hit").waitForExistence(timeout: 5), "35 shops, none hit")
+        tap(button("Mark hit"), "the first shop's tick")
+        check(text("1 of 35 hit").waitForExistence(timeout: 5), "a tick counts"); shot("robberies"); close()
+
+        // a place card: visited, saved, what's near
+        tap(app.buttons["Search"].firstMatch, "Search for a place")
+        let field = app.textFields.firstMatch; tap(field, "the search field"); field.typeText("shore court"); shot("search")
+        tap(button("Shore Court Garage"), "Shore Court Garage")
+        tap(app.buttons["Mark visited"].firstMatch, "Mark visited")
+        check(app.buttons["Visited"].firstMatch.waitForExistence(timeout: 5), "marking a place visited")
+        check(text("Left to do nearby").exists || app.staticTexts["LEFT TO DO NEARBY"].exists, "a place card lists what's near"); shot("place"); close()
+
+        // a route through a region
+        tap(app.buttons["Show all of Leonida"].firstMatch, "Show all of Leonida"); shot("overview")
+        tap(app.buttons["Search"].firstMatch, "Search for a region")
+        let f2 = app.textFields.firstMatch; tap(f2, "the search field"); f2.typeText("ambrosia")
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ambrosia'")).firstMatch, "Ambrosia"); shot("region")
+        if app.buttons["Plan a route"].firstMatch.waitForExistence(timeout: 4) { tap(app.buttons["Plan a route"].firstMatch, "Plan a route"); shot("route") }
+        close()
+
+        // your own pin: press and hold the map
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)).press(forDuration: 1.0)
+        check(app.buttons["Delete pin"].waitForExistence(timeout: 6) || app.textFields["Name"].exists, "press and hold drops a pin"); shot("mypin"); close()
+
+        tap(app.buttons["Story"].firstMatch, "Story"); shot("story")
+        tap(button("What's left"), "What's left in Story")
+        check(app.buttons["Close"].firstMatch.waitForExistence(timeout: 6), "Story opens What's left on the map"); shot("left-from-story"); close()
+        tap(app.buttons["Settings"].firstMatch, "Settings"); shot("settings")
+    }
+}

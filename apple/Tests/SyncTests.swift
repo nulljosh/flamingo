@@ -1,0 +1,35 @@
+import XCTest
+@testable import Flamingo
+
+// The same cases as tests/search.test.mjs, so the web and iPhone apps merge the same way.
+@MainActor
+final class SyncTests: XCTestCase {
+    typealias P = Sync.Progress
+    func pin(_ id: String, _ name: String) -> Store.MyPin { .init(id: id, name: name, note: "", x: 1, y: 2, at: 3) }
+
+    func testTicksFromTwoDevicesBothSurvive() {
+        let base = P(visited: ["a": 1, "b": 1], done: ["m": 1], found: ["f": 3, "g": 2], savePct: "10", fav: ["s": 1], pins: [pin("p1", "one"), pin("p2", "two")])
+        let mine = P(visited: ["a": 1, "b": 1, "c": 5], done: [:], found: ["f": 5, "g": 2], savePct: "10", fav: ["s": 1], pins: [pin("p1", "renamed here"), pin("p2", "two")])
+        let theirs = P(visited: ["a": 1, "d": 6], done: ["m": 1, "n": 2], found: ["f": 4, "g": 1], savePct: "25", fav: [:], pins: [pin("p1", "one"), pin("p3", "three")])
+        let m = Sync.merge(base, mine, theirs)
+        XCTAssertEqual(m.visited, ["a": 1, "c": 5, "d": 6])
+        XCTAssertEqual(m.done, ["n": 2])
+        XCTAssertEqual(m.found, ["f": 5, "g": 1])
+        XCTAssertEqual(m.savePct, "25")
+        XCTAssertEqual(m.fav, [:])
+        XCTAssertEqual(m.pins.map(\.name), ["renamed here", "three"])
+        XCTAssertEqual(Sync.merge(base, base, base), base)
+    }
+    func testReconcile() {
+        let a = P(visited: ["a": 1], done: [:], found: [:], savePct: ""), b = P(visited: ["b": 2], done: [:], found: [:], savePct: "")
+        XCTAssertEqual(Sync.reconcile(local: a, linked: false, dirty: false, base: nil, remote: b).1.visited, ["a": 1, "b": 2])   // first link
+        XCTAssertEqual(Sync.reconcile(local: a, linked: true, dirty: true, base: nil, remote: b).1.visited, ["a": 1, "b": 2])     // synced before 4.3
+        XCTAssertEqual(Sync.reconcile(local: a, linked: true, dirty: true, base: b, remote: b).1.visited, ["a": 1])               // b was unticked here
+        XCTAssertEqual(Sync.reconcile(local: a, linked: true, dirty: false, base: a, remote: b).1, b)
+    }
+    func testSearch() {
+        let kinds = Search.run("jeweler", spoilers: false)
+        XCTAssertFalse(kinds.isEmpty)
+        XCTAssertTrue(Search.run("garage", spoilers: false).contains { if case .place(let p) = $0 { p.id == "shore-court-garage" } else { false } })
+    }
+}

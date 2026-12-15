@@ -1,17 +1,49 @@
+# The iPhone app: build, unit tests, then a tour of every screen with screenshots (artifact "ios-shots").
 name: ios
 on:
   push:
-    branches: [iphone-4.3]
+    branches: [main, "iphone-*"]
+    paths: ["apple/**", "web/data/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  build:
+  test:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apple
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
-      - working-directory: apple
+      - name: Build
         run: |
           xcodegen
-          xcodebuild build -scheme Flamingo -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; exit 1; }
+          D=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          ds=[(k,d) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for d in v if d['name'].startswith('iPhone') and d['name'].endswith('Pro')]
+          print(sorted(ds,key=lambda x:([int(n) for n in x[0].split('iOS-')[1].split('-')],x[1]['name']))[-1][1]['udid'])")
+          echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"
+          xcodebuild build-for-testing -scheme Flamingo -destination "platform=iOS Simulator,id=$D" -derivedDataPath build CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          xcrun simctl bootstatus "$D" -b
+      - name: Test
+        run: |
+          F=0
+          for t in light dark; do
+            xcrun simctl ui "$D" appearance $t; xcrun simctl uninstall "$D" com.nulljosh.flamingo || true
+            ONLY=$([ $t = dark ] && echo "-only-testing:FlamingoUITests" || true)
+            TEST_RUNNER_THEME=$t TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -scheme Flamingo -destination "platform=iOS Simulator,id=$D" -derivedDataPath build $ONLY > test-$t.log 2>&1 || F=1
+            grep -hE "^QA |Test Case.*(passed|failed)|error:" test-$t.log | sort -u | head -60 || true
+          done
+          exit $F
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-shots
+          path: |
+            apple/shots
+            apple/*.log

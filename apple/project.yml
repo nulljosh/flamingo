@@ -35,3 +35,32 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  FlamingoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Flamingo
+    settings:
+      base:
+        PRODUCT_NAME: FlamingoTests
+        GENERATE_INFOPLIST_FILE: YES
+  FlamingoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Flamingo
+    settings:
+      base:
+        PRODUCT_NAME: FlamingoUITests
+        TEST_TARGET_NAME: Flamingo
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Flamingo:
+    build:
+      targets: {Flamingo: all, FlamingoTests: [test], FlamingoUITests: [test]}
+    test:
+      targets: [FlamingoTests, FlamingoUITests]
+    archive:
+      config: Release
