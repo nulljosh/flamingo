@@ -33,7 +33,8 @@ final class SyncTests: XCTestCase {
         XCTAssertGreaterThan(Streets.shared.highways.count, 10)
     }
     @MainActor func testFinds() {
-        XCTAssertEqual(Finds.sets.values.reduce(0) { $0 + $1.count }, 763)
+        XCTAssertEqual(D.data.collectibles.reduce(0) { $0 + (Finds.sets[$1.id]?.count ?? 0) }, 763)
+        for l in D.data.layers { XCTAssertEqual(Finds.sets[l.id]?.count, l.total, l.id) }   // shops and services too
         for c in D.data.collectibles where c.pre != nil {
             XCTAssertEqual(Finds.sets[c.id]?.count, c.total, c.id)
             XCTAssertTrue(Finds.sets[c.id]!.allSatisfy { $0.id.hasPrefix(c.pre! + ":") && D.regions[$0.region ?? ""] != nil }, c.id)

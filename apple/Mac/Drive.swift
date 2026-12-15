@@ -127,7 +127,7 @@ final class Drive {
         model.open(.layer("gas")); await wait()
         check(model.filter == "set:gas" && ui.side == .cat("service"), "a kind of shop puts its pins on the map", "\(model.filter ?? "nothing"), \(String(describing: ui.side))")
         let g = Finds.sets["gas"]![0]
-        model.go(Cam(s: k, x: model.size.width / 2 - g.point.x * k, y: model.size.height / 2 - g.point.y * k), animated: false); await wait(0.4)
+        model.go(Cam(s: k, x: model.size.width / 2 - g.point.x * k, y: model.size.height / 2 - g.point.y * k), animated: false); await wait(1.5)   // a long list on a busy Mac can still be moving the map
         await click(spot(g.point.x, g.point.y))
         check(model.selected == g.id, "clicking a gas station opens its card", model.selected ?? "nothing")
         await key("[", 33, .command); await wait()
