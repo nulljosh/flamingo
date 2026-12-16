@@ -306,7 +306,7 @@ struct MapLayer: View, Animatable {
                     Button { tapRegion(r.id, n) } label: {
                         HStack(spacing: 8) {
                             Text(r.short).font(.system(size: 16, weight: .semibold)).foregroundStyle(.primary)
-                            Text("\(n.count)").font(.system(size: 14, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                            Text("\(n.count)").font(.system(size: 14, weight: .bold)).monospacedDigit().foregroundStyle(r.tint.inkOn)
                                 .frame(minWidth: 30, minHeight: 30).padding(.horizontal, 2).background(r.tint, in: Capsule())
                         }
                         .padding(.leading, 16).padding(.trailing, 6).frame(height: 44)
@@ -345,7 +345,7 @@ struct MapLayer: View, Animatable {
                     let all = g.items.allSatisfy { $0.set != nil && st.visited[$0.id] != nil }   // every one of them found
                     let color = mono ? (all ? .white : Color.ink) : D.cats[g.items[0].cat]?.tint ?? .gray
                     let stop = numbered ? hits?.firstIndex(of: g.items[0].id).map { $0 + 1 } : nil   // "8+": stop 8 and more beside it
-                    Text(stop.map { "\($0)+" } ?? "\(g.items.count)").font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(mono && all ? Color.ink : .white)
+                    Text(stop.map { "\($0)+" } ?? "\(g.items.count)").font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(color.inkOn)
                         .frame(width: 36, height: 36).background(color, in: Circle())
                         .overlay(Circle().stroke(mono && all ? Color.ink : .white, lineWidth: 2))
                         .background(Circle().fill(color.opacity(0.22)).frame(width: 46, height: 46))
@@ -494,7 +494,7 @@ struct PinView: View {
     var mono = false   // black is left to do, white is done; the shape says what it is
     var letter: String? = nil
     var body: some View {
-        let cat = D.cats[place.cat]!, tint = mono ? (visited ? .white : Color.ink) : cat.tint, on = mono && visited ? Color.ink : .white
+        let cat = D.cats[place.cat]!, tint = mono ? (visited ? .white : Color.ink) : cat.tint, on = tint.inkOn, rim = mono ? on : .white
         Group {
             if let letter {
                 Text(letter).font(.system(size: 14, weight: .heavy)).foregroundStyle(on).frame(width: 30, height: 30).background(tint, in: Circle())
@@ -502,7 +502,7 @@ struct PinView: View {
                 Badge(symbol: cat.symbol, color: tint, size: 30, ink: on)
             }
         }
-            .overlay(Circle().stroke(on, lineWidth: 2))
+            .overlay(Circle().stroke(rim, lineWidth: 2))
             .background(Circle().fill((mono ? Color.pink : cat.tint).opacity(selected ? 0.3 : 0)).frame(width: 48, height: 48))
             .overlay(alignment: .bottomTrailing) {
                 if visited {
@@ -521,7 +521,7 @@ struct PinView: View {
 struct MyPinView: View {
     let selected: Bool
     var body: some View {
-        Image(systemName: "mappin").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+        Glyph("pin", 19).foregroundStyle(Color.pink.inkOn)
             .frame(width: 30, height: 30)
             .background(UnevenRoundedRectangle(topLeadingRadius: 15, bottomLeadingRadius: 3, bottomTrailingRadius: 15, topTrailingRadius: 15).fill(Color.pink).rotationEffect(.degrees(-45)))
             .shadow(color: .black.opacity(0.28), radius: 4, y: 3)
@@ -538,9 +538,9 @@ struct Chips: View {
             HStack(spacing: 8) {
                 chip(nil, tr("All"), nil, nil).id("all")
                 if let f = model.filter, f.hasPrefix("set:"), let c = D.cats[f] { chip(c.id, c.name, c.symbol, c.tint, closes: true) }
-                Button { model.filter = nil; model.open(.list("collectible")) } label: { face(tr("Collectibles"), "sparkles", Color(hex: "#ff9500"), on: false) }.buttonStyle(.plain)
-                Button { model.filter = nil; model.open(.list("service")) } label: { face(tr("Services"), "basket.fill", Color(hex: "#0a84ff"), on: false) }.buttonStyle(.plain)
-                Button { model.filter = nil; model.open(.list("todo")) } label: { face(tr("Things to do"), "flag.2.crossed.fill", Color(hex: "#d6246e"), on: false) }.buttonStyle(.plain)
+                Button { model.filter = nil; model.open(.list("collectible")) } label: { face(tr("Collectibles"), "collectible", Color(hex: "#ff9500"), on: false) }.buttonStyle(.plain)
+                Button { model.filter = nil; model.open(.list("service")) } label: { face(tr("Services"), "service", Color(hex: "#0a84ff"), on: false) }.buttonStyle(.plain)
+                Button { model.filter = nil; model.open(.list("todo")) } label: { face(tr("Things to do"), "todo", Color(hex: "#d6246e"), on: false) }.buttonStyle(.plain)
                 ForEach(Self.ids.compactMap { D.cats[$0] }) { c in chip(c.id, c.shortName, c.symbol, c.tint) }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
@@ -560,12 +560,12 @@ struct Chips: View {
     }
     func face(_ title: String, _ symbol: String?, _ color: Color?, on: Bool, all: Bool = false, closes: Bool = false) -> some View {
             HStack(spacing: 6) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? .white : (color ?? .primary)) }
+                if let symbol, let color { if on { Glyph(symbol, 18) } else { Badge(symbol: symbol, color: color, size: 28) } }   // as on the pins, so the chips are the map's key
                 Text(title).font(.system(size: 15, weight: .semibold))
                 if closes { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)) }
             }
-            .foregroundStyle(on ? (all ? Color.paper : .white) : .primary)
-            .padding(.horizontal, 16).frame(height: 44)
+            .foregroundStyle(on ? (all ? Color.paper : (color ?? .ink).inkOn) : .primary)
+            .padding(.leading, symbol == nil ? 16 : 10).padding(.trailing, 16).frame(height: 44)
             .background { if on { Capsule().fill(color ?? .primary) } }
             .glass(Capsule())
     }
@@ -581,7 +581,7 @@ struct Controls: View {
             Divider().frame(width: 20)
             button("minus", tr("Zoom out"), 36) { model.zoom(1 / 1.6, at: CGPoint(x: model.size.width / 2, y: model.size.height / 2)) }
             #else
-            button("square.3.layers.3d", tr("Layers: choose what shows on the map"), 48) { model.filter = nil; model.open(.layers) }
+            button("layers", tr("Layers: choose what shows on the map"), 48) { model.filter = nil; model.open(.layers) }
             Divider().frame(width: 28)
             button("arrow.up.left.and.arrow.down.right", tr("Show all of Leonida"), 48) { model.go(model.fit()) }
             #endif
@@ -590,7 +590,7 @@ struct Controls: View {
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
     private func button(_ symbol: String, _ label: String, _ size: CGFloat, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) { Image(systemName: symbol).font(.system(size: size * 0.36, weight: .semibold)).frame(width: size, height: size).contentShape(Rectangle()) }
+        Button(action: act) { Group { if symbol == "layers" { Glyph(symbol, size * 0.5) } else { Image(systemName: symbol).font(.system(size: size * 0.36, weight: .semibold)) } }.frame(width: size, height: size).contentShape(Rectangle()) }
             .accessibilityLabel(label).hoverName(label)
     }
 }

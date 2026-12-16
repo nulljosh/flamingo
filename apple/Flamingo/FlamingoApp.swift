@@ -79,10 +79,10 @@ struct RootView: View {
     private var hint: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(tr("Welcome to Leonida")).font(.title3.bold())
-            ForEach([("map", tr("Tap a region to zoom in. Tap a pin for its card.")), ("magnifyingglass", tr("Search finds any place, mission or collectible.")), ("checklist", tr("Story tracks your run. Type your save % to jump in."))], id: \.0) { sym, text in
-                HStack(alignment: .top, spacing: 12) { Image(systemName: sym).foregroundStyle(Color.pink).frame(width: 22); Text(text).font(.subheadline).foregroundStyle(.secondary) }
+            ForEach([("map", tr("Tap a region to zoom in. Tap a pin for its card.")), ("search", tr("Search finds any place, mission or collectible.")), ("story", tr("Story tracks your run. Type your save % to jump in."))], id: \.0) { sym, text in
+                HStack(alignment: .top, spacing: 12) { Glyph(sym, 22).foregroundStyle(Color.pink); Text(text).font(.subheadline).foregroundStyle(.secondary) }
             }
-            Button { withAnimation { store.s.hinted = true } } label: { Text(tr("Got it")).font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 48).foregroundStyle(.white).background(Color.pink, in: Capsule()) }
+            Button { withAnimation { store.s.hinted = true } } label: { Text(tr("Got it")).font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 48).foregroundStyle(.white).background(Color.pinkFill, in: Capsule()) }
                 .buttonStyle(.plain)
         }
         .padding(20)
@@ -95,14 +95,14 @@ struct RootView: View {
             Spacer(minLength: 0)
             HStack(spacing: 0) {
                 tabButton(.map, tr("Map"), "map")
-                tabButton(.story, tr("Story"), "checklist")
-                tabButton(.settings, tr("Settings"), "slider.horizontal.3")
+                tabButton(.story, tr("Story"), "story")
+                tabButton(.settings, tr("Settings"), "settings")
             }
             .padding(4)
             .glass(Capsule())
             if tab == .map {
                 Button { model.open(.search) } label: {
-                    Image(systemName: "magnifyingglass").font(.system(size: 22, weight: .semibold)).foregroundStyle(.primary).frame(width: 64, height: 64)
+                    Glyph("search", 26).foregroundStyle(.primary).frame(width: 64, height: 64)
                 }
                 .buttonStyle(.plain)
                 .glass(Circle())
@@ -116,7 +116,7 @@ struct RootView: View {
     private func tabButton(_ t: Tab, _ title: String, _ symbol: String) -> some View {
         Button { tab = t } label: {
             VStack(spacing: 2) {
-                Image(systemName: symbol).font(.system(size: 20, weight: .semibold))
+                Glyph(symbol, 26)
                 Text(title).font(.system(size: 11, weight: .semibold))
             }
             .foregroundStyle(tab == t ? Color.pink : .primary)

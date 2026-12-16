@@ -26,10 +26,15 @@ final class Tour: XCTestCase {
     func text(_ has: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", has)).firstMatch }
     func close() { tap(app.buttons["Close"].firstMatch, "Close") }
 
-    func testTour() {
+    // Three parts, so GitHub can run them side by side; each starts a fresh app.
+    func start() {
         continueAfterFailure = true
         app.launch()
-        tap(app.buttons["Got it"], "the first-run card"); shot("map")
+        if app.buttons["Got it"].waitForExistence(timeout: 10) { tap(app.buttons["Got it"], "the first-run card") }
+    }
+
+    func testLists() {
+        start(); shot("map")
 
         // what's left, from Browse
         tap(app.buttons["Search"].firstMatch, "Search"); shot("browse")
@@ -52,7 +57,10 @@ final class Tour: XCTestCase {
         tap(button("Mark hit"), "the first shop's tick")
         for _ in 0..<3 where !text("1 of 35 hit").waitForExistence(timeout: 2) { app.swipeDown(velocity: .slow) }
         check(text("1 of 35 hit").exists, "a tick counts"); shot("robberies"); close()
+    }
 
+    func testFinds() {
+        start()
         // collectibles: a set's pins, a tick, one of them, and back to the set
         tap(app.buttons["Collectibles"].firstMatch, "Collectibles"); tap(button("Cocaine flamingos"), "Cocaine flamingos"); shot("finds")
         check(text("of 125 needed").waitForExistence(timeout: 5), "a set opens")
@@ -80,7 +88,10 @@ final class Tour: XCTestCase {
         check(!button("Secrets & easter eggs").exists, "secrets wait for the spoiler switch"); tap(button("Gang hideouts"), "Gang hideouts")
         check(text("40 in Leonida").waitForExistence(timeout: 5), "hideouts open"); shot("hideouts"); close()
         tap(app.buttons["All"].firstMatch, "All, after hideouts")
+    }
 
+    func testPlaces() {
+        start()
         // a place card: visited, saved, what's near
         tap(app.buttons["Search"].firstMatch, "Search for a place")
         let field = app.textFields.firstMatch; tap(field, "the search field"); field.typeText("shore court"); shot("search")

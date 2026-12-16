@@ -208,7 +208,7 @@ struct AccountSection: View {
         Section {
             if let email = account.email {
                 HStack(spacing: 12) {
-                    Badge(symbol: "person.fill", color: Color.pink)
+                    Badge(symbol: "people", color: Color.pink)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(email).lineLimit(1)
                         Text(account.syncedAt.map { tr("Synced {x}", ["x": $0.formatted(.relative(presentation: .named))]) } ?? "Signed in").font(.subheadline).foregroundStyle(.secondary)
@@ -223,7 +223,7 @@ struct AccountSection: View {
             } else {
                 Button { showForm = true } label: {
                     HStack(spacing: 12) {
-                        Badge(symbol: "person.fill", color: Color.pink)
+                        Badge(symbol: "people", color: Color.pink)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(tr("Sign in or create an account")).foregroundStyle(.primary)
                             Text(tr("Keep your progress on every device")).font(.subheadline).foregroundStyle(.secondary)

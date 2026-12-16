@@ -76,18 +76,20 @@ struct Region: Decodable, Identifiable, Hashable {
     let label: [Double]
     let poly: [[Double]]
     var tint: Color { Color(hex: color) }
+    var symbol: String { id.replacingOccurrences(of: "set:", with: "") }   // its drawing in Icons.xcassets
 }
 
 struct Category: Decodable, Identifiable, Hashable {
     struct Tick: Decodable, Hashable { let todo, done: String }
     let id: String
     var name, one: String
-    let color, symbol: String
+    let color: String
     var tick: Tick?   // its own words for "Mark visited" and "Visited" (robberies: "Mark hit", "Hit")
     var en: String? = nil   // its English name, for search when the app is in Spanish
     var todo: String { tick?.todo ?? tr("Mark visited") }
     var done: String { tick?.done ?? tr("Visited") }
     var tint: Color { Color(hex: color) }
+    var symbol: String { id.replacingOccurrences(of: "set:", with: "") }   // its drawing in Icons.xcassets
     var shop: Bool { id.hasPrefix("set:") && tick == nil }   // nothing to tick off
     var shortName: String { Words.short(name) }
 }
@@ -135,7 +137,7 @@ struct Collectible: Decodable, Identifiable, Hashable {
 
 // A kind of shop or service: a set of pins of its own. Most have no tick, because you never finish a gas station.
 struct Layer: Decodable, Identifiable, Hashable {
-    let id, group, color, symbol: String
+    let id, group, color: String
     var name, one, also, note: String
     let total: Int
     var tick: Category.Tick?
@@ -143,6 +145,7 @@ struct Layer: Decodable, Identifiable, Hashable {
     var todo: Bool { D.todoGroups.contains(group) }
     var cat: String { "set:\(id)" }
     var tint: Color { Color(hex: color) }
+    var symbol: String { id.replacingOccurrences(of: "set:", with: "") }   // its drawing in Icons.xcassets
     var shortName: String { Words.short(name) }
 }
 struct LayerGroup: Decodable, Identifiable, Hashable { let id: String; var name: String; let todo: Bool? }
@@ -177,10 +180,10 @@ enum Finds {
 enum D {
     static let data = Leonida.shared
     static let cats: [String: Category] = Dictionary(uniqueKeysWithValues: data.categories.map { ($0.id, $0) } + data.collectibles.filter { $0.pre != nil }.map {
-        ($0.cat, Category(id: $0.cat, name: $0.name, one: $0.one ?? $0.name, color: "#ff9500", symbol: "sparkles", tick: .init(todo: tr("Mark found"), done: tr("Found")))) }
-        + data.layers.map { ($0.cat, Category(id: $0.cat, name: $0.name, one: $0.one, color: $0.color, symbol: $0.symbol, tick: $0.tick)) }
-        + [("service", Category(id: "service", name: tr("Shops & services"), one: tr("Service"), color: "#0a84ff", symbol: "basket.fill", tick: nil)),
-           ("todo", Category(id: "todo", name: tr("Things to do"), one: tr("Thing to do"), color: "#d6246e", symbol: "flag.2.crossed.fill", tick: nil))])
+        ($0.cat, Category(id: $0.cat, name: $0.name, one: $0.one ?? $0.name, color: "#ff9500", tick: .init(todo: tr("Mark found"), done: tr("Found")))) }
+        + data.layers.map { ($0.cat, Category(id: $0.cat, name: $0.name, one: $0.one, color: $0.color, tick: $0.tick)) }
+        + [("service", Category(id: "service", name: tr("Shops & services"), one: tr("Service"), color: "#0a84ff", tick: nil)),
+           ("todo", Category(id: "todo", name: tr("Things to do"), one: tr("Thing to do"), color: "#d6246e", tick: nil))])
     static let regions: [String: Region] = Dictionary(uniqueKeysWithValues: data.regions.map { ($0.id, $0) })
     static let places: [String: Place] = Dictionary(uniqueKeysWithValues: (data.places + Finds.sets.values.flatMap { $0 }.filter { $0.set != nil }).map { ($0.id, $0) })
     static let missions: [String: Mission] = Dictionary(uniqueKeysWithValues: data.missions.map { ($0.id, $0) })
@@ -204,5 +207,18 @@ extension Color {
         self.init(.sRGB, red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
     }
     static let pink = Color(hex: "#ff3d8b")
+    static let pinkFill = Color(hex: "#d91f6c")   // under white words
     static let ink = Color(hex: "#16181d")   // black and white pins
+    // white or near-black, whichever reads better on this colour
+    var inkOn: Color {
+        #if os(macOS)
+        guard let c = NSColor(self).usingColorSpace(.sRGB) else { return .white }
+        let (r, g, b) = (c.redComponent, c.greenComponent, c.blueComponent)
+        #else
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
+        #endif
+        func lin(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) > 0.199 ? .ink : .white
+    }
 }

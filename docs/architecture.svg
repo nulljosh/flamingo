@@ -21,5 +21,5 @@
 <text x="20" y="674" font-size="14" font-weight="600" fill="#ffffff" text-anchor="start">Before anything ships</text>
 <rect x="20" y="686" width="184" height="80" rx="14" fill="#172a38"/><circle cx="38" cy="708" r="5" fill="#ff8a3d"/><text x="52" y="713" font-size="16" font-weight="600" fill="#ffffff" text-anchor="start">Web tests</text><text x="36" y="734" font-size="14" font-weight="400" fill="#a9bccb" text-anchor="start">Real taps in Chrome,</text><text x="36" y="754" font-size="14" font-weight="400" fill="#a9bccb" text-anchor="start">phone and desktop</text>
 <rect x="216" y="686" width="184" height="80" rx="14" fill="#172a38"/><circle cx="234" cy="708" r="5" fill="#ff8a3d"/><text x="248" y="713" font-size="16" font-weight="600" fill="#ffffff" text-anchor="start">App tests</text><text x="232" y="734" font-size="14" font-weight="400" fill="#a9bccb" text-anchor="start">The Mac app tests itself;</text><text x="232" y="754" font-size="14" font-weight="400" fill="#a9bccb" text-anchor="start">iPhone runs on GitHub</text>
-<text x="20" y="798" font-size="13" font-weight="400" fill="#a9bccb" text-anchor="start">Flamingo 10.0.0. Unofficial fan project.</text>
+<text x="20" y="798" font-size="13" font-weight="400" fill="#a9bccb" text-anchor="start">Flamingo 10.1.0. Unofficial fan project.</text>
 </svg>

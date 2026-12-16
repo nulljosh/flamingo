@@ -61,7 +61,7 @@ struct SendScreen: View {
                 Section {
                     ShareLink(item: Errand.link(p, from: me)) {
                         Label(tr("Send"), systemImage: "square.and.arrow.up").font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: Size.button)
-                            .foregroundStyle(.white).background(Color.pink, in: Capsule())
+                            .foregroundStyle(.white).background(Color.pinkFill, in: Capsule())
                     }
                     .buttonStyle(.plain).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 }
@@ -93,14 +93,14 @@ struct PillLabel: View {
     var on = false
     var body: some View {
         Label(text, systemImage: symbol).labelStyle(TightLabel()).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: Size.button)
-            .foregroundStyle(on ? .white : Color.pink).background(on ? Color.pink : Color.softFill, in: Capsule())
+            .foregroundStyle(on ? .white : Color.pink).background(on ? Color.pinkFill : Color.softFill, in: Capsule())
     }
 }
 struct RunLabel: View {
     let count: Int
     var body: some View {
         HStack(spacing: 12) {
-            Badge(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: Color.pink)
+            Badge(symbol: "route", color: Color.pink)
             VStack(alignment: .leading, spacing: 1) { Text(tr("Your run")).foregroundStyle(Color.primary); Text(Run.count(count)).font(.subheadline).foregroundStyle(Color.secondary) }
         }
     }
@@ -113,7 +113,7 @@ struct StopButton: View {
         let run = store.s.run ?? [], on = run.contains(id), full = !on && run.count >= Run.maxStops
         Button { store.s.run = on ? run.filter { $0 != id } : run + [id] } label: {
             HStack(spacing: 12) {
-                Badge(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: Color.pink)
+                Badge(symbol: "route", color: Color.pink)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(on ? tr("In your run") : tr("Add to your run")).foregroundStyle(Color.primary)
                     Text(full ? tr("A run holds {n} stops.", ["n": Run.maxStops]) : run.isEmpty ? tr("Line up stops, then share them") : Run.count(run.count)).font(.subheadline).foregroundStyle(Color.secondary)
@@ -140,7 +140,7 @@ struct RunScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: Color.pink, title: planned == nil ? tr("Your run") : tr("About {n} minutes", ["n": minutes]), sub: Run.sum(stops))
+                    Header(symbol: "route", color: Color.pink, title: planned == nil ? tr("Your run") : tr("About {n} minutes", ["n": minutes]), sub: Run.sum(stops))
                     if all.isEmpty { Text(tr("Open any place and tap Add to your run.")) }
                     else {
                         if !ticks.isEmpty { ProgressView(value: Double(done), total: Double(ticks.count)).tint(Color.pink); Text(tr("{n} of {t} done", ["n": done, "t": ticks.count])).font(.footnote).foregroundStyle(.secondary) }

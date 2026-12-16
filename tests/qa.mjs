@@ -1,6 +1,6 @@
 // Headless QA: drives the web app in Chrome (Playwright, channel "chrome"), checks it, and saves screenshots.
 // node tests/qa.mjs [baseUrl] [outDir]     default http://localhost:8790  docs/img/qa
-// Prints PASS/FAIL per check and exits non-zero on any failure.
+// Prints PASS/FAIL per check and exits non-zero on any failure. PART=light, dark or rest runs a third of it (GitHub runs them side by side).
 import { mkdirSync } from "node:fs"
 import { chromium, devices } from "./pw.mjs"
 
@@ -22,7 +22,8 @@ async function phone(theme) {
 }
 const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` })
 
-for (const theme of ["light", "dark"]) {
+const PART = process.env.PART
+for (const theme of ["light", "dark"].filter(t => !PART || t === PART)) {
   const { ctx, page, errors } = await phone(theme)
   check((await page.locator(".rcard:not(.hide)").count()) === 6, `${theme}: overview shows six region cards`)
   check((await page.evaluate(() => document.documentElement.dataset.theme)) === theme, `${theme}: theme follows the system`)
@@ -250,7 +251,7 @@ for (const theme of ["light", "dark"]) {
 }
 
 // a dropped connection: the streets come back by themselves
-{
+if (!PART || PART === "rest") {
   const ctx = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" }), page = await ctx.newPage()
   let tries = 0
   await page.route("**/streets.json*", r => ++tries === 1 ? r.abort() : r.continue())
@@ -261,7 +262,7 @@ for (const theme of ["light", "dark"]) {
 }
 
 // Spanish follows the browser, search finds both names, and Settings switches it
-{
+if (!PART || PART === "rest") {
   const ctx = await browser.newContext({ ...devices["iPhone 13"], locale: "es-MX" }), page = await ctx.newPage(), errors = []
   page.on("pageerror", e => errors.push(e.message))
   await page.goto(`${base}/app/`); await page.click("#hintOk"); await page.waitForTimeout(400)
@@ -275,7 +276,7 @@ for (const theme of ["light", "dark"]) {
 }
 
 // keyboard only: open a card, tick it, and come back to the same pin
-{
+if (!PART || PART === "rest") {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage()
   await page.addInitScript(() => localStorage["flamingo.v1"] ??= JSON.stringify({ hinted: true }))
   await page.goto(`${base}/app/`); await page.waitForSelector(".rcard"); for (let i = 0; i < 4; i++) await page.keyboard.press("+"); await page.waitForTimeout(900)
@@ -291,7 +292,7 @@ for (const theme of ["light", "dark"]) {
 }
 
 // a slow connection: the shops arrive late, after you've moved on
-{
+if (!PART || PART === "rest") {
   const ctx = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" }), page = await ctx.newPage()
   await page.addInitScript(() => localStorage.setItem("flamingo.v1", JSON.stringify({ hinted: true, pins: [{ id: "u1", name: "Stash", note: "", x: 640, y: 540, at: 1 }] })))
   await page.route("**/spots.json*", async r => { await new Promise(f => setTimeout(f, 3000)); await r.continue() })
@@ -303,7 +304,7 @@ for (const theme of ["light", "dark"]) {
   await ctx.close()
 }
 // desktop: the sheet is a left panel
-{
+if (!PART || PART === "rest") {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "light" })
   const page = await ctx.newPage(), errors = []
   page.on("pageerror", e => errors.push(e.message))
@@ -332,8 +333,8 @@ for (const theme of ["light", "dark"]) {
 await browser.close()
 // the landing page shows these exact screenshots
 if (!fails && out === "docs/img/qa") {
-  const { copyFileSync } = await import("node:fs")
-  for (const n of ["phone-search", "phone-vicecity", "phone-place", "phone-browse", "phone-settings", "phone-story", "phone-checklist", "phone-layers", "phone-searchmap", "phone-mypin", "phone-recents", "phone-handy", "phone-shops", "phone-gas", "phone-todo", "phone-mission", "phone-run", "phone-report", "phone-hundred", "phone-plan", "desktop-region"]) for (const t of ["light", "dark"]) copyFileSync(`${out}/${n}-${t}.png`, `web/img/${n}-${t}.png`)
+  const { copyFileSync, existsSync } = await import("node:fs")   // run missions.mjs and planner.mjs first: some are theirs
+  for (const n of ["phone-search", "phone-vicecity", "phone-place", "phone-browse", "phone-settings", "phone-story", "phone-checklist", "phone-layers", "phone-searchmap", "phone-mypin", "phone-recents", "phone-handy", "phone-shops", "phone-gas", "phone-todo", "phone-mission", "phone-run", "phone-report", "phone-hundred", "phone-plan", "desktop-region"]) for (const t of ["light", "dark"]) if (existsSync(`${out}/${n}-${t}.png`)) copyFileSync(`${out}/${n}-${t}.png`, `web/img/${n}-${t}.png`)
   console.log("landing screenshots updated in web/img")
 }
 console.log(fails ? `${fails} FAILED` : "ALL PASS")

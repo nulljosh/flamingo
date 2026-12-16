@@ -1,3 +1,4 @@
+# The web app and site: quick checks, then the real app in Chrome in six parts at once. "web" is the one main waits for.
 name: tests
 on:
   push:
@@ -9,9 +10,9 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  web:
+  unit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,22 +20,45 @@ jobs:
           node-version: 22
       - name: Unit and data tests
         run: node --test tests/*.test.mjs
-      - name: The data file matches its source
-        run: node scripts/build-data.mjs && git diff --exit-code web/data
-      - name: Install Playwright (uses the runner's Chrome)
-        run: npm install --no-save --no-package-lock playwright@1.56.1
-        env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
-      - name: App and landing QA in Chrome
+      - name: The data and the icons match their source
+        run: node scripts/build-data.mjs && node scripts/icons.mjs && git diff --exit-code && test -z "$(git status --porcelain)"
+  chrome:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: app-light, part: light, run: qa }
+          - { name: app-dark, part: dark, run: qa }
+          - { name: app-rest, part: rest, run: qa landing }
+          - { name: missions-light, part: light, run: missions }
+          - { name: missions-dark, part: dark, run: missions }
+          - { name: planner, part: "", run: planner }
+    name: chrome (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PART: ${{ matrix.part }}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1   # drives the runner's own Chrome
+      - name: QA
         run: |
           python3 -m http.server 8790 -d web >/dev/null 2>&1 &
           mkdir -p /tmp/qa && sleep 1
-          node tests/qa.mjs http://localhost:8790 /tmp/qa
-          node tests/missions.mjs http://localhost:8790 /tmp/qa
-          node tests/planner.mjs http://localhost:8790 /tmp/qa
-          node tests/landing.mjs http://localhost:8790 /tmp/qa
+          for t in ${{ matrix.run }}; do node tests/$t.mjs http://localhost:8790 /tmp/qa; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qa-screenshots
+          name: qa-${{ matrix.name }}
           path: /tmp/qa
+  web:
+    needs: [unit, chrome]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.unit.result }} ${{ needs.chrome.result }}" = "success success"

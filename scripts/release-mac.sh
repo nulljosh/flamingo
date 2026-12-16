@@ -11,6 +11,22 @@ BEFORE=$(security list-keychains -d user | tr -d '" ')
 cleanup() { security list-keychains -d user -s $BEFORE; security delete-keychain "$KC" 2>/dev/null || true; rm -rf "${WORK:?}"; }
 trap cleanup EXIT
 
+# the certificate first, so a bad one doesn't cost a build. On macOS 13 a new keychain sometimes can't find Apple's chain,
+# however long you wait, so each one is tried on a small file first (as in appstore-mac.sh)
+keys() {
+  security list-keychains -d user -s $BEFORE; security delete-keychain "$KC" 2>/dev/null || true
+  KC="$WORK/sign$(uuidgen).keychain-db"   # a new name each time: a bad one is remembered by its path
+  security create-keychain -p "$KP" "$KC"; security unlock-keychain -p "$KP" "$KC"; security set-keychain-settings "$KC"   # stays open during the build
+  security import "$ID_DIR/devid.p12" -k "$KC" -P "$(cat "$ID_DIR/devid.p12.pass")" -T /usr/bin/codesign > /dev/null
+  [ -f "$ID_DIR/g2.cer" ] && security import "$ID_DIR/g2.cer" -k "$KC" > /dev/null 2>&1 || true
+  security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
+  security list-keychains -d user -s "$KC" $BEFORE
+  WHO=$(security find-identity -v -p codesigning "$KC" | awk '/Developer ID Application/ {print $2; exit}')
+  [ -n "$WHO" ] || { echo "no Developer ID found in $ID_DIR"; exit 1; }
+  cp /bin/ls "$WORK/try"; codesign --force -s "$WHO" "$WORK/try" 2> /dev/null && echo "keychain ready after $n"
+}
+for n in 1 2 3 4 5 6 7 8 9 10; do keys && break; [ $n = 10 ] && { echo "codesign can't use the certificate"; exit 1; }; done
+
 echo "1. build"
 "${XCODEGEN:-xcodegen}" > /dev/null
 xcodebuild build -quiet -scheme FlamingoMac -configuration Release -destination "generic/platform=macOS" -derivedDataPath "$WORK/dd" \
@@ -20,13 +36,6 @@ VERSION=$(defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString)
 [ "$(lipo -archs "$APP/Contents/MacOS/Flamingo" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64" ] || { echo "not a universal build"; exit 1; }
 
 echo "2. sign $VERSION"
-security create-keychain -p "$KP" "$KC"; security unlock-keychain -p "$KP" "$KC"
-security import "$ID_DIR/devid.p12" -k "$KC" -P "$(cat "$ID_DIR/devid.p12.pass")" -T /usr/bin/codesign > /dev/null
-[ -f "$ID_DIR/g2.cer" ] && security import "$ID_DIR/g2.cer" -k "$KC" > /dev/null 2>&1 || true
-security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
-security list-keychains -d user -s "$KC" $BEFORE
-WHO=$(security find-identity -v -p codesigning "$KC" | awk '/Developer ID Application/ {print $2; exit}')
-[ -n "$WHO" ] || { echo "no Developer ID found in $ID_DIR"; exit 1; }
 codesign --force --options runtime --timestamp --entitlements Mac/Flamingo.entitlements -s "$WHO" "$APP"
 codesign --verify --strict "$APP"
 

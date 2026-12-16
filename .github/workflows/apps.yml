@@ -1,0 +1,108 @@
+# Every change: the iPhone build, its unit tests and the first part of the tour, and the Mac build with pictures of its window.
+# That's two Macs, because GitHub may only lend us one or two at a time, and the rest of a longer list would sit waiting.
+# Run by hand before a release: every part of the iPhone tour on the newest iOS, light and dark, filmed, both Mac themes and the
+# store build. "part" runs one part of the tour alone. Pictures: "ios-shots-*" and "mac-shots-*".
+# macos-15 on purpose: macos-latest can wait 15 minutes for a machine and then give up. iOS 18 starts faster than 26.
+name: apps
+on:
+  push:
+    branches: [main, "iphone-*", "mac-*"]
+    paths: ["apple/**", "web/data/**", "scripts/mac-shots.sh", ".github/actions/**", ".github/workflows/apps.yml"]
+  pull_request:
+    paths: ["apple/**", "web/data/**", "scripts/mac-shots.sh", ".github/actions/**", ".github/workflows/apps.yml"]
+  workflow_dispatch:
+    inputs:
+      part:
+        description: Which part of the iPhone tour
+        type: choice
+        options: [all, Lists, Finds, Places]
+permissions:
+  contents: read
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: apple
+jobs:
+  iphone:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.part == 'all' && '["Lists","Finds","Places"]' || format('["{0}"]', inputs.part || 'Lists')) }}
+        theme: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["light","dark"]' || '["light"]') }}
+    name: iphone (${{ matrix.part }}, ${{ matrix.theme }})
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/mac-setup
+      # one after the other: a starting iPhone and a build fight over three cores, and both take minutes longer
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -quiet ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -scheme Flamingo -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+      - name: Start the iPhone
+        run: |
+          D=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          ds=[(k,d) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k and ('${{ github.event_name }}'=='workflow_dispatch' or 'iOS-18' in k) for d in v if d['name'].startswith('iPhone') and d['name'].endswith('Pro')]
+          print(sorted(ds,key=lambda x:([int(n) for n in x[0].split('iOS-')[1].split('-')],x[1]['name']))[-1][1]['udid'])")
+          echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b | tail -1; xcrun simctl ui "$D" appearance ${{ matrix.theme }}
+      - name: Test
+        run: |
+          F=0; R=
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then mkdir -p film; xcrun simctl io "$D" recordVideo --codec h264 --force film/tour.mov > /dev/null 2>&1 & R=$!; fi
+          UNIT=$([ ${{ matrix.part }} = Lists ] && echo "-only-testing:FlamingoTests" || true)
+          TEST_RUNNER_THEME=${{ matrix.theme }} TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -scheme Flamingo -destination "platform=iOS Simulator,id=$D" -derivedDataPath build $UNIT -only-testing:FlamingoUITests/Tour/test${{ matrix.part }} > test.log 2>&1 || F=1
+          [ -n "$R" ] && { kill -INT $R; wait $R || true; }
+          grep -hE "^QA |Test Case.*(passed|failed)|error:" test.log | sort -u | head -60 || true
+          exit $F
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-shots-${{ matrix.part }}-${{ matrix.theme }}
+          path: |
+            apple/shots
+            apple/film
+            apple/*.log
+  mac:
+    if: github.event_name != 'workflow_dispatch' || inputs.part == 'all'
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: ${{ fromJSON(inputs.part == 'all' && '["Light","Dark"]' || '["Light"]') }}
+    name: mac (${{ matrix.theme }})
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/mac-setup
+      - name: Build
+        run: |
+          xcodebuild build -quiet -scheme FlamingoMac -configuration Release -destination "generic/platform=macOS" -derivedDataPath build COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          lipo -archs build/Build/Products/Release/Flamingo.app/Contents/MacOS/Flamingo
+      - name: Pictures
+        run: FRONT=1 THEMES=${{ matrix.theme }} ../scripts/mac-shots.sh build/Build/Products/Release/Flamingo.app shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-shots-${{ matrix.theme }}
+          path: |
+            apple/shots
+            apple/*.log
+  # The app as the store wants it, built with the newest Xcode and not signed: the certificates stay off GitHub (scripts/appstore-ios.sh signs it)
+  store:
+    if: inputs.part == 'all'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/mac-setup
+      - name: Build
+        run: |
+          xcodebuild archive -quiet -scheme Flamingo -configuration Release -destination "generic/platform=iOS" -archivePath build/Flamingo.xcarchive COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          cd build/Flamingo.xcarchive/Products/Applications && ditto -c -k --keepParent Flamingo.app "$GITHUB_WORKSPACE/Flamingo-unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-store
+          path: Flamingo-unsigned.zip

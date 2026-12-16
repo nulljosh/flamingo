@@ -78,6 +78,19 @@ enum Shot {
         if let item, let act = item.action { NSApp.sendAction(act, to: item.target, from: item) }
     }
     // the newest window: Settings when it's open, the map otherwise
+    #if DEBUG
+    // Draws this run's windows as the active ones while they stay in the background, so a picture never takes over the screen.
+    @MainActor static func lookActive() {
+        let yes: @convention(block) (AnyObject) -> Bool = { _ in true }
+        for w in NSApp.windows where w.frame.width > 400 {
+            for s in ["isKeyWindow", "isMainWindow", "hasKeyAppearance", "_hasKeyAppearance", "hasMainAppearance", "_hasMainAppearance", "_hasActiveAppearance", "_hasActiveControls"] {
+                class_replaceMethod(type(of: w), NSSelectorFromString(s), imp_implementationWithBlock(yes), "B@:")
+            }
+            for n in [NSWindow.didBecomeKeyNotification, NSWindow.didBecomeMainNotification] { NotificationCenter.default.post(name: n, object: w) }
+        }
+        NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+    }
+    #endif
     @MainActor static func save(_ name: String) {
         let path = FileManager.default.temporaryDirectory.appendingPathComponent(name).path
         guard let w = NSApp.windows.filter({ $0.isVisible && $0.frame.width > 400 }).max(by: { $0.windowNumber < $1.windowNumber }) else { print("QA FAIL \(name): no window"); return }

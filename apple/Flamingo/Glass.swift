@@ -26,16 +26,22 @@ extension View {
     }
 }
 
+// One of Flamingo's own drawings (scripts/icons.mjs), in the colour of the words around it.
+struct Glyph: View {
+    let id: String, size: CGFloat
+    init(_ id: String, _ size: CGFloat) { self.id = id; self.size = size }
+    var body: some View { Image("i-\(id)").renderingMode(.template).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true) }
+}
+
 // A round icon in a category colour, as on the pins.
 struct Badge: View {
     let symbol: String
     let color: Color
     var size: CGFloat = 32
-    var ink = Color.white
+    var ink: Color? = nil
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: size * 0.46, weight: .semibold))
-            .foregroundStyle(ink)
+        Glyph(symbol, size * 0.64)
+            .foregroundStyle(ink ?? color.inkOn)
             .frame(width: size, height: size)
             .background(color, in: Circle())
     }

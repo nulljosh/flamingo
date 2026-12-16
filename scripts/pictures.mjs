@@ -57,6 +57,7 @@ const RELEASES = [
   ["8.0", "in 10.0", "For every player", "Spanish, keyboard and screen readers"],
   ["9.0", "in 10.0", "Together", "Send a mission, share a run"],
   ["10.0", "Dec 15", "Your 100%", "The game's own checklist, and a planner"],
+  ["10.1", "Dec 16", "New icons", "Easier to tell apart, and to read"],
 ]
 const num = v => v.split(".").reduce((a, x, i) => a + Number(x) / 100 ** i, 0)
 const top = 112, step = 62, X = 92, out = RELEASES.filter(r => num(r[0]) <= num(VERSION)).length, y = i => top + i * step
