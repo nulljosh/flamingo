@@ -12,7 +12,10 @@ struct FlamingoApp: App {
                 .environmentObject(store)
                 .environmentObject(model)
                 .environmentObject(account)
-                .onAppear { store.account = account; account.store = store; Task { await account.pull() } }
+                .onAppear { store.account = account; account.store = store; Task { await account.pull() }; Little.Progress.share(store) }
+                .onOpenURL { u in   // a tap on the widget: flamingo://place/<id>
+                    if u.host == "place", D.places[u.lastPathComponent] != nil { model.wanted = u.lastPathComponent }
+                }
                 // coming back to the app: take what other devices changed before this one pushes anything
                 .onChange(of: phase) { _, p in if p == .active { Task { await account.pull() } } }
                 .preferredColorScheme(store.scheme)
@@ -64,6 +67,11 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.22), value: tab)
         .animation(.easeInOut(duration: 0.22), value: inspectorInset)
         .onAppear(perform: qa)
+        .onChange(of: model.wanted, initial: true) { _, id in
+            guard let id else { return }
+            model.wanted = nil; tab = .map
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { model.open(.place(id)) }   // once the map knows its size
+        }
     }
 
     // iPad: the inspector column takes the right edge, so centre the dock in the map column beside it

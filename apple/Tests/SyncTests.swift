@@ -20,6 +20,19 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(m.pins.map(\.name), ["renamed here", "three"])
         XCTAssertEqual(Sync.merge(base, base, base), base)
     }
+    // what the app hands the Home Screen widget, and that the widget's own reader still understands the map file
+    func testWidget() {
+        XCTAssertEqual(Little.shared?.places.count, D.data.places.count)
+        XCTAssertFalse(Little.highways.isEmpty)
+        let store = Store(), all = D.data.places.filter { $0.cat != "people" }
+        store.s.visited = ["ocean-beach": 1]
+        let one = Little.Progress(store), next = one.next
+        XCTAssertEqual(one.visited, ["ocean-beach"]); XCTAssertEqual(one.line, "1 of \(all.count) visited")
+        XCTAssertNotNil(next); XCTAssertNotEqual(next?.id, "ocean-beach")
+        store.s.visited = Dictionary(uniqueKeysWithValues: all.map { ($0.id, 1) })
+        XCTAssertNil(Little.Progress(store).next)
+        store.s.visited = [:]
+    }
     func testReconcile() {
         let a = P(visited: ["a": 1], done: [:], found: [:], savePct: ""), b = P(visited: ["b": 2], done: [:], found: [:], savePct: "")
         XCTAssertEqual(Sync.reconcile(local: a, linked: false, dirty: false, base: nil, remote: b).1.visited, ["a": 1, "b": 2])   // first link

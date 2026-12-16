@@ -29,6 +29,14 @@ keys() {
 for n in 1 2 3 4 5 6 7 8 9 10; do keys && break; [ $n = 10 ] && { echo "codesign can't use the certificate"; exit 1; }; done
 cp "$PROFILE" "$APP/embedded.mobileprovision"; xattr -cr "$APP"; chmod -R a+rX "$APP"   # the store refuses files only we can read
 security cms -D -i "$PROFILE" > "$WORK/p.plist"; plutil -extract Entitlements xml1 -o "$WORK/e.plist" "$WORK/p.plist"
+# the Home Screen widget has an app id and a profile of its own, and is signed before the app around it
+W="$APP/PlugIns/FlamingoWidget.appex"; WP=$KEYS/flamingo/WIDGET.mobileprovision
+if [ -d "$W" ]; then
+  [ -f "$WP" ] || { echo "no profile for the widget: $WP"; exit 1; }
+  security cms -D -i "$WP" > "$WORK/w.plist"; plutil -extract Entitlements xml1 -o "$WORK/we.plist" "$WORK/w.plist"
+  for e in e we; do grep -q group.com.nulljosh.flamingo "$WORK/$e.plist" || { echo "a profile is missing the app group the widget reads from"; exit 1; }; done
+  cp "$WP" "$W/embedded.mobileprovision"; codesign --force --timestamp --entitlements "$WORK/we.plist" -s "$WHO" "$W"
+fi
 find "$APP" \( -name "*.framework" -o -name "*.dylib" \) -prune -exec codesign --force --timestamp -s "$WHO" {} \;
 codesign --force --timestamp --entitlements "$WORK/e.plist" -s "$WHO" "$APP"
 codesign --verify --strict "$APP"

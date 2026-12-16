@@ -199,26 +199,3 @@ enum D {
     static func counted(_ c: Category) -> [Place] { (c.tick == nil ? pinned : data.places).filter { $0.cat == c.id } }
     static func where_(_ p: Place) -> String { "\(p.kindName ?? cats[p.cat]?.one ?? "") · \(p.region.flatMap { regions[$0]?.name } ?? "Location not known yet")" }
 }
-
-extension Color {
-    init(hex: String) {
-        var v: UInt64 = 0
-        Scanner(string: hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))).scanHexInt64(&v)
-        self.init(.sRGB, red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
-    }
-    static let pink = Color(hex: "#ff3d8b")
-    static let pinkFill = Color(hex: "#d91f6c")   // under white words
-    static let ink = Color(hex: "#16181d")   // black and white pins
-    // white or near-black, whichever reads better on this colour
-    var inkOn: Color {
-        #if os(macOS)
-        guard let c = NSColor(self).usingColorSpace(.sRGB) else { return .white }
-        let (r, g, b) = (c.redComponent, c.greenComponent, c.blueComponent)
-        #else
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
-        #endif
-        func lin(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) > 0.199 ? .ink : .white
-    }
-}

@@ -119,4 +119,23 @@ final class Tour: XCTestCase {
         check(app.buttons["Close"].firstMatch.waitForExistence(timeout: 6), "Story opens What's left on the map"); shot("left-from-story"); close()
         tap(app.buttons["Settings"].firstMatch, "Settings"); shot("settings")
     }
+
+    // the widget on a real Home Screen: tick a place in the app, add the widget, look at it, tap it
+    func testWidget() {
+        start(); XCUIDevice.shared.press(.home)
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard"); Thread.sleep(forTimeInterval: 2)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 2.5)
+        if home.buttons["Edit"].waitForExistence(timeout: 6) { home.buttons["Edit"].tap() }
+        tap(home.buttons["Add Widget"].firstMatch, "Add Widget")
+        let field = home.searchFields.firstMatch; tap(field, "the widget search"); field.typeText("Flamingo"); shot("widget-search")
+        tap(home.staticTexts.matching(NSPredicate(format: "label == 'Flamingo'")).firstMatch, "Flamingo in the list"); shot("widget-gallery")
+        home.swipeLeft(); Thread.sleep(forTimeInterval: 1)
+        tap(home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch, "add it")
+        if home.buttons["Done"].waitForExistence(timeout: 5) { home.buttons["Done"].tap() }
+        Thread.sleep(forTimeInterval: 3); shot("widget")
+        let w = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'of 131 visited'")).firstMatch
+        check(w.waitForExistence(timeout: 10), "the widget shows your progress"); if w.exists { w.tap() }
+        check(app.wait(for: .runningForeground, timeout: 10), "a tap opens the app"); shot("widget-opened")
+        check(app.buttons["Mark visited"].firstMatch.waitForExistence(timeout: 8) || app.buttons["Mark hit"].firstMatch.exists, "on the next place's card")
+    }
 }

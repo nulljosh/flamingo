@@ -79,6 +79,20 @@ enum Shot {
     }
     // the newest window: Settings when it's open, the map otherwise
     #if DEBUG
+    // The iPhone widget at each size, light, dark and tinted: -qaWidget, with -qaVisited for some progress
+    @MainActor static func widgets(_ store: Store) {
+        let p = Little.Progress(store), sizes: [(String, LittleView.Form, CGFloat, CGFloat)] = [("small", .small, 170, 170), ("medium", .medium, 364, 170), ("large", .large, 364, 382)]
+        for (look, scheme, plain) in [("light", ColorScheme.light, false), ("dark", .dark, false), ("tinted", .dark, true)] {
+            NSApp.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+            for (name, form, w, h) in sizes {
+                let r = ImageRenderer(content: LittleView(progress: p, form: form, plain: plain).frame(width: w, height: h).background(plain ? Color(hex: "#3a3a3c") : LittleView.sea).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)).environment(\.colorScheme, scheme))
+                r.scale = 3
+                let path = FileManager.default.temporaryDirectory.appendingPathComponent("widget-\(name)-\(look).png").path
+                guard let image = r.cgImage, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]), (try? png.write(to: URL(fileURLWithPath: path))) != nil else { print("QA FAIL widget \(name) \(look)"); continue }
+                print("QA PASS \(path)")
+            }
+        }
+    }
     // Draws this run's windows as the active ones while they stay in the background, so a picture never takes over the screen.
     @MainActor static func lookActive() {
         let yes: @convention(block) (AnyObject) -> Bool = { _ in true }

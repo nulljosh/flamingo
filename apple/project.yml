@@ -26,9 +26,12 @@ targets:
         buildPhase: resources
       - path: ../web/data/es.json
         buildPhase: resources
+    dependencies:
+      - target: FlamingoWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nulljosh.flamingo
+        CODE_SIGN_ENTITLEMENTS: Widget/Group.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
@@ -44,6 +47,32 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  # the Home Screen widget; the group in its entitlements is how the app hands it your progress
+  FlamingoWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+        excludes: [Info.plist, Group.entitlements]
+      - Flamingo/Little.swift
+      - Flamingo/Paint.swift
+      - Flamingo/Icons.xcassets
+      - path: ../web/data/leonida.json
+        buildPhase: resources
+      - path: ../web/data/streets.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nulljosh.flamingo.widget
+        CODE_SIGN_ENTITLEMENTS: Widget/Group.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "10.1.0"
+        CURRENT_PROJECT_VERSION: "24"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Widget/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Flamingo
+        SKIP_INSTALL: YES
   FlamingoMac:
     type: application
     platform: macOS

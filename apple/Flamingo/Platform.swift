@@ -16,14 +16,6 @@ extension Color {
     static let card = Color(uiColor: .secondarySystemGroupedBackground)
     static let paper = Color(uiColor: .systemBackground)
     #endif
-    // one colour for light mode, one for dark
-    static func mode(_ light: String, _ dark: String) -> Color {
-        #if os(macOS)
-        Color(nsColor: NSColor(name: nil) { NSColor(Color(hex: $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)) })
-        #else
-        Color(uiColor: UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) })
-        #endif
-    }
 }
 
 // How tall the main buttons are: a thumb's width on iPhone, a pointer's on Mac.

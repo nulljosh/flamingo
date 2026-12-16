@@ -32,6 +32,7 @@ final class Store: ObservableObject {
     @Published var s: State {
         didSet {
             if !qa { save() }
+            if s.visited != oldValue.visited || s.done != oldValue.done || s.found != oldValue.found { Little.Progress.share(self) }
             if !applying && (s.visited != oldValue.visited || s.done != oldValue.done || s.found != oldValue.found || s.savePct != oldValue.savePct || s.fav != oldValue.fav || s.pins != oldValue.pins) { account?.progressChanged() }
         }
     }
