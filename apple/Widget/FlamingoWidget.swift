@@ -16,8 +16,8 @@ struct FlamingoWidget: Widget {
 struct Provider: TimelineProvider {
     struct Entry: TimelineEntry { let date = Date(); let progress: Little.Progress }
     func placeholder(in context: Context) -> Entry { Entry(progress: .init()) }
-    func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) { completion(Entry(progress: Little.load())) }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) { completion(Timeline(entries: [Entry(progress: Little.load())], policy: .never)) }
+    func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) { completion(Entry(progress: Little.saved() ?? .init())) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) { completion(Timeline(entries: [Entry(progress: Little.saved() ?? .init())], policy: .never)) }
 }
 
 struct Face: View {

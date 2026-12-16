@@ -128,7 +128,7 @@ final class Tour: XCTestCase {
         if home.buttons["Edit"].waitForExistence(timeout: 6) { home.buttons["Edit"].tap() }
         tap(home.buttons["Add Widget"].firstMatch, "Add Widget")
         let field = home.searchFields.firstMatch; tap(field, "the widget search"); field.typeText("Flamingo"); shot("widget-search")
-        tap(home.staticTexts.matching(NSPredicate(format: "label == 'Flamingo'")).firstMatch, "Flamingo in the list"); shot("widget-gallery")
+        tap(home.staticTexts.matching(NSPredicate(format: "label == 'Flamingo'")).firstMatch, "Flamingo in the list"); Thread.sleep(forTimeInterval: 6); shot("widget-gallery")   // the previews take a moment
         home.swipeLeft(); Thread.sleep(forTimeInterval: 1)
         tap(home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch, "add it")
         if home.buttons["Done"].waitForExistence(timeout: 5) { home.buttons["Done"].tap() }

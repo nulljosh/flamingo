@@ -28,14 +28,26 @@ struct Little: Decodable {
         return p
     }()
 
-    // What the app tells the widget, already in the player's language. Kept in the group the two share.
+    // What the app tells the widget, already in the player's language.
     struct Progress: Codable, Equatable {
         var percent = "0", line = "", next: Next? = nil, visited: [String] = []
         struct Next: Codable, Equatable { let id, name, sub, cat: String; let x, y: Double }
     }
-    static let group = "group.com.nulljosh.flamingo", key = "widget.v1"
-    static func load() -> Progress {
-        UserDefaults(suiteName: group)?.data(forKey: key).flatMap { try? JSONDecoder().decode(Progress.self, from: $0) } ?? Progress()
+    // It's left in a keychain group both can open. An app group would do the same, but can only be made by hand on Apple's
+    // website, and adding one cancels the profiles the apps are signed with.
+    private static let box: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "widget", kSecAttrAccount as String: "progress",
+                                             kSecAttrAccessGroup as String: "QMM486NPYC.com.nulljosh.flamingo.shared"]
+    static func saved() -> Progress? {
+        var out: AnyObject?
+        guard SecItemCopyMatching(box.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        return try? JSONDecoder().decode(Progress.self, from: d)
+    }
+    static func save(_ p: Progress) -> Bool {
+        guard let d = try? JSONEncoder().encode(p) else { return false }
+        // readable while the phone is locked, so the widget can draw any time after the first unlock
+        let new: [String: Any] = [kSecValueData as String: d, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        let s = SecItemUpdate(box as CFDictionary, new as CFDictionary)
+        return (s == errSecItemNotFound ? SecItemAdd(box.merging(new) { $1 } as CFDictionary, nil) : s) == errSecSuccess
     }
 }
 

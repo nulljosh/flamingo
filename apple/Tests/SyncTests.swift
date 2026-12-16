@@ -29,6 +29,7 @@ final class SyncTests: XCTestCase {
         let one = Little.Progress(store), next = one.next
         XCTAssertEqual(one.visited, ["ocean-beach"]); XCTAssertEqual(one.line, "1 of \(all.count) visited")
         XCTAssertNotNil(next); XCTAssertNotEqual(next?.id, "ocean-beach")
+        XCTAssertTrue(Little.save(one)); XCTAssertEqual(Little.saved(), one)
         store.s.visited = Dictionary(uniqueKeysWithValues: all.map { ($0.id, 1) })
         XCTAssertNil(Little.Progress(store).next)
         store.s.visited = [:]

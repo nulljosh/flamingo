@@ -21,9 +21,7 @@ extension Little.Progress {
     @MainActor static func share(_ store: Store) {
         #if os(iOS)
         let now = Self(store)
-        guard now != Little.load() || UserDefaults(suiteName: Little.group)?.data(forKey: Little.key) == nil, let d = try? JSONEncoder().encode(now) else { return }
-        UserDefaults(suiteName: Little.group)?.set(d, forKey: Little.key)
-        WidgetCenter.shared.reloadAllTimelines()
+        if now != Little.saved(), Little.save(now) { WidgetCenter.shared.reloadAllTimelines() }
         #endif
     }
 }
