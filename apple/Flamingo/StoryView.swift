@@ -98,7 +98,7 @@ struct StoryView: View {
                 Section(tr("Collectibles")) {
                     ForEach(D.data.collectibles) { c in
                         HStack(spacing: 12) {
-                            Badge(symbol: "sparkles", color: Color(hex: "#ff9500"))
+                            Badge(symbol: c.id, color: Color(hex: "#ff9500"))
                             VStack(alignment: .leading, spacing: 1) { Text(c.name); Text(tr("{n} in Leonida", ["n": c.total])).font(.subheadline).foregroundStyle(.secondary) }
                             Spacer()
                             Stepper("\(store.found(c))/\(c.total)", onIncrement: { store.step(c, 1) }, onDecrement: { store.step(c, -1) }).fixedSize().monospacedDigit()

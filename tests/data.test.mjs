@@ -93,7 +93,7 @@ test("shops and things to do: every layer is complete, ids are its own or a plac
   assert.deepEqual(spots.sets.map(s => s.id), d.layers.map(l => l.id))
   for (const l of d.layers) {
     const rows = spots.sets.find(s => s.id === l.id).items
-    assert.equal(rows.length, l.total, l.id); assert.ok(d.layerGroups.some(g => g.id === l.group), l.id); assert.ok(l.note && l.symbol && l.one, l.id)
+    assert.equal(rows.length, l.total, l.id); assert.ok(d.layerGroups.some(g => g.id === l.group), l.id); assert.ok(l.note && l.one, l.id)
     for (const [id, x, y, region, name] of rows) {
       const p = places.get(id)
       if (p) assert.deepEqual([x, y, name], [p.x, p.y, p.name]); else { assert.ok(id.startsWith(l.id + ":"), id); assert.ok(!seen.has(id), id); seen.add(id) }

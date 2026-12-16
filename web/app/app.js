@@ -11,7 +11,8 @@ import { tr, count, many, num, short, translate, spotName, lang, LANGS } from ".
 
 const $ = s => document.querySelector(s)
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
-const icon = id => `<svg class="i"><use href="#i-${id.startsWith("set:") ? (layer[id.slice(4)] ? id.slice(4) : "collectible") : id}"/></svg>`
+const icon = id => `<svg class="i"><use href="#i-${id.replace("set:", "")}"/></svg>`
+const disc = id => `<span class="ic">${icon(id)}</span>`   // as on the pins, so the chips are the map's key
 const NS = "http://www.w3.org/2000/svg"
 
 // the page's own words are in English; put them in the language that's on
@@ -19,7 +20,7 @@ document.documentElement.lang = lang
 for (const e of document.querySelectorAll("[aria-label]")) e.setAttribute("aria-label", tr(e.getAttribute("aria-label")))
 for (const id of ["tabMap", "tabStory", "tabSettings"]) $(`#${id}`).lastChild.textContent = tr($(`#${id}`).textContent.trim())
 document.documentElement.style.setProperty("--next", JSON.stringify(tr("Next up:").replace(":", "")))
-const load = () => fetch("../data/leonida.json?v=25").then(r => r.ok ? r.json() : Promise.reject(r.status))
+const load = () => fetch("../data/leonida.json?v=26").then(r => r.ok ? r.json() : Promise.reject(r.status))
 const data = translate(await load().catch(() => new Promise(r => setTimeout(r, 1500)).then(load)).catch(() => {
   // without its data there's no map: say so, with a way to try again, instead of an empty page
   const n = document.createElement("div"); n.className = "hint glass"; n.setAttribute("role", "alert")
@@ -57,7 +58,7 @@ const foundOf = c => Math.min(c.total, Math.max(st.found[c.id] || 0, ticked(c)))
 const countBy = (c, k) => { st.found[c.id] = Math.max(ticked(c), Math.min(c.total, foundOf(c) + k)); save() }
 const huntPins = () => filter?.startsWith("set:") && !hits && !trip ? sets[filter.slice(4)] || [] : null
 async function loadSets(file, wait = 3000) {
-  const r = await fetch(`../data/${file}.json?v=25`).then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch(`../data/${file}.json?v=26`).then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => loadSets(file, Math.min(60000, wait * 2)), wait); return }
   for (const s of r.sets) {
     const note = (coll[s.id] || layer[s.id]).note
@@ -82,7 +83,7 @@ async function loadSets(file, wait = 3000) {
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "10.0.0"
+const VERSION = "10.1.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
@@ -250,7 +251,7 @@ function drawWorld() {
 // Real streets and highways, traced from the GTADB tiles. They load after the map. One path per square of the map, so the
 // browser can skip the ones off screen.
 async function drawStreets(wait = 4000) {
-  const r = await fetch("../data/streets.json?v=25").then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch("../data/streets.json?v=26").then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => drawStreets(Math.min(60000, wait * 2)), wait); return }   // a dropped connection: try again, less and less often
   for (const [k, cls] of [["streets", "street"], ["highways", "highway"]]) {
     const cells = {}
@@ -588,11 +589,11 @@ function drawChips() {
   const c = $("#chips")
   const set = filter?.startsWith("set:") ? cat[filter] : null
   c.innerHTML = `<button class="chip all glass${filter ? "" : " on"}" data-c="">${tr("All")}</button>` +
-    (set ? `<button class="chip glass on" data-c="${set.id}" style="--c:${set.color}" aria-label="${esc(tr("{name}. Stop showing them.", { name: set.name }))}">${icon(set.id)}${esc(set.name)}${icon("close")}</button>` : "") +
-    `<button class="chip glass" data-c="collectible" style="--c:#ff9500">${icon("collectible")}${tr("Collectibles")}</button>` +
-    `<button class="chip glass" data-c="service" style="--c:#0a84ff">${icon("service")}${tr("Services")}</button>` +
-    `<button class="chip glass" data-c="todo" style="--c:#d6246e">${icon("todo")}${tr("Things to do")}</button>` +
-    CHIPS.filter(id => cat[id] && pinned.some(p => p.cat === id)).map(id => `<button class="chip glass${filter === id ? " on" : ""}" data-c="${id}" style="--c:${cat[id].color}">${icon(id)}${esc(short(cat[id].name))}</button>`).join("")
+    (set ? `<button class="chip glass on" data-c="${set.id}" style="--c:${set.color}" aria-label="${esc(tr("{name}. Stop showing them.", { name: set.name }))}">${disc(set.id)}${esc(set.name)}${icon("close")}</button>` : "") +
+    `<button class="chip glass" data-c="collectible" style="--c:#ff9500">${disc("collectible")}${tr("Collectibles")}</button>` +
+    `<button class="chip glass" data-c="service" style="--c:#0a84ff">${disc("service")}${tr("Services")}</button>` +
+    `<button class="chip glass" data-c="todo" style="--c:#d6246e">${disc("todo")}${tr("Things to do")}</button>` +
+    CHIPS.filter(id => cat[id] && pinned.some(p => p.cat === id)).map(id => `<button class="chip glass${filter === id ? " on" : ""}" data-c="${id}" style="--c:${cat[id].color}">${disc(id)}${esc(short(cat[id].name))}</button>`).join("")
   if (set) c.scrollLeft = 0   // the chip that takes them off the map is never cut off
   c.querySelectorAll(".chip").forEach(b => b.onclick = () => ["collectible", "service", "todo"].includes(b.dataset.c) ? (stack.length = 0, openList(b.dataset.c)) : setFilter(b.dataset.c || null))
 }
@@ -797,7 +798,7 @@ function drawPlace(v) {
     <p class="note">${esc(p.note)}</p>
     <div class="actions">
       ${c.plain ? "" : `<button class="act${st.visited[p.id] ? " on" : ""}" id="visit">${icon("check")}${st.visited[p.id] ? tick.done : tick.todo}</button>`}
-      <button class="act${st.fav?.[p.id] ? " on" : ""}" id="fav" aria-pressed="${!!st.fav?.[p.id]}">${icon("landmark")}${tr(st.fav?.[p.id] ? "Saved" : "Save")}</button>
+      <button class="act${st.fav?.[p.id] ? " on" : ""}" id="fav" aria-pressed="${!!st.fav?.[p.id]}">${icon("star")}${tr(st.fav?.[p.id] ? "Saved" : "Save")}</button>
       <button class="act" id="share" aria-label="${tr("Share")}">${icon("share")}<span>${tr("Share")}</span></button>
     </div>
     ${p.x != null ? `<div class="group">${row('id="addRun"', "pin", "#ff3d8b", tr(inRun(p.id) ? "In your run" : "Add to your run"), st.run.length ? count(st.run.length, "{n} stop", "{n} stops") : tr("Line up stops, then share them"), icon(inRun(p.id) ? "check" : "plus").replace('class="i"', 'class="i chev"'))}</div>` : ""}
@@ -824,7 +825,7 @@ function drawRegion(v) {
   body.innerHTML = `<div class="ph"><span class="ic" style="--c:${r.color}">${icon("region")}</span><div><h2>${esc(r.name)}</h2><p>${tr("Inspired by {x}", { x: esc(r.inspiration) })}</p></div></div>
     <p class="note">${esc(r.blurb)}</p>
     <div class="bar"><i style="width:${items.length ? seen / items.length * 100 : 0}%"></i></div><p class="fine">${tr("{n} of {t} visited", { n: seen, t: items.length })}</p>
-    ${routeStops(r.id).length > 1 ? `<div class="actions"><button class="act wide" id="plan">${icon("pin")}${tr("Plan a route")}</button></div>` : ""}
+    ${routeStops(r.id).length > 1 ? `<div class="actions"><button class="act wide" id="plan">${icon("route")}${tr("Plan a route")}</button></div>` : ""}
     <p class="sec">${tr("Places")}</p><div class="group">${items.sort((a, b) => prio(a) - prio(b) || a.name.localeCompare(b.name)).map(p => placeRow(p)).join("")}</div>`
   wire()
   const plan = $("#plan"); if (plan) plan.onclick = () => push({ type: "route", id: r.id })
@@ -833,14 +834,14 @@ function drawRegion(v) {
 const leftover = () => ({ places: data.places.filter(p => p.cat !== "people" && !st.visited[p.id]), missions: data.missions.filter(m => !st.done[m.id]), sets: data.collectibles.filter(c => foundOf(c) < (c.need || c.total)) })
 const leftText = () => { const { places, missions, sets } = leftover(); return [[places, "{n} place", "{n} places"], [missions, "{n} mission", "{n} missions"], [sets, "{n} set", "{n} sets"]].filter(([a]) => a.length).map(([a, one, many]) => count(a.length, one, many)).join(" · ") || tr("All done") }
 const oneGroup = rows => rows.replaceAll('</div><div class="group">', "")   // rows that sit together share one card
-const leftRow = () => `<div class="group"><button class="row" data-left><span class="ic" style="--c:var(--pink)">${icon("check")}</span><span class="t"><b>${tr("What's left")}</b><small>${leftText()}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
+const leftRow = () => `<div class="group"><button class="row" data-left><span class="ic" style="--c:var(--pink)">${icon("left")}</span><span class="t"><b>${tr("What's left")}</b><small>${leftText()}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
 function openLeft() { push({ type: "left", id: "all" }) }
 function drawLeft() {
   const { places, missions, sets } = leftover()
   const todo = kinds(true).filter(l => l.tick && seenIn(l) < l.total)
   const part = (name, n, rows) => n ? `<p class="sec chap">${esc(name)}<span>${tr("{n} left", { n })}</span></p><div class="group">${rows}</div>` : ""
   const inRegion = id => places.filter(p => (p.region || null) === id).sort((a, b) => prio(a) - prio(b) || a.name.localeCompare(b.name))
-  body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("check")}</span><div><h2>${tr("What's left")}</h2><p>${leftText()}</p></div></div>` +
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("left")}</span><div><h2>${tr("What's left")}</h2><p>${leftText()}</p></div></div>` +
     part(tr("Missions"), missions.length, missions.slice(0, 3).map(missionRow).join("") + (missions.length > 3 ? `<button class="row link" data-list="mission"><span class="t"><b>${tr("All missions")}</b></span></button>` : "")) +
     part(tr("Collectibles"), sets.length, sets.map(collRow).join("")) +
     (todo.length ? `<p class="sec chap">${tr("Things to do")}<span>${tr("{n} left", { n: num(todo.reduce((n, l) => n + l.total - seenIn(l), 0)) })}</span></p><div class="group">${todo.map(layerRow).join("")}</div>` : "") +
@@ -875,7 +876,7 @@ function drawRouteLine() {
 function drawRoute(v) {
   const r = region[v.id], stops = tour(routeStops(v.id))
   trip = { region: v.id, ids: stops.map(p => p.id) }
-  body.innerHTML = `<div class="ph"><span class="ic" style="--c:${r.color}">${icon("pin")}</span><div><h2>${tr("Route through {x}", { x: esc(r.short) })}</h2><p>${runSum(stops)}</p></div></div>
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:${r.color}">${icon("route")}</span><div><h2>${tr("Route through {x}", { x: esc(r.short) })}</h2><p>${runSum(stops)}</p></div></div>
     <p class="note">${tr("The shortest order through every place you haven't visited, as the crow flies. Tick places off as you go and plan again.")}</p>
     <div class="actions"><button class="act" id="keepRoute">${icon("plus")}${tr("Make it your run")}</button><button class="act" id="shareRoute">${icon("share")}<span>${tr("Share")}</span></button></div>
     <div class="group">${stops.map((p, i) => placeRow(p, String(i + 1))).join("")}</div>`
@@ -916,7 +917,7 @@ function drawRun(v) {
   else if (!all.length) body.innerHTML = own ? `<div class="empty"><h2>${tr("Your run is empty")}</h2>${tr("Open any place and tap Add to your run.")}</div>` : `<div class="empty"><h2>${tr("This link doesn't work")}</h2>${tr("Part of it may be missing. Ask your friend to send it again.")}</div>`
   else {
     const ticks = stops.filter(p => !cat[p.cat].plain), done = ticks.filter(p => st.visited[p.id]).length
-    body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("pin")}</span><div><h2>${own ? tr("Your run") : v.minutes ? tr("About {n} minutes", { n: v.minutes }) : tr("A run from a friend")}</h2><p>${runSum(stops)}</p></div></div>
+    body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("route")}</span><div><h2>${own ? tr("Your run") : v.minutes ? tr("About {n} minutes", { n: v.minutes }) : tr("A run from a friend")}</h2><p>${runSum(stops)}</p></div></div>
       ${ticks.length ? `<div class="bar"><i style="width:${done / ticks.length * 100}%"></i></div><p class="fine">${tr("{n} of {t} done", { n: done, t: ticks.length })}</p>` : ""}
       <div class="actions">${own ? `<button class="act on" id="runShare">${icon("share")}<span>${tr("Share")}</span></button>${stops.length > 2 ? `<button class="act" id="runSort">${tr("Shortest order")}</button>` : ""}<button class="act danger" id="runClear">${tr("Clear")}</button>`
         : `<button class="act on" id="runKeep">${icon("check")}${tr(st.run.length ? "Keep, and replace yours" : "Keep")}</button><button class="act" id="runNo">${tr("Not now")}</button>`}</div>
@@ -941,7 +942,7 @@ const fillSets = r => r.fill?.startsWith("items:") ? r.fill.slice(6).split(",") 
 const have = r => r.fill === "missions" ? data.missions.filter(m => st.done[m.id]).length
   : r.fill?.startsWith("cat:") ? data.places.filter(p => p.cat === r.fill.slice(4) && st.visited[p.id]).length
   : r.fill ? fillSets(r).reduce((s, id) => s + foundOf(coll[id]), 0) : st.found[`hp:${r.id}`] || 0
-const hundredRow = () => `<div class="group"><button class="row" data-hundred><span class="ic" style="--c:var(--pink)">${icon("landmark")}</span><span class="t"><b>${tr("Your 100%")}</b><small>${tr("{p}% so far", { p: shown(total(data.hundred, have)) })}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
+const hundredRow = () => `<div class="group"><button class="row" data-hundred><span class="ic" style="--c:var(--pink)">${icon("trophy")}</span><span class="t"><b>${tr("Your 100%")}</b><small>${tr("{p}% so far", { p: shown(total(data.hundred, have)) })}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button></div>`
 function openHundred() { push({ type: "hundred", id: "all" }) }
 function openRow(r) {
   if (r.fill === "missions") return setTab("story")
@@ -970,7 +971,7 @@ function drawHundred(v) {
     : r.need === 1 ? `<button class="row${done(r) ? " on" : ""}" data-hptick="${r.id}" aria-pressed="${done(r)}"><span class="t"><b>${esc(r.name)}</b></span><span class="chk">${icon("check")}</span></button>`
     : `<div class="row hp"><label class="t" for="hp-${r.id}"><b>${esc(r.name)}</b><small>${need(r)}</small></label>${r.see ? `<button class="round" data-hp="${r.id}" aria-label="${esc(tr("{x}: show on the map", { x: r.name }))}">${icon("map")}</button>` : ""}<input id="hp-${r.id}" data-hpn="${r.id}" type="number" inputmode="numeric" min="0" max="${r.of || r.need}" placeholder="0" value="${have(r) || ""}"></div>`
   const quick = quickest(data.hundred, have), y = v.at
-  body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("landmark")}</span><div><h2>${tr("Your 100%")}</h2><p>${tr("The game's own checklist, filled in from your ticks")}</p></div></div>
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:var(--pink)">${icon("trophy")}</span><div><h2>${tr("Your 100%")}</h2><p>${tr("The game's own checklist, filled in from your ticks")}</p></div></div>
     <div class="big"><p class="num"><span id="hpPct">${pct()}</span><small>%</small></p><div class="bar"><i id="hpBar" style="width:${total(data.hundred, have)}%"></i></div></div>
     <p class="sec">${tr("How long have you got?")}</p>
     <div class="actions">${[[30, tr("30 min")], [60, tr("1 hour")], [120, tr("2 hours")]].map(([m, t]) => `<button class="act" data-plan="${m}">${t}</button>`).join("")}</div>
@@ -1023,7 +1024,7 @@ function drawMission(v) {
 }
 function drawCollectible(v) {
   const c = coll[v.id], n = foundOf(c), t = ticked(c), pins = sets[c.id]
-  body.innerHTML = `<div class="ph"><span class="ic" style="--c:#ff9500">${icon("collectible")}</span><div><h2>${esc(c.name)}</h2><p>${tr("Collectible · {n} in Leonida", { n: c.total })}</p></div></div>
+  body.innerHTML = `<div class="ph"><span class="ic" style="--c:#ff9500">${icon(c.id)}</span><div><h2>${esc(c.name)}</h2><p>${tr("Collectible · {n} in Leonida", { n: c.total })}</p></div></div>
     <p class="note">${esc(c.note)}</p>
     <div class="stepper"><button class="round" id="dec" aria-label="${tr("One fewer")}">${icon("minus")}</button><div class="num" aria-live="polite">${n}<small> / ${c.total}</small></div><button class="round" id="inc" aria-label="${tr("One more")}">${icon("plus")}</button></div>
     <div class="bar"><i style="width:${n / c.total * 100}%"></i></div>
@@ -1255,7 +1256,7 @@ function drawStory() {
     <div class="group">${LAYER_CATS().map(c => { const { items, seen, word } = tally(c.id)
       return `<button class="row layer-row" data-list="${c.id}" style="--c:${c.color}"><span class="ic">${icon(c.id)}</span><span class="t"><b>${esc(c.name)}</b><small><span class="lbar"><i style="width:${items.length ? seen / items.length * 100 : 0}%"></i></span>${seen} / ${items.length} ${word}</small></span>${icon("chev").replace('class="i"', 'class="i chev"')}</button>` }).join("")}</div>
     <p class="sec">${tr("Collectibles")}</p>
-    <div class="group">${data.collectibles.map(c => `<div class="row"><span class="ic" style="--c:#ff9500">${icon("collectible")}</span><span class="t"><b>${esc(c.name)}</b><small>${tr("{n} in Leonida", { n: c.total })}</small></span><span class="mini"><button data-step="${c.id}" data-k="-1" aria-label="${esc(tr("One fewer {x}", { x: c.name }))}">${icon("minus")}</button><output>${foundOf(c)}/${c.total}</output><button data-step="${c.id}" data-k="1" aria-label="${esc(tr("One more {x}", { x: c.name }))}">${icon("plus")}</button></span></div>`).join("")}</div>
+    <div class="group">${data.collectibles.map(c => `<div class="row"><span class="ic" style="--c:#ff9500">${icon(c.id)}</span><span class="t"><b>${esc(c.name)}</b><small>${tr("{n} in Leonida", { n: c.total })}</small></span><span class="mini"><button data-step="${c.id}" data-k="-1" aria-label="${esc(tr("One fewer {x}", { x: c.name }))}">${icon("minus")}</button><output>${foundOf(c)}/${c.total}</output><button data-step="${c.id}" data-k="1" aria-label="${esc(tr("One more {x}", { x: c.name }))}">${icon("plus")}</button></span></div>`).join("")}</div>
     <p class="foot">${tr("Mission names follow the spoiler switch in Settings.")}</p>`
   const b = $("#storyBody")
   const pct = $("#pct")

@@ -5,7 +5,7 @@ const B = `${process.argv[2] || "http://localhost:8790"}/app/`, out = process.ar
 let fails = 0
 const ok = (c, t, x = "") => { if (!c) fails++; console.log(c ? "PASS" : "FAIL", t, x) }
 const b = await chromium.launch({ channel: "chrome", headless: true })
-for (const theme of ["light", "dark"]) {
+for (const theme of ["light", "dark"].filter(t => !process.env.PART || t === process.env.PART)) {   // PART=light or dark: half of it
   const ctx = await b.newContext({ ...devices["iPhone 13"], colorScheme: theme, permissions: ["clipboard-read", "clipboard-write"] }), p = await ctx.newPage(), errs = []
   p.on("pageerror", e => errs.push(e.message))
   await p.addInitScript(() => { navigator.share = undefined })

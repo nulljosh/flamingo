@@ -126,8 +126,8 @@ struct MacRoot: View {
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button { ui.showAll(model) } label: { Label(tr("Show all of Leonida"), systemImage: "arrow.up.left.and.arrow.down.right") }.help(tr("Show all of Leonida"))
-                    Button { ui.show(.layers, model) } label: { Label(tr("Layers"), systemImage: "square.3.layers.3d") }.help(tr("Choose what shows on the map"))
-                    Button { ui.show(.search, model) } label: { Label(tr("Search"), systemImage: "magnifyingglass") }.help(tr("Find any place, mission or collectible"))
+                    Button { ui.show(.layers, model) } label: { Label { Text(tr("Layers")) } icon: { Glyph("layers", 18) } }.help(tr("Choose what shows on the map"))
+                    Button { ui.show(.search, model) } label: { Label { Text(tr("Search")) } icon: { Glyph("search", 18) } }.help(tr("Find any place, mission or collectible"))
                 }
             }
         }
@@ -140,8 +140,8 @@ struct MacRoot: View {
     private var hint: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(tr("Welcome to Leonida")).font(.title3.bold())
-            ForEach([("map", tr("Pick a region on the left, or click a pin for its card.")), ("hand.draw", tr("Scroll to move, pinch to zoom, right-click to drop your own pin.")), ("checklist", tr("Story tracks your run. Type your save % to jump in."))], id: \.0) { sym, text in
-                HStack(alignment: .top, spacing: 12) { Image(systemName: sym).foregroundStyle(Color.pink).frame(width: 22); Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            ForEach([("map", tr("Pick a region on the left, or click a pin for its card.")), ("pin", tr("Scroll to move, pinch to zoom, right-click to drop your own pin.")), ("story", tr("Story tracks your run. Type your save % to jump in."))], id: \.0) { sym, text in
+                HStack(alignment: .top, spacing: 12) { Glyph(sym, 22).foregroundStyle(Color.pink); Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             }
             HStack { Spacer(); Button(tr("Got it")) { withAnimation { store.s.hinted = true } }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction) }
         }
@@ -182,24 +182,24 @@ struct Sidebar: View {
     var body: some View {
         List(selection: Binding(get: { ui.side }, set: { if let s = $0 { ui.pick(s, model) } })) {
             Section {
-                Label(tr("Map"), systemImage: "map").tag(MacUI.Side.map)
-                Label(tr("Story"), systemImage: "checklist").badge(Text("\(D.data.missions.filter { store.s.done[$0.id] != nil }.count)/\(D.data.missions.count)")).tag(MacUI.Side.story)
-                Label(tr("Collectibles"), systemImage: "sparkles").badge(Text("\(D.data.collectibles.reduce(0) { $0 + store.found($1) })/\(D.data.collectibles.reduce(0) { $0 + $1.total })")).tag(MacUI.Side.cat("collectible"))
-                Label(tr("Things to do"), systemImage: "flag.2.crossed.fill").badge(Text(D.kinds(todo: true, spoilers: store.s.spoilers).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("todo"))
-                Label(tr("Shops & services"), systemImage: "basket.fill").badge(Text(D.kinds(todo: false, spoilers: true).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("service"))
-                Label(tr("Your 100%"), systemImage: "trophy").badge(Text(store.percent + "%")).tag(MacUI.Side.hundred)
-                Label(tr("What's left"), systemImage: "circle.dashed").tag(MacUI.Side.left)
+                Label { Text(tr("Map")) } icon: { Glyph("map", 18) }.tag(MacUI.Side.map)
+                Label { Text(tr("Story")) } icon: { Glyph("story", 18) }.badge(Text("\(D.data.missions.filter { store.s.done[$0.id] != nil }.count)/\(D.data.missions.count)")).tag(MacUI.Side.story)
+                Label { Text(tr("Collectibles")) } icon: { Glyph("collectible", 18) }.badge(Text("\(D.data.collectibles.reduce(0) { $0 + store.found($1) })/\(D.data.collectibles.reduce(0) { $0 + $1.total })")).tag(MacUI.Side.cat("collectible"))
+                Label { Text(tr("Things to do")) } icon: { Glyph("todo", 18) }.badge(Text(D.kinds(todo: true, spoilers: store.s.spoilers).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("todo"))
+                Label { Text(tr("Shops & services")) } icon: { Glyph("service", 18) }.badge(Text(D.kinds(todo: false, spoilers: true).reduce(0) { $0 + $1.total }.formatted())).tag(MacUI.Side.cat("service"))
+                Label { Text(tr("Your 100%")) } icon: { Glyph("trophy", 18) }.badge(Text(store.percent + "%")).tag(MacUI.Side.hundred)
+                Label { Text(tr("What's left")) } icon: { Glyph("left", 18) }.tag(MacUI.Side.left)
             }
             Section(tr("Regions")) {
                 ForEach(D.data.regions) { r in
                     let spots = D.data.places.filter { $0.region == r.id && $0.cat != "people" }
-                    Label { Text(r.short) } icon: { Image(systemName: "map.fill").foregroundStyle(r.tint) }
+                    Label { Text(r.short) } icon: { Badge(symbol: "region", color: r.tint, size: 22) }
                         .badge(count(spots)).tag(MacUI.Side.region(r.id))
                 }
             }
             Section(tr("Places")) {
                 ForEach(MacUI.cats) { c in
-                    Label { Text(c.shortName) } icon: { Image(systemName: c.symbol).foregroundStyle(c.tint) }
+                    Label { Text(c.shortName) } icon: { Badge(symbol: c.symbol, color: c.tint, size: 22) }
                         .badge(count(D.data.places.filter { $0.cat == c.id })).tag(MacUI.Side.cat(c.id))
                 }
             }

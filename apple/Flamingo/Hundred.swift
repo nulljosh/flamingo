@@ -80,7 +80,7 @@ struct HundredLabel: View {
     @EnvironmentObject var store: Store
     var body: some View {
         HStack(spacing: 12) {
-            Badge(symbol: "trophy.fill", color: Color.pink)
+            Badge(symbol: "trophy", color: Color.pink)
             VStack(alignment: .leading, spacing: 1) { Text(tr("Your 100%")).foregroundStyle(Color.primary); Text(tr("{p}% so far", ["p": store.percent])).font(.subheadline).foregroundStyle(Color.secondary) }
         }
     }
@@ -97,7 +97,7 @@ struct HundredScreen: View {
             CardList {
                 Section {
                     VStack(alignment: .leading, spacing: 14) {
-                        Header(symbol: "trophy.fill", color: Color.pink, title: tr("Your 100%"), sub: tr("The game's own checklist, filled in from your ticks"))
+                        Header(symbol: "trophy", color: Color.pink, title: tr("Your 100%"), sub: tr("The game's own checklist, filled in from your ticks"))
                         (Text(store.percent).font(.system(size: 44, weight: .bold)) + Text("%").font(.title3).foregroundColor(.secondary)).monospacedDigit()
                         Bar(Int(Hundred.total(store.have).rounded()), of: 100, Color.pink).scaleEffect(y: 1.5)
                     }

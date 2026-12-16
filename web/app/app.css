@@ -70,7 +70,7 @@ h2:focus { outline: none; }
 .pin { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; border-radius: 50%; pointer-events: auto;
        background: var(--c); color: #fff; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, .28); transition: scale .18s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; will-change: translate; }
 :root[data-theme="dark"] .pin { box-shadow: 0 0 0 2px rgba(255, 255, 255, .92), 0 3px 10px rgba(0, 0, 0, .6); }
-.pin svg.i { width: 16px; height: 16px; stroke-width: 2.4; }
+.pin svg.i { width: 19px; height: 19px; stroke-width: 2.4; }
 .pin:hover { scale: 1.12; }
 .pin.sel { scale: 1.45; z-index: 3; box-shadow: 0 0 0 2.5px #fff, 0 0 0 7px color-mix(in srgb, var(--c) 30%, transparent), 0 6px 16px rgba(0, 0, 0, .3); }
 .pin.visited::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: #34c759 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/8px no-repeat; box-shadow: 0 0 0 1.5px #fff; }
@@ -97,9 +97,10 @@ h2:focus { outline: none; }
 .chips { position: fixed; z-index: 5; top: calc(var(--safe-t) + 12px); left: 0; right: 0; display: flex; gap: 8px; padding: 4px 16px 12px; overflow-x: auto; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; height: 44px; padding: 0 16px 0 12px; display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill); font-size: 15px; font-weight: 600; white-space: nowrap; transition: background-color .2s, color .2s; }
-.chip svg.i { width: 17px; height: 17px; color: var(--c, var(--text)); }
+.chip .ic { width: 28px; height: 28px; margin-left: -4px; border-radius: 50%; display: grid; place-items: center; background: var(--c); }
+.chip svg.i { width: 17px; height: 17px; }
 .chip.on { background: var(--c, var(--text)); color: #fff; }
-.chip.on svg.i { color: #fff; }
+.chip.on .ic { background: none; margin-right: -4px; }
 .chip.all.on { background: var(--text); color: var(--bg); }
 .chip.all { padding: 0 16px; }
 .ctrls { position: fixed; z-index: 5; right: 16px; top: calc(var(--safe-t) + 72px); display: grid; border-radius: 24px; overflow: hidden; }
@@ -156,7 +157,7 @@ body.on-page .search-btn { opacity: 0; pointer-events: none; transform: scale(.6
 .row + .row::before { content: ""; position: absolute; top: 0; left: 60px; right: 0; height: .5px; background: var(--sep); }
 .row:active { background: var(--fill); }
 .row .ic { width: 32px; height: 32px; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; flex: none; }
-.row .ic svg.i { width: 17px; height: 17px; stroke-width: 2.3; }
+.row .ic svg.i { width: 20px; height: 20px; stroke-width: 2.3; }
 .row .ic.sq { border-radius: 9px; }
 .row .t { flex: 1; min-width: 0; }
 .row .t b { display: block; font-weight: 500; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -169,14 +170,14 @@ body.on-page .search-btn { opacity: 0; pointer-events: none; transform: scale(.6
 .tile { display: grid; justify-items: center; gap: 8px; padding: 12px 4px; border-radius: var(--r-m); font-size: 12px; font-weight: 500; color: var(--text); text-align: center; line-height: 1.2; }
 .tile:active { background: var(--fill); }
 .tile .ic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; }
-.tile .ic svg.i { width: 22px; height: 22px; }
+.tile .ic svg.i { width: 28px; height: 28px; }
 .empty { text-align: center; color: var(--text2); padding: 40px 16px; }
 .empty b { display: block; color: var(--text); font-size: 20px; margin-bottom: 4px; }
 
 /* a place */
 .ph { display: flex; gap: 12px; align-items: flex-start; }
 .ph .ic { width: 52px; height: 52px; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; flex: none; }
-.ph .ic svg.i { width: 26px; height: 26px; }
+.ph .ic svg.i { width: 31px; height: 31px; }
 .ph h2 { font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
 .ph p { font-size: 15px; color: var(--text2); margin-top: 2px; }
 .badge { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; margin-top: 8px; background: var(--fill); color: var(--text2); }
@@ -195,7 +196,7 @@ body.on-page .search-btn { opacity: 0; pointer-events: none; transform: scale(.6
 :lang(es) .row .t small { white-space: normal; }
 .act { height: 48px; border-radius: var(--r-pill); background: var(--fill); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 16px; color: var(--pink-ink); }
 .act svg.i { width: 20px; height: 20px; }
-.act.on { background: var(--pink); color: #fff; }
+.act.on { background: var(--pink-fill); color: #fff; }
 .act.wide { grid-column: 1 / -1; }
 .stepper { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
 .stepper .round { width: 48px; height: 48px; border-radius: 50%; color: var(--pink-ink); }
@@ -328,7 +329,7 @@ body.on-settings #settings, body.on-story #story { opacity: 1; pointer-events: a
 @keyframes hint-in { from { opacity: 0; translate: -50% 16px; } }
 
 /* ---------- your pins ---------- */
-.pin.mine { border-radius: 50% 50% 50% 4px; rotate: -45deg; background: var(--pink); }
+.pin.mine { border-radius: 50% 50% 50% 4px; rotate: -45deg; --c: var(--pink); }
 .pin.mine svg.i { rotate: 45deg; }
 .pin-form { display: grid; gap: 8px; margin-top: 16px; }
 .pin-form input, .pin-form textarea { width: 100%; padding: 12px 20px; border-radius: 24px; background: var(--fill); font: inherit; font-size: 17px; color: var(--text); outline: none; border: 0; resize: vertical; }
@@ -354,3 +355,7 @@ a.act { text-decoration: none; }
 .row.hp input::-webkit-inner-spin-button { display: none; } .row.hp input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--pink) 40%, transparent); }
 .bare-rows .row + .row::before { left: 16px; } /* rows without an icon */
 #sheetBody .big { margin-top: 16px; }
+
+/* what sits on a category's colour is white or near-black, whichever reads better there (tests/icons.mjs measures it) */
+.pin, .cluster, .rcard .n, .row .ic, .tile .ic, .ph .ic, .chip .ic, .chip.on { color: oklch(from var(--c) clamp(.2, (.6 - l) * 999, 1) 0 0); }
+.chip.on .ic { color: inherit; }

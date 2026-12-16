@@ -142,6 +142,13 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - "Closest to done" shows the three lines that pay the most for what's left.
 - The save % guess uses the story's share in GTA VI (50%) instead of GTA V's (60%).
 
+## 10.1.0 (2026-12-16): new icons
+- One set of 78 solid drawings for the web, iPhone and Mac, easy to tell apart at 14 px without their colour: a ski mask for robberies, a palm for nature, a flamingo for collectibles.
+- Each collectible set has an icon of its own.
+- Icons and numbers on a colour are white or near-black, whichever reads better. Eleven colours were under 3:1 before; now all are at least 4.5:1.
+- The chips and the Mac sidebar show the same round icons as the pins.
+- GitHub's checks run in parallel parts.
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned twice on 2026-12-15: after launch, and again for v6 to v10 once the shop and activity data turned out to be usable and GTA Online had no date.
 

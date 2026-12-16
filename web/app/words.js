@@ -4,7 +4,7 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem("flamingo.v1
 export const LANGS = [["", "System"], ["en", "English"], ["es", "Español"]]
 export const pickLang = (choice, wanted) => ["en", "es"].includes(choice) ? choice : (wanted.map(l => l.slice(0, 2).toLowerCase()).find(l => l === "en" || l === "es") || "en")
 export const lang = pickLang(saved, typeof navigator === "undefined" ? [] : navigator.languages || [navigator.language || "en"])
-const words = lang === "es" && typeof document !== "undefined" ? await fetch("../data/es.json?v=25").then(r => r.ok ? r.json() : null).catch(() => null) : null
+const words = lang === "es" && typeof document !== "undefined" ? await fetch("../data/es.json?v=26").then(r => r.ok ? r.json() : null).catch(() => null) : null
 
 export const tr = (s, v = {}) => (words?.ui[s] ?? s).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "")
 export const count = (n, one, many) => tr(n === 1 ? one : many, { n: num(n) })

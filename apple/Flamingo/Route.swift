@@ -129,7 +129,7 @@ struct TripScreen: View {
         CardList {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
-                    Header(symbol: "point.topleft.down.curvedto.point.bottomright.up.fill", color: region.tint, title: tr("Route through {x}", ["x": region.short]),
+                    Header(symbol: "route", color: region.tint, title: tr("Route through {x}", ["x": region.short]),
                            sub: Run.sum(stops))
                     Text(tr("The shortest order through every place you haven't visited, as the crow flies. Tick places off as you go and plan again."))
                     HStack(spacing: 8) {
