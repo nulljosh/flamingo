@@ -155,6 +155,7 @@ struct MacRoot: View {
         func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { a.indices.contains($0 + 1) ? a[$0 + 1] : nil } }
         guard store.isQA else { return }
         #if DEBUG
+        if a.contains("-qaWidget") { Shot.widgets(store); NSApp.terminate(nil); return }
         if a.contains("-qaDrive") { Drive(model: model, ui: ui, store: store).start(); return }
         #endif
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {

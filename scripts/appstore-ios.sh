@@ -3,6 +3,7 @@
 #   scripts/appstore-ios.sh <Flamingo-unsigned.zip> [out folder]
 # GitHub builds it because the store wants the newest Xcode; the certificates never leave this Mac. It doesn't upload or submit.
 set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
 KEYS=${KEYS:-$HOME/.appstoreconnect}; ZIP=$1; OUT=$(mkdir -p "${2:-build/appstore}" && cd "${2:-build/appstore}" && pwd)
 PROFILE=$KEYS/flamingo/IOS.mobileprovision; PASS="$KEYS/ios/dist.p12.pass"
 WORK=$(mktemp -d); KC="$WORK/sign.keychain-db"; KP=$(uuidgen)
@@ -29,6 +30,16 @@ keys() {
 for n in 1 2 3 4 5 6 7 8 9 10; do keys && break; [ $n = 10 ] && { echo "codesign can't use the certificate"; exit 1; }; done
 cp "$PROFILE" "$APP/embedded.mobileprovision"; xattr -cr "$APP"; chmod -R a+rX "$APP"   # the store refuses files only we can read
 security cms -D -i "$PROFILE" > "$WORK/p.plist"; plutil -extract Entitlements xml1 -o "$WORK/e.plist" "$WORK/p.plist"
+# the Home Screen widget has an app id and a profile of its own, and is signed before the app around it
+W="$APP/PlugIns/FlamingoWidget.appex"; WP=$KEYS/flamingo/WIDGET.mobileprovision
+# the profiles allow any keychain group of ours; each gets just the ones the project gives it
+groups() { plutil -replace keychain-access-groups -json "$(plutil -extract keychain-access-groups json -o - "$HERE/../apple/Widget/$1.entitlements")" "$2"; }
+if [ -d "$W" ]; then
+  [ -f "$WP" ] || { echo "no profile for the widget: $WP"; exit 1; }
+  security cms -D -i "$WP" > "$WORK/w.plist"; plutil -extract Entitlements xml1 -o "$WORK/we.plist" "$WORK/w.plist"
+  groups App "$WORK/e.plist"; groups Widget "$WORK/we.plist"
+  cp "$WP" "$W/embedded.mobileprovision"; codesign --force --timestamp --entitlements "$WORK/we.plist" -s "$WHO" "$W"
+fi
 find "$APP" \( -name "*.framework" -o -name "*.dylib" \) -prune -exec codesign --force --timestamp -s "$WHO" {} \;
 codesign --force --timestamp --entitlements "$WORK/e.plist" -s "$WHO" "$APP"
 codesign --verify --strict "$APP"

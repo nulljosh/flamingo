@@ -15,7 +15,7 @@ on:
       part:
         description: Which part of the iPhone tour
         type: choice
-        options: [all, Lists, Finds, Places]
+        options: [all, Lists, Finds, Places, Widget]
 permissions:
   contents: read
 concurrency:
@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.part == 'all' && '["Lists","Finds","Places"]' || format('["{0}"]', inputs.part || 'Lists')) }}
+        part: ${{ fromJSON(inputs.part == 'all' && '["Lists","Finds","Places","Widget"]' || format('["{0}"]', inputs.part || 'Lists')) }}
         theme: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["light","dark"]' || '["light"]') }}
     name: iphone (${{ matrix.part }}, ${{ matrix.theme }})
     runs-on: macos-15

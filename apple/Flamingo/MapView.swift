@@ -14,6 +14,7 @@ final class MapModel: ObservableObject {
     @Published var selected: String?
     @Published var filter: String?
     @Published var route: Route?
+    @Published var wanted: String?      // a place asked for from outside the app
     @Published var hits: [String]?      // search matches, drawn as lettered pins while search is open
     @Published var peek = false         // search sheet folded down to show the matches
     var query = ""                      // what's being searched, for when Back returns to it

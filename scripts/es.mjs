@@ -25,7 +25,7 @@ export const UI = {
   "Safe code": "Código de la caja fuerte", "Found at": "Está en", "Here": "Aquí", "Missions that start here": "Misiones que empiezan aquí",
   "Pin positions are approximate.": "La posición de los pines es aproximada.", "It's in the game, but we don't have its exact spot yet.": "Está en el juego, pero aún no tenemos su lugar exacto.",
   "Location not known yet": "Ubicación aún desconocida", "spot not mapped yet": "lugar aún sin ubicar", "Pawn shop": "Casa de empeños", "Jeweller": "Joyería",
-  "Next nearest": "Los más cercanos", "Left to do nearby": "Pendiente cerca de aquí", "Handy nearby": "Útil cerca de aquí", "To do nearby": "Qué hacer cerca de aquí",
+  "Next": "Siguiente", "Next nearest": "Los más cercanos", "Left to do nearby": "Pendiente cerca de aquí", "Handy nearby": "Útil cerca de aquí", "To do nearby": "Qué hacer cerca de aquí",
   "Inspired by {x}": "Inspirada en {x}", "{n} of {t} visited": "{n} de {t} visitados", "Plan a route": "Planear una ruta", "{n} in Leonida": "{n} en Leonida",
   "Route through {x}": "Ruta por {x}", "{n} stops · about {km} km": "{n} paradas · unos {km} km",
   "The shortest order through every place you haven't visited, as the crow flies. Tick places off as you go and plan again.": "El orden más corto por los lugares que no has visitado, en línea recta. Márcalos a medida que avanzas y vuelve a planear.",
