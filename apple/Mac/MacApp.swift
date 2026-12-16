@@ -170,6 +170,9 @@ struct MacRoot: View {
             }
         }
         if a.contains("-qaFront") { NSApp.activate(ignoringOtherApps: true) }   // only where nobody is using the Mac
+        #if DEBUG
+        if arg("-qaShot") != nil, !a.contains("-qaFront") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { Shot.lookActive() } }   // once the window is there
+        #endif
         if a.contains("-qaSettings") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Shot.openSettings() } }
         if let out = arg("-qaShot") { DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { Shot.save(out); NSApp.terminate(nil) } }
     }
