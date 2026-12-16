@@ -306,7 +306,7 @@ struct MapLayer: View, Animatable {
                     Button { tapRegion(r.id, n) } label: {
                         HStack(spacing: 8) {
                             Text(r.short).font(.system(size: 16, weight: .semibold)).foregroundStyle(.primary)
-                            Text("\(n.count)").font(.system(size: 14, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                            Text("\(n.count)").font(.system(size: 14, weight: .bold)).monospacedDigit().foregroundStyle(r.tint.inkOn)
                                 .frame(minWidth: 30, minHeight: 30).padding(.horizontal, 2).background(r.tint, in: Capsule())
                         }
                         .padding(.leading, 16).padding(.trailing, 6).frame(height: 44)
@@ -345,7 +345,7 @@ struct MapLayer: View, Animatable {
                     let all = g.items.allSatisfy { $0.set != nil && st.visited[$0.id] != nil }   // every one of them found
                     let color = mono ? (all ? .white : Color.ink) : D.cats[g.items[0].cat]?.tint ?? .gray
                     let stop = numbered ? hits?.firstIndex(of: g.items[0].id).map { $0 + 1 } : nil   // "8+": stop 8 and more beside it
-                    Text(stop.map { "\($0)+" } ?? "\(g.items.count)").font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(mono && all ? Color.ink : .white)
+                    Text(stop.map { "\($0)+" } ?? "\(g.items.count)").font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(color.inkOn)
                         .frame(width: 36, height: 36).background(color, in: Circle())
                         .overlay(Circle().stroke(mono && all ? Color.ink : .white, lineWidth: 2))
                         .background(Circle().fill(color.opacity(0.22)).frame(width: 46, height: 46))
