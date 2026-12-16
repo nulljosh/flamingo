@@ -175,7 +175,8 @@ What a 100% save really needs and how far along you are, and a planner: say how 
 - **GTA Online.** No official date as of 2026-12-15. It was v10; it takes the next number after Rockstar ships it.
 - **Story in order** (mission starts on the map). Needs start positions from a source we can use.
 - **The App Store.** 2.0.0 went back to review on 2026-12-15. No new build until Apple decides; its notes must then cover the GTADB and GTAVIMap data.
-- **Links that open the app, widgets, Spotlight.** Need the store release and a newer Xcode than the iMac has.
+- **The Home Screen widget.** Built and on `main`; it ships with the next iPhone version.
+- **Web links that open the app, Spotlight.** Need the store release and a newer Xcode than the iMac has.
 
 ### v100
 About 90 more themes players noticed. At six a year that's 15 years, so it's a record of upkeep, not a target. Before it means anything: every pin has a source, date, licence and permanent id; an approved fix ships with one command and can be rolled back; reports are answered within a week; old app versions still read new data; and it takes Joshua under an hour a week.
