@@ -798,7 +798,7 @@ function drawPlace(v) {
     <p class="note">${esc(p.note)}</p>
     <div class="actions">
       ${c.plain ? "" : `<button class="act${st.visited[p.id] ? " on" : ""}" id="visit">${icon("check")}${st.visited[p.id] ? tick.done : tick.todo}</button>`}
-      <button class="act${st.fav?.[p.id] ? " on" : ""}" id="fav" aria-pressed="${!!st.fav?.[p.id]}">${icon("star")}${tr(st.fav?.[p.id] ? "Saved" : "Save")}</button>
+      <button class="act${st.fav?.[p.id] ? " on" : ""}" id="fav" aria-pressed="${!!st.fav?.[p.id]}">${icon(st.fav?.[p.id] ? "star" : "unstar")}${tr(st.fav?.[p.id] ? "Saved" : "Save")}</button>
       <button class="act" id="share" aria-label="${tr("Share")}">${icon("share")}<span>${tr("Share")}</span></button>
     </div>
     ${p.x != null ? `<div class="group">${row('id="addRun"', "pin", "#ff3d8b", tr(inRun(p.id) ? "In your run" : "Add to your run"), st.run.length ? count(st.run.length, "{n} stop", "{n} stops") : tr("Line up stops, then share them"), icon(inRun(p.id) ? "check" : "plus").replace('class="i"', 'class="i chev"'))}</div>` : ""}

@@ -27,3 +27,8 @@ test("white or near-black always reads on a category's colour (4.5:1)", () => {
     assert.ok(ratio(x.color, ink) >= 4.5, `${x.id} ${x.color}: ${ratio(x.color, ink).toFixed(2)}`)
   }
 })
+
+test("every colour the app's stylesheet uses is set in it", () => {
+  const css = read("web/app/app.css"), all = css + page + read("web/app/app.js")
+  for (const [, v] of css.matchAll(/var\((--[a-z0-9-]+)\)/g)) assert.ok(new RegExp(`${v}["']?\\s*[:,]`).test(all), v)
+})

@@ -333,8 +333,8 @@ if (!PART || PART === "rest") {
 await browser.close()
 // the landing page shows these exact screenshots
 if (!fails && out === "docs/img/qa") {
-  const { copyFileSync } = await import("node:fs")
-  for (const n of ["phone-search", "phone-vicecity", "phone-place", "phone-browse", "phone-settings", "phone-story", "phone-checklist", "phone-layers", "phone-searchmap", "phone-mypin", "phone-recents", "phone-handy", "phone-shops", "phone-gas", "phone-todo", "phone-mission", "phone-run", "phone-report", "phone-hundred", "phone-plan", "desktop-region"]) for (const t of ["light", "dark"]) copyFileSync(`${out}/${n}-${t}.png`, `web/img/${n}-${t}.png`)
+  const { copyFileSync, existsSync } = await import("node:fs")   // run missions.mjs and planner.mjs first: some are theirs
+  for (const n of ["phone-search", "phone-vicecity", "phone-place", "phone-browse", "phone-settings", "phone-story", "phone-checklist", "phone-layers", "phone-searchmap", "phone-mypin", "phone-recents", "phone-handy", "phone-shops", "phone-gas", "phone-todo", "phone-mission", "phone-run", "phone-report", "phone-hundred", "phone-plan", "desktop-region"]) for (const t of ["light", "dark"]) if (existsSync(`${out}/${n}-${t}.png`)) copyFileSync(`${out}/${n}-${t}.png`, `web/img/${n}-${t}.png`)
   console.log("landing screenshots updated in web/img")
 }
 console.log(fails ? `${fails} FAILED` : "ALL PASS")
