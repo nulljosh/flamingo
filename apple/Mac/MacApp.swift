@@ -193,13 +193,13 @@ struct Sidebar: View {
             Section(tr("Regions")) {
                 ForEach(D.data.regions) { r in
                     let spots = D.data.places.filter { $0.region == r.id && $0.cat != "people" }
-                    Label { Text(r.short) } icon: { Badge(symbol: "region", color: r.tint, size: 22).padding(.leading, 4) }
+                    Label { Text(r.short) } icon: { Badge(symbol: "region", color: r.tint, size: 19) }
                         .badge(count(spots)).tag(MacUI.Side.region(r.id))
                 }
             }
             Section(tr("Places")) {
                 ForEach(MacUI.cats) { c in
-                    Label { Text(c.shortName) } icon: { Badge(symbol: c.symbol, color: c.tint, size: 22).padding(.leading, 4) }
+                    Label { Text(c.shortName) } icon: { Badge(symbol: c.symbol, color: c.tint, size: 19) }
                         .badge(count(D.data.places.filter { $0.cat == c.id })).tag(MacUI.Side.cat(c.id))
                 }
             }

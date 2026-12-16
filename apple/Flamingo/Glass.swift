@@ -40,7 +40,7 @@ struct Badge: View {
     var size: CGFloat = 32
     var ink: Color? = nil
     var body: some View {
-        Glyph(symbol, size * 0.62)
+        Glyph(symbol, size * 0.64)
             .foregroundStyle(ink ?? color.inkOn)
             .frame(width: size, height: size)
             .background(color, in: Circle())
