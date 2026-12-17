@@ -109,7 +109,7 @@ jobs:
           import json,os,re,sys
           ds=[(k,d) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for d in v if re.match(os.environ['WANT'],d['name'])]
           print(sorted(ds,key=lambda x:([int(n) for n in x[0].split('iOS-')[1].split('-')],x[1]['name']))[-1][1]['udid'])")
-            N=$(case "$want" in iPad*) echo ipad;; *) echo iphone;; esac); echo "$N: $D"
+            N=iphone; [ "${want#iPad}" = "$want" ] || N=ipad; echo "$N: $D"
             xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b | tail -1
             xcrun simctl status_bar "$D" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
             xcrun simctl install "$D" build/Build/Products/Debug-iphonesimulator/Flamingo.app
