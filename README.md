@@ -20,7 +20,7 @@
 - **For everyone.** Works from a keyboard and a screen reader, with black and white pins if colours are hard to tell apart.
 - **No spoilers.** Mission names and easter eggs stay hidden until you turn them on.
 
-It runs in the browser on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is waiting for Apple's review. Both are built from `apple/`.
+It runs in the browser on any phone or computer. The [Mac app](https://github.com/nulljosh/flamingo/releases/latest/download/Flamingo.dmg) is a free download (macOS 13 or later). The iPhone and iPad app is free on the [App Store](https://apps.apple.com/app/id6839451677). Both are built from `apple/`.
 
 <p align="center"><img src="docs/architecture.svg" width="400" alt="How Flamingo is built: open map data goes through one script into the data files every app uses"> <img src="docs/timeline.svg" width="400" alt="Every big release so far, from 1.0 to 10.0"></p>
 
