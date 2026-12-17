@@ -15,7 +15,7 @@ on:
       part:
         description: Which part of the iPhone tour
         type: choice
-        options: [all, Lists, Finds, Places, Widget]
+        options: [all, Lists, Finds, Places, Widget, Shots]
 permissions:
   contents: read
 concurrency:
@@ -31,6 +31,7 @@ jobs:
       matrix:
         part: ${{ fromJSON(inputs.part == 'all' && '["Lists","Finds","Places","Widget"]' || format('["{0}"]', inputs.part || 'Lists')) }}
         theme: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["light","dark"]' || '["light"]') }}
+    if: inputs.part != 'Shots'
     name: iphone (${{ matrix.part }}, ${{ matrix.theme }})
     runs-on: macos-15
     timeout-minutes: 20
@@ -87,6 +88,39 @@ jobs:
         if: always()
         with:
           name: mac-shots-${{ matrix.theme }}
+          path: |
+            apple/shots
+            apple/*.log
+  # Store pictures at the sizes the App Store asks for: the biggest iPhone and the 13-inch iPad, light and dark, 9:41 in the status bar
+  shots:
+    if: inputs.part == 'Shots'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/mac-setup
+      - name: Build
+        run: |
+          xcodebuild build -quiet ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -scheme Flamingo -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+      - name: Pictures
+        run: |
+          for want in "iPhone .* Pro Max" "iPad Pro 13"; do
+            D=$(xcrun simctl list devices available -j | WANT="$want" python3 -c "
+          import json,os,re,sys
+          ds=[(k,d) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for d in v if re.match(os.environ['WANT'],d['name'])]
+          print(sorted(ds,key=lambda x:([int(n) for n in x[0].split('iOS-')[1].split('-')],x[1]['name']))[-1][1]['udid'])")
+            N=iphone; [ "${want#iPad}" = "$want" ] || N=ipad; echo "$N: $D"
+            xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b | tail -1
+            xcrun simctl status_bar "$D" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+            xcrun simctl install "$D" build/Build/Products/Debug-iphonesimulator/Flamingo.app
+            WAIT=12 sh ../scripts/ios-shots.sh "$D" "shots/$N"
+            xcrun simctl shutdown "$D"
+          done
+          n=$(ls shots/*/*.png | wc -l); echo "$n pictures"; [ "$n" -ge 40 ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-shots
           path: |
             apple/shots
             apple/*.log
