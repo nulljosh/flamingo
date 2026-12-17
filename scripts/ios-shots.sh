@@ -33,4 +33,6 @@ for t in light dark; do
   [ -n "$QA_EMAIL" ] && shot account $t $T -qaVisited -qaTab settings -qaAPI http://localhost:8787 -qaLogin "$QA_EMAIL" "$QA_PASS"
 done
 # the landing page shows these
-[ "$OUT" = docs/img/qa ] && for n in map place settings story; do for t in light dark; do cp "$OUT/ios-$n-$t.png" "web/img/ios-$n-$t.png"; done; done && echo "landing iOS screenshots updated"
+if [ "$OUT" = docs/img/qa ]; then
+  for n in map place settings story; do for t in light dark; do cp "$OUT/ios-$n-$t.png" "web/img/ios-$n-$t.png"; done; done && echo "landing iOS screenshots updated"
+fi
