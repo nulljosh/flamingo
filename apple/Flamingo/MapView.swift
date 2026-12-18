@@ -533,11 +533,15 @@ struct MyPinView: View {
 
 struct Chips: View {
     @EnvironmentObject var model: MapModel
+    @EnvironmentObject var store: Store
     static let ids = ["robbery", "safehouse", "store", "business", "activity", "landmark", "race", "nature", "waink", "weapons", "transport", "vehicle", "people"]
     var body: some View {
         ScrollViewReader { strip in ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 chip(nil, tr("All"), nil, nil).id("all")
+                // the rival maps keep "Hide found" on the map, not in Settings: one tap clears what you have done off it
+                Button { store.s.hideVisited.toggle() } label: { face(tr("Hide found"), nil, nil, on: store.s.hideVisited, all: true) }
+                    .buttonStyle(.plain).accessibilityAddTraits(store.s.hideVisited ? .isSelected : [])
                 if let f = model.filter, f.hasPrefix("set:"), let c = D.cats[f] { chip(c.id, c.name, c.symbol, c.tint, closes: true) }
                 Button { model.filter = nil; model.open(.list("collectible")) } label: { face(tr("Collectibles"), "collectible", Color(hex: "#ff9500"), on: false) }.buttonStyle(.plain)
                 Button { model.filter = nil; model.open(.list("service")) } label: { face(tr("Services"), "service", Color(hex: "#0a84ff"), on: false) }.buttonStyle(.plain)

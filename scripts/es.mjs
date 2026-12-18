@@ -76,7 +76,7 @@ export const UI = {
   // settings
   "Account": "Cuenta", "Progress": "Progreso", "Places visited": "Lugares visitados", "Missions done": "Misiones hechas", "Appearance": "Apariencia", "System": "Sistema", "Light": "Claro", "Dark": "Oscuro",
   "Language": "Idioma", "Place names": "Nombres de lugares", "Show names next to pins when zoomed in": "Muestra los nombres junto a los pines al acercarte", "Region colours": "Colores por región", "Tint each of the six regions in its own colour": "Da a cada una de las seis regiones su propio color",
-  "Group nearby pins": "Agrupar pines cercanos", "Merge pins that overlap into a count": "Junta en un número los pines que se tapan", "Hide visited places": "Ocultar lugares visitados",
+  "Group nearby pins": "Agrupar pines cercanos", "Merge pins that overlap into a count": "Junta en un número los pines que se tapan", "Hide found": "Ocultar encontrados", "Hide visited places": "Ocultar lugares visitados",
   "Show on the map": "Mostrar en el mapa", "Characters and vehicles show from their chips, or on the place they belong to.": "Los personajes y vehículos se ven desde sus botones o en el lugar al que pertenecen.",
   "Spoilers": "Spoilers", "Show mission names and secrets": "Mostrar nombres de misiones y secretos", "Off until you've played them": "Desactivado hasta que los juegues",
   "Data": "Datos", "Export progress": "Exportar progreso", "Reset progress": "Borrar progreso", "Tap again to reset everything": "Toca otra vez para borrar todo",
