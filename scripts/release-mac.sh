@@ -25,7 +25,7 @@ keys() {
   [ -n "$WHO" ] || { echo "no Developer ID found in $ID_DIR"; exit 1; }
   cp /bin/ls "$WORK/try"; codesign --force -s "$WHO" "$WORK/try" 2> /dev/null && echo "keychain ready after $n"
 }
-for n in 1 2 3 4 5 6 7 8 9 10; do keys && break; [ $n = 10 ] && { echo "codesign can't use the certificate"; exit 1; }; done
+for n in 1 2 3 4 5 6 7 8 9 10; do keys && break; [ $n = 10 ] && { echo "codesign can't use the certificate"; exit 1; }; sleep 15; done   # macOS 13 needs a pause between tries
 
 echo "1. build"
 "${XCODEGEN:-xcodegen}" > /dev/null
