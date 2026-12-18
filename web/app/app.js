@@ -20,7 +20,7 @@ document.documentElement.lang = lang
 for (const e of document.querySelectorAll("[aria-label]")) e.setAttribute("aria-label", tr(e.getAttribute("aria-label")))
 for (const id of ["tabMap", "tabStory", "tabSettings"]) $(`#${id}`).lastChild.textContent = tr($(`#${id}`).textContent.trim())
 document.documentElement.style.setProperty("--next", JSON.stringify(tr("Next up:").replace(":", "")))
-const load = () => fetch("../data/leonida.json?v=26").then(r => r.ok ? r.json() : Promise.reject(r.status))
+const load = () => fetch("../data/leonida.json?v=27").then(r => r.ok ? r.json() : Promise.reject(r.status))
 const data = translate(await load().catch(() => new Promise(r => setTimeout(r, 1500)).then(load)).catch(() => {
   // without its data there's no map: say so, with a way to try again, instead of an empty page
   const n = document.createElement("div"); n.className = "hint glass"; n.setAttribute("role", "alert")
@@ -58,7 +58,7 @@ const foundOf = c => Math.min(c.total, Math.max(st.found[c.id] || 0, ticked(c)))
 const countBy = (c, k) => { st.found[c.id] = Math.max(ticked(c), Math.min(c.total, foundOf(c) + k)); save() }
 const huntPins = () => filter?.startsWith("set:") && !hits && !trip ? sets[filter.slice(4)] || [] : null
 async function loadSets(file, wait = 3000) {
-  const r = await fetch(`../data/${file}.json?v=26`).then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch(`../data/${file}.json?v=27`).then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => loadSets(file, Math.min(60000, wait * 2)), wait); return }
   for (const s of r.sets) {
     const note = (coll[s.id] || layer[s.id]).note
@@ -83,7 +83,7 @@ async function loadSets(file, wait = 3000) {
 const toggleVisit = id => { st.visited[id] ? delete st.visited[id] : st.visited[id] = Date.now(); save(); queue() }
 
 // ---------- settings and progress, kept on this device ----------
-const VERSION = "10.1.0"
+const VERSION = "10.2.0"
 let hits = null   // place ids matching the search, shown as lettered pins while the search is open
 let trip = null   // a planned run: { region, ids } in order, shown as numbered pins joined by a line
 const KEY = "flamingo.v1"
@@ -251,7 +251,7 @@ function drawWorld() {
 // Real streets and highways, traced from the GTADB tiles. They load after the map. One path per square of the map, so the
 // browser can skip the ones off screen.
 async function drawStreets(wait = 4000) {
-  const r = await fetch("../data/streets.json?v=26").then(r => r.ok ? r.json() : null).catch(() => null)
+  const r = await fetch("../data/streets.json?v=27").then(r => r.ok ? r.json() : null).catch(() => null)
   if (!r) { setTimeout(() => drawStreets(Math.min(60000, wait * 2)), wait); return }   // a dropped connection: try again, less and less often
   for (const [k, cls] of [["streets", "street"], ["highways", "highway"]]) {
     const cells = {}
@@ -589,13 +589,16 @@ function drawChips() {
   const c = $("#chips")
   const set = filter?.startsWith("set:") ? cat[filter] : null
   c.innerHTML = `<button class="chip all glass${filter ? "" : " on"}" data-c="">${tr("All")}</button>` +
+    // 11.x: the rival maps keep "Hide found" on the map, not in Settings: one tap clears what you have done off it
+    `<button class="chip hide glass${st.hideVisited ? " on" : ""}" data-hide role="switch" aria-checked="${!!st.hideVisited}">${tr("Hide found")}</button>` +
     (set ? `<button class="chip glass on" data-c="${set.id}" style="--c:${set.color}" aria-label="${esc(tr("{name}. Stop showing them.", { name: set.name }))}">${disc(set.id)}${esc(set.name)}${icon("close")}</button>` : "") +
     `<button class="chip glass" data-c="collectible" style="--c:#ff9500">${disc("collectible")}${tr("Collectibles")}</button>` +
     `<button class="chip glass" data-c="service" style="--c:#0a84ff">${disc("service")}${tr("Services")}</button>` +
     `<button class="chip glass" data-c="todo" style="--c:#d6246e">${disc("todo")}${tr("Things to do")}</button>` +
     CHIPS.filter(id => cat[id] && pinned.some(p => p.cat === id)).map(id => `<button class="chip glass${filter === id ? " on" : ""}" data-c="${id}" style="--c:${cat[id].color}">${disc(id)}${esc(short(cat[id].name))}</button>`).join("")
   if (set) c.scrollLeft = 0   // the chip that takes them off the map is never cut off
-  c.querySelectorAll(".chip").forEach(b => b.onclick = () => ["collectible", "service", "todo"].includes(b.dataset.c) ? (stack.length = 0, openList(b.dataset.c)) : setFilter(b.dataset.c || null))
+  c.querySelectorAll(".chip").forEach(b => b.onclick = () => "hide" in b.dataset ? (st.hideVisited = !st.hideVisited, save(false), applySettings(), drawChips())
+    : ["collectible", "service", "todo"].includes(b.dataset.c) ? (stack.length = 0, openList(b.dataset.c)) : setFilter(b.dataset.c || null))
 }
 // A set's pins, fitted in the map. For shops, stay put when some are already in view: you want the one near you.
 function zoomToSet(id) {

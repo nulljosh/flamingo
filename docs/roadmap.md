@@ -149,6 +149,9 @@ Also fixed in 1.3.0: hidden pins were still drawn on the web, because `.pin { di
 - The chips and the Mac sidebar show the same round icons as the pins.
 - GitHub's checks run in parallel parts.
 
+## 10.2.0 (2026-12-18): hide found
+- From a fresh /mobbin pass against Map for GTA 6, MapGenie and the GTA 5 map: they keep "Hide found" on the map. Flamingo had it only in Settings. Now a "Hide found" chip sits next to "All" on the web and iPhone; one tap takes every place and collectible you have ticked off the map, another brings them back. It is the same setting as Settings' "Hide visited places".
+
 ## Road to 100
 How versions work here: a major is a theme that ships on web and iOS together, a minor is one row below, a patch is a fix. A version number is only spent on something a player can see, with tests and QA screenshots in light and dark, then commit, tag, push and deploy. Numbers are given out when a version ships: if a theme is blocked (on the game, Apple or Joshua), the next unblocked theme takes its number and the blocked one moves down. Replanned twice on 2026-12-15: after launch, and again for v6 to v10 once the shop and activity data turned out to be usable and GTA Online had no date.
 

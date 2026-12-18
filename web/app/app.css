@@ -101,8 +101,8 @@ h2:focus { outline: none; }
 .chip svg.i { width: 17px; height: 17px; }
 .chip.on { background: var(--c, var(--text)); color: #fff; }
 .chip.on .ic { background: none; margin-right: -4px; }
-.chip.all.on { background: var(--text); color: var(--bg); }
-.chip.all { padding: 0 16px; }
+.chip.all.on, .chip.hide.on { background: var(--text); color: var(--bg); }
+.chip.all, .chip.hide { padding: 0 16px; }
 .ctrls { position: fixed; z-index: 5; right: 16px; top: calc(var(--safe-t) + 72px); display: grid; border-radius: 24px; overflow: hidden; }
 .ctrls button { width: 48px; height: 48px; display: grid; place-items: center; color: var(--text); }
 .ctrls button + button { border-top: .5px solid var(--sep); }

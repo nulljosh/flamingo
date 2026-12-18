@@ -159,6 +159,12 @@ for (const theme of ["light", "dark"].filter(t => !PART || t === PART)) {
   await page.click("#sBack"); await page.waitForTimeout(300); await page.locator("[data-hit='avery-pawn']").click(); await page.waitForTimeout(150)
   check((await page.textContent("#hitCount")).startsWith("0 of 35"), `${theme}: unticking a shop takes the hit back`)
   await page.click("#sClose"); await page.locator(".chip.all").click(); await page.waitForTimeout(400)
+  // 10.2.0: "Hide found" on the map is Settings' "Hide visited places", one tap each way
+  const shown = () => page.locator(".pin:not([hidden])").count(), pinsBefore = await shown()
+  await page.locator(".chip.hide").click(); await page.waitForTimeout(300)
+  check((await page.locator(".chip.hide").getAttribute("aria-checked")) === "true" && (await shown()) <= pinsBefore, `${theme}: Hide found switches on from the map`)
+  await page.locator(".chip.hide").click(); await page.waitForTimeout(300)
+  check((await page.locator(".chip.hide").getAttribute("aria-checked")) === "false" && (await shown()) === pinsBefore, `${theme}: Hide found switches back off`)
   // search
   await page.click("#searchBtn"); await page.waitForTimeout(500)
   await shot(page, `phone-browse-${theme}`)

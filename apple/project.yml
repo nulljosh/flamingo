@@ -35,7 +35,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
-        MARKETING_VERSION: "10.1.0"
+        MARKETING_VERSION: "10.2.0"
         CURRENT_PROJECT_VERSION: "24"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
@@ -67,7 +67,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.nulljosh.flamingo.widget
         CODE_SIGN_ENTITLEMENTS: Widget/Widget.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "10.1.0"
+        MARKETING_VERSION: "10.2.0"
         CURRENT_PROJECT_VERSION: "24"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
@@ -95,7 +95,7 @@ targets:
       base:
         PRODUCT_NAME: Flamingo
         PRODUCT_BUNDLE_IDENTIFIER: com.nulljosh.flamingo
-        MARKETING_VERSION: "10.1.0"
+        MARKETING_VERSION: "10.2.0"
         CURRENT_PROJECT_VERSION: "24"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Mac/Flamingo.entitlements
