@@ -1,9 +1,6 @@
 # Roadmap
 
-## Done (1.0.0, 2026-11-24)
-- Data: 6 regions, 90 places (87 pinned), 91 missions, 8 collectible sets
-- Web app: a map with a region overview, clustering, labels, category chips and search; sheets for places, regions, missions and collectibles; settings, progress and offline use
-- Landing page built from the QA screenshots
+Older finished work: [roadmap-done.md](roadmap-done.md)
 
 ## Gap matrix (from /mobbin, 2026-11-24)
 Compared against App Store screens of MapGenie (Crimson Desert, Elden Ring), Interactive Map for GTA 5, Companion for Fortnite, Apple Maps, Google Maps, AllTrails, Citymapper and Mapstr. Ordered by what players touch every session. Each row is one minor version, on web and iOS together.
@@ -208,3 +205,7 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
 
 ## Ingested 2026-12-13
 - [ ] (Note "Flamingo") Refresh it. The game has been out for a month and Joshua is almost done with it: check places, missions and collectibles against what is known now.
+
+## Ingested 2026-12-19
+- [ ] (Note "Flamingo") More testing and QA.
+- [ ] (Note "Flamingo") More Liquid Glass.
