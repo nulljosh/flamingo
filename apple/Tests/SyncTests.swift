@@ -41,6 +41,33 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(Sync.reconcile(local: a, linked: true, dirty: true, base: b, remote: b).1.visited, ["a": 1])               // b was unticked here
         XCTAssertEqual(Sync.reconcile(local: a, linked: true, dirty: false, base: a, remote: b).1, b)
     }
+    func testUnion() {
+        let a = P(visited: [:], done: ["m": 9], found: ["f": 3], savePct: "", fav: ["x": 5], pins: [pin("p1", "mine")])
+        let b = P(visited: [:], done: ["m": 4], found: ["f": 1, "g": 4], savePct: "40", fav: ["x": 3, "y": 1], pins: [pin("p1", "theirs"), pin("p2", "other")])
+        let u = Sync.union(a, b)
+        XCTAssertEqual(u.done, ["m": 4]); XCTAssertEqual(u.found, ["f": 3, "g": 4]); XCTAssertEqual(u.savePct, "40")
+        XCTAssertEqual(u.fav, ["x": 3, "y": 1]); XCTAssertEqual(u.pins.map(\.name), ["mine", "other"])
+    }
+    // the same routes as tests/route.test.mjs
+    func testTrip() {
+        XCTAssertEqual(Trip.order([]), [])
+        XCTAssertEqual(Trip.order([CGPoint(x: 0, y: 0), CGPoint(x: 5, y: 5)]), [0, 1])
+        let line = [30.0, 0, 20, 10].map { CGPoint(x: $0, y: 0) }, order = Trip.order(line)
+        XCTAssertTrue(order == [1, 3, 2, 0] || order == [0, 2, 3, 1], "\(order)")
+        let square = [CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 10), CGPoint(x: 10, y: 0), CGPoint(x: 0, y: 10)]
+        XCTAssertLessThanOrEqual(Trip.length(Trip.order(square).map { square[$0] }), 30 + 1e-9)
+        let many = (0..<40).map { CGPoint(x: Double($0 * 37 % 101), y: Double($0 * 53 % 97)) }, out = Trip.order(many)
+        XCTAssertEqual(out.sorted(), Array(0..<40))   // every point once
+        XCTAssertLessThan(Trip.length(out.map { many[$0] }), Trip.length(many))
+        let ps = [9.0, 1, 4].map { Place(id: "a\(Int($0))", name: "", cat: "", tag: "", note: "", region: nil, x: $0, y: 0, at: nil, kind: nil, code: nil) }
+        XCTAssertEqual(Trip.closest(ps, to: .zero, 2).map { $0.p.id }, ["a1", "a4"])
+        XCTAssertEqual(Trip.closest(ps, to: .zero, 9).count, 3)
+        XCTAssertTrue(Trip.closest([], to: .zero, 5).isEmpty)
+    }
+    // the same save percentages as tests/search.test.mjs
+    func testStory() {
+        XCTAssertEqual([0.0, 25, 50, 100, -5].map { Story.missionsDone($0, total: 91) }, [0, 46, 91, 91, 0])
+    }
     // the same links as tests/share.test.mjs
     func testMissionLinks() {
         XCTAssertEqual(Errand.encode(x: 1, y: 2, name: "A", note: "", from: ""), "10/20/A")
