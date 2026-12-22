@@ -174,7 +174,7 @@ What a 100% save really needs and how far along you are, and a planner: say how 
 ### Waiting
 - **GTA Online.** No official date as of 2026-12-15. It was v10; it takes the next number after Rockstar ships it.
 - **Story in order** (mission starts on the map). Needs start positions from a source we can use.
-- **The App Store.** 2.0.0 went back to review on 2026-12-15. No new build until Apple decides; its notes must then cover the GTADB and GTAVIMap data.
+- **The App Store.** 10.1.0 is live on iPhone and on Mac (App Store Connect, 2026-12-22). The next build's notes must cover the GTADB and GTAVIMap data.
 - **The Home Screen widget.** Built and on `main`; it ships with the next iPhone version.
 - **Web links that open the app, Spotlight.** Need the store release and a newer Xcode than the iMac has.
 
