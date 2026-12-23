@@ -205,6 +205,8 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
 
 ## Ingested 2026-12-13
 - [ ] (Note "Flamingo") Refresh it. The game has been out for a month and Joshua is almost done with it: check places, missions and collectibles against what is known now.
+  - Done: places checked by name against the GTAVIMap data already in the repo (fetched 2026-12-15). Added Ambrosia Raceway, moved the Final Chapter clubhouse to its hideout, and corrected the Leaf Links note: the three mini golf courses are elsewhere.
+  - Left: fetch the sources again (`import-items.mjs`, `import-spots.mjs`), pin the 19 robberies without a spot, and check the missions against a current guide.
 
 ## Ingested 2026-12-19
 - [x] (Note "Flamingo") More testing and QA. "Hide found" did nothing while a category chip was on; fixed on the web, iPhone and Mac. The QA run now covers it on a visited place, and Settings' export and reset.

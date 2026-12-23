@@ -2,7 +2,7 @@
 # That's two Macs, because GitHub may only lend us one or two at a time, and the rest of a longer list would sit waiting.
 # Run by hand before a release: every part of the iPhone tour on the newest iOS, light and dark, filmed, both Mac themes and the
 # store build. "part" runs one part of the tour alone. Pictures: "ios-shots-*" and "mac-shots-*".
-# macos-15 on purpose: macos-latest can wait 15 minutes for a machine and then give up. iOS 18 starts faster than 26.
+# Intel Macs on purpose: the Apple silicon ones can wait for hours, or give up. iOS 18 starts faster than 26.
 name: apps
 on:
   push:
@@ -33,15 +33,15 @@ jobs:
         theme: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["light","dark"]' || '["light"]') }}
     if: inputs.part != 'Shots'
     name: iphone (${{ matrix.part }}, ${{ matrix.theme }})
-    runs-on: macos-15
-    timeout-minutes: 20
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/mac-setup
       # one after the other: a starting iPhone and a build fight over three cores, and both take minutes longer
       - name: Build
         run: |
-          xcodebuild build-for-testing -quiet ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -scheme Flamingo -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          xcodebuild build-for-testing -quiet ARCHS=x86_64 COMPILER_INDEX_STORE_ENABLE=NO -scheme Flamingo -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
       - name: Start the iPhone
         run: |
           D=$(xcrun simctl list devices available -j | python3 -c "
@@ -73,8 +73,8 @@ jobs:
       matrix:
         theme: ${{ fromJSON(inputs.part == 'all' && '["Light","Dark"]' || '["Light"]') }}
     name: mac (${{ matrix.theme }})
-    runs-on: macos-15
-    timeout-minutes: 15
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/mac-setup
