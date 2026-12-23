@@ -150,9 +150,10 @@ const P = [
   ["lake-leonida","Lake Leonida","nature","ambrosia",615,346,"confirmed","The biggest lake in the state, between Ambrosia and Mount Kalaga."],
   ["one-eyed-willies","One-Eyed Willie's","store","ambrosia",624,284,"confirmed","Off-road mod shop on the lake."],
   ["leonida-penitentiary","Leonida Penitentiary","landmark","port-gellhorn",406,543,"confirmed","The state prison where Lucia served time."],
-  ["final-chapter-mc","Final Chapter MC clubhouse","landmark","ambrosia",620,458,"speculation","Expected home of the Final Chapter biker club."],
+  ["final-chapter-mc","Final Chapter MC clubhouse","landmark","ambrosia",612,401.6,"guide","The Final Chapter biker club's hideout, east of Ambrosia town."],
   ["ambrosia-water-tower","Ambrosia water tower","landmark","ambrosia",549,379,"spotted","Stands over the town in a night aerial shot."],
   ["cane-fields","Sugar cane fields","nature","ambrosia",614,434,"spotted","Cane fields that feed the refinery, shown burning."],
+  ["ambrosia-raceway","Ambrosia Raceway","race","ambrosia",550,345,"guide","Race track north of Ambrosia town, home of the Demolition Races."],
   // Mount Kalaga
   ["kalaga-trails","Mount Kalaga off-road trails","activity","mount-kalaga",501,242,"confirmed","Hill trails for trucks and buggies."],
   ["kalaga-hunting","Hunting in Mount Kalaga","activity","mount-kalaga",697,194,"confirmed","Hunting grounds in the state's wildest corner."],
@@ -167,7 +168,7 @@ const P = [
   ["gas-west-kalaga","247 Gas, West Kalaga","store","mount-kalaga",474.3,179,"confirmed","Gas station near the paper mill."],
   // named, but where they sit is not known yet
   ["vinewood-beach","Vinewood Beach","meditation",null,null,null,"confirmed","Seaside meditation spot in Waning Sands."],
-  ["leaf-links","Leaf Links Golf Club","activity","vice-city",789,499,"confirmed","Mini golf here counts toward 100%. Full courses don't."],
+  ["leaf-links","Leaf Links Golf Club","activity","vice-city",789,499,"confirmed","A full golf course, which doesn't count toward 100%. Mini golf does: Dino Golf, King Gator and Frontier."],
 ]
 
 // Shops you can smash and grab: [id, name, kind, region, x, y, safe code?]. Sources: docs/research/robberies.md; positions are
