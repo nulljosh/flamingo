@@ -64,7 +64,7 @@ struct CloseButton: View {
     var body: some View {
         Button { model.route = nil; model.selected = nil } label: {
             Image(systemName: "xmark").font(.system(size: Size.close * 0.45, weight: .bold)).foregroundStyle(Color.secondary)
-                .frame(width: Size.close, height: Size.close).background(Color.softFill, in: Circle())
+                .frame(width: Size.close, height: Size.close).glass(Circle())
         }
         .accessibilityLabel(tr("Close"))
     }
