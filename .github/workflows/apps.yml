@@ -2,7 +2,8 @@
 # That's two Macs, because GitHub may only lend us one or two at a time, and the rest of a longer list would sit waiting.
 # Run by hand before a release: every part of the iPhone tour on the newest iOS, light and dark, filmed, both Mac themes and the
 # store build. "part" runs one part of the tour alone. Pictures: "ios-shots-*" and "mac-shots-*".
-# Intel Macs on purpose: the Apple silicon ones can wait for hours, or give up. iOS 18 starts faster than 26.
+# Intel Macs for the iPhone tour on purpose: the Apple silicon ones can wait for hours, or give up. iOS 18 starts faster than 26.
+# The Mac job stays on Apple silicon: on Intel every one of its pictures gets no answer.
 name: apps
 on:
   push:
@@ -73,7 +74,7 @@ jobs:
       matrix:
         theme: ${{ fromJSON(inputs.part == 'all' && '["Light","Dark"]' || '["Light"]') }}
     name: mac (${{ matrix.theme }})
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
