@@ -150,7 +150,7 @@ const P = [
   ["lake-leonida","Lake Leonida","nature","ambrosia",615,346,"confirmed","The biggest lake in the state, between Ambrosia and Mount Kalaga."],
   ["one-eyed-willies","One-Eyed Willie's","store","ambrosia",624,284,"confirmed","Off-road mod shop on the lake."],
   ["leonida-penitentiary","Leonida Penitentiary","landmark","port-gellhorn",406,543,"confirmed","The state prison where Lucia served time."],
-  ["final-chapter-mc","Final Chapter MC clubhouse","landmark","ambrosia",620,458,"speculation","Expected home of the Final Chapter biker club."],
+  ["final-chapter-mc","Final Chapter MC clubhouse","landmark","ambrosia",612,401.6,"guide","The Final Chapter biker club's hideout. Raid it for cash and goods."],
   ["ambrosia-water-tower","Ambrosia water tower","landmark","ambrosia",549,379,"spotted","Stands over the town in a night aerial shot."],
   ["cane-fields","Sugar cane fields","nature","ambrosia",614,434,"spotted","Cane fields that feed the refinery, shown burning."],
   // Mount Kalaga
@@ -167,7 +167,7 @@ const P = [
   ["gas-west-kalaga","247 Gas, West Kalaga","store","mount-kalaga",474.3,179,"confirmed","Gas station near the paper mill."],
   // named, but where they sit is not known yet
   ["vinewood-beach","Vinewood Beach","meditation",null,null,null,"confirmed","Seaside meditation spot in Waning Sands."],
-  ["leaf-links","Leaf Links Golf Club","activity","vice-city",789,499,"confirmed","Mini golf here counts toward 100%. Full courses don't."],
+  ["leaf-links","Leaf Links Golf Club","activity","vice-city",789,499,"confirmed","A full golf course. Only mini golf counts toward 100%."],
 ]
 
 // Shops you can smash and grab: [id, name, kind, region, x, y, safe code?]. Sources: docs/research/robberies.md; positions are
@@ -294,7 +294,7 @@ const mapped = Object.fromEntries(found.sets.map(s => [s.id, { pre: s.pre, one: 
 const spots = JSON.parse(readFileSync(new URL("geo/leonida-spots.json", import.meta.url)))
 const spotsOf = Object.fromEntries(spots.layers.map(l => [l.id, l.items]))
 const data = {
-  version: 3, updated: "2026-12-15", size: [W, H],
+  version: 3, updated: "2026-12-22", size: [W, H],
   disclaimer: "Unofficial fan map. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Pins are approximate.",
   metresPerUnit: +(1 / geo.transform.ax).toFixed(2),   // game metres per map unit, for route lengths
   credits: "Map and landmark positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), map.gtadb.org. Traced and simplified. Collectible, shop and service positions: GTAVIMap, jeanropke.github.io/GTAVIMap.",
