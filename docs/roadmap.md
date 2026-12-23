@@ -207,5 +207,5 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
 - [ ] (Note "Flamingo") Refresh it. The game has been out for a month and Joshua is almost done with it: check places, missions and collectibles against what is known now.
 
 ## Ingested 2026-12-19
-- [ ] (Note "Flamingo") More testing and QA.
+- [x] (Note "Flamingo") More testing and QA. "Hide found" did nothing while a category chip was on; fixed on the web, iPhone and Mac. The QA run now covers it on a visited place, and Settings' export and reset.
 - [ ] (Note "Flamingo") More Liquid Glass.
