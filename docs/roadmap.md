@@ -205,7 +205,7 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
 
 ## Ingested 2026-12-13
 - [ ] (Note "Flamingo") Refresh it. The game has been out for a month and Joshua is almost done with it: check places, missions and collectibles against what is known now.
-  - Done: places checked by name against the GTAVIMap data already in the repo (fetched 2026-12-15). Added Ambrosia Raceway, moved the Final Chapter clubhouse to its hideout, and corrected the Leaf Links note: the three mini golf courses are elsewhere.
+  - Done: places checked by name against the GTAVIMap data already in the repo (fetched 2026-12-15). Added Ambrosia Raceway, moved the Final Chapter clubhouse to its hideout, and corrected the Leaf Links note: the three mini golf courses are elsewhere. A second pass, with the collectibles too, corrected two names (NINE1NINE, Crossroads Park Minimall) and put Vinewood Beach in the Ambrosia region, where everything else named after it sits. Its exact spot is still unknown.
   - Left: fetch the sources again (`import-items.mjs`, `import-spots.mjs`), pin the 19 robberies without a spot, and check the missions against a current guide.
 
 ## Ingested 2026-12-19
