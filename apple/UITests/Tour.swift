@@ -50,6 +50,9 @@ final class Tour: XCTestCase {
 
         // robberies: a tick counts, and the list stays put
         tap(app.buttons["Search"].firstMatch, "Search again")
+        // the Run row from the hour above pushes the Browse grid down: scroll until the Robberies tile is on screen
+        let robbery = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Robberies'")).firstMatch
+        for _ in 0..<3 where robbery.exists && robbery.frame.minY > app.frame.height * 0.8 { app.swipeUp(velocity: .slow) }
         tap(button("Robberies"), "Robberies")
         check(text("0 of 35 hit").waitForExistence(timeout: 5), "35 shops, none hit")
         // a list only holds the rows near the screen: scroll down to the first shop, then back up to the count

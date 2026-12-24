@@ -209,5 +209,5 @@ Graded by eye from the QA screenshots, web on a phone and desktop. A+ means noth
   - Left: fetch the sources again (`import-items.mjs`, `import-spots.mjs`), pin the 19 robberies without a spot, and check the missions against a current guide.
 
 ## Ingested 2026-12-19
-- [ ] (Note "Flamingo") More testing and QA.
+- [x] (Note "Flamingo") More testing and QA. "Hide found" did nothing while a category chip was on; fixed on the web, iPhone and Mac. The QA run now covers it on a visited place, and Settings' export and reset.
 - [ ] (Note "Flamingo") More Liquid Glass.

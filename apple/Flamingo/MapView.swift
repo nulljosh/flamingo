@@ -408,7 +408,7 @@ struct MapLayer: View, Animatable {
         if let h = hits { return h.contains(p.id) }
         let done = st.hideVisited && st.visited[p.id] != nil
         if let f = filter, f.hasPrefix("set:") { return !(done && D.cats[f]?.tick != nil) }   // the pool is that set already
-        if let f = filter { return p.cat == f }
+        if let f = filter { return p.cat == f && !done }
         if let set = p.set { return st.on?.contains(set) == true && !(done && D.cats[p.cat]?.tick != nil) }
         if kept.contains(p.id) { return !(st.hideVisited && st.visited[p.id] != nil) }
         if st.hidden.contains(p.cat) { return false }

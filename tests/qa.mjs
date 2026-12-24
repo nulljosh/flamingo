@@ -1,7 +1,7 @@
 // Headless QA: drives the web app in Chrome (Playwright, channel "chrome"), checks it, and saves screenshots.
 // node tests/qa.mjs [baseUrl] [outDir]     default http://localhost:8790  docs/img/qa
 // Prints PASS/FAIL per check and exits non-zero on any failure. PART=light, dark or rest runs a third of it (GitHub runs them side by side).
-import { mkdirSync } from "node:fs"
+import { mkdirSync, readFileSync } from "node:fs"
 import { chromium, devices } from "./pw.mjs"
 
 const base = process.argv[2] || "http://localhost:8790", out = process.argv[3] || "docs/img/qa"
@@ -294,6 +294,34 @@ if (!PART || PART === "rest") {
   await page.keyboard.press("Escape"); await page.waitForTimeout(500); f = await on(); check(f.pin === pin && /visited|hit/i.test(f.text), "keyboard: Esc returns to the pin, now visited", JSON.stringify(f))
   await page.evaluate(() => { const s = JSON.parse(localStorage["flamingo.v1"]); s.contrast = true; localStorage["flamingo.v1"] = JSON.stringify(s) }); await page.reload(); await page.waitForSelector(".rcard")
   check(await page.locator("#map.mono").count() === 1, "black and white pins stay on"); await page.evaluate(() => location.hash = "region/vice-city"); await page.waitForTimeout(1200); await shot(page, "desktop-mono")
+  await ctx.close()
+}
+
+// a visited place: "Hide found" takes it off the map, with a category chip on too; then export and reset, from Settings
+if (!PART || PART === "rest") {
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] }), page = await ctx.newPage(), errors = []
+  page.on("pageerror", e => errors.push(e.message))
+  await page.addInitScript(() => localStorage["flamingo.v1"] ??= JSON.stringify({ hinted: true, cluster: false, visited: { "shore-court-garage": 5 }, done: { "m3-02": 6 } }))
+  await page.goto(`${base}/app/`); await page.waitForSelector(".rcard"); await page.waitForTimeout(1300)
+  await page.evaluate(() => { const f = window.flamingo, s = f.view.s * 5.2; f.setView({ s, x: innerWidth / 2 - 866 * s, y: innerHeight * .42 - 612 * s }) }); await page.waitForTimeout(500)
+  const garage = () => page.locator('.pin[data-pin="shore-court-garage"]:not([hidden])').count()
+  check((await garage()) === 1, "hide found: a visited place is on the map to start with")
+  await page.click(".chip.hide"); await page.waitForTimeout(300)
+  check((await garage()) === 0 && (await page.locator(".pin:not([hidden])").count()) > 0, "hide found: it goes, and the rest stay")
+  await page.click('.chip[data-c="safehouse"]'); await page.waitForTimeout(900)
+  check((await garage()) === 0 && (await page.locator(".pin:not([hidden])").count()) > 0, "hide found: it stays hidden with its category's chip on")
+  await page.click(".chip.hide"); await page.waitForTimeout(300)
+  check((await garage()) === 1, "hide found: switching off brings it back")
+
+  await page.click("#tabSettings"); await page.waitForTimeout(400)
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#export")]), sent = JSON.parse(readFileSync(await file.path(), "utf8"))
+  check(file.suggestedFilename() === "flamingo-progress.json" && sent.visited["shore-court-garage"] === 5 && sent.done["m3-02"] === 6, "export: the file has your ticks")
+  const kept = () => page.evaluate(() => { const s = JSON.parse(localStorage["flamingo.v1"]); return Object.keys(s.visited).length + Object.keys(s.done).length })
+  await page.click("#reset"); await page.waitForTimeout(150)
+  check((await kept()) === 2, "reset: one tap only asks")
+  await page.click("#reset"); await page.waitForTimeout(300)
+  check((await kept()) === 0 && (await page.textContent(".stat b")).startsWith("0"), "reset: the second tap clears your ticks")
+  check(errors.length === 0, "hide found, export and reset: no errors", errors.join(" | "))
   await ctx.close()
 }
 
