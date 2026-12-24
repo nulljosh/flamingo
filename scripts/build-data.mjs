@@ -82,7 +82,7 @@ const P = [
   ["shore-court-garage","Shore Court Garage","safehouse","vice-city",881,609,"confirmed","Garage off Shore Drive with a weapon locker. Fence stolen goods here."],
   ["venetian-islands","Venetian Islands","district","vice-city",797,630,"speculation","Small residential islands strung along the causeway. Fan name."],
   ["sahara-arena","Sahara Arena","landmark","vice-city",728,637,"spotted","The arena on the downtown waterfront, beside the causeway."],
-  ["nine-1-nine","NINE 1 NINE","business","vice-city",704,636,"spotted","Downtown megaclub."],
+  ["nine-1-nine","NINE1NINE","business","vice-city",704,636,"spotted","Downtown megaclub."],
   ["vc-port","Port of Vice City","transport","vice-city",798,703,"confirmed","The cruise ship capital of the world, says Rockstar."],
   ["vci-airport","Vice City International","transport","vice-city",593,716,"spotted","VCI airport, signposted from the freeway in the first trailer."],
   ["tisha-wocka","Tisha-Wocka Flea Market","business","vice-city",560,619,"confirmed","Bootleg brands by the stall."],
@@ -135,7 +135,7 @@ const P = [
   ["uncle-jacks","Uncle Jack's Liquor","store","port-gellhorn",317,405,"spotted","Liquor store on the motel strip."],
   ["pawn-gun","Port Gellhorn Pawn & Gun","store","port-gellhorn",318,439,"spotted","Pawn and gun shop where the first trailer's robbery ends."],
   ["delights-cabaret","Delights Cabaret","business","port-gellhorn",316,425,"spotted","Strip club."],
-  ["crossroad-minimall","Crossroad Park Minimall","store","port-gellhorn",319,401,"spotted","Strip mall on Interstate 404."],
+  ["crossroad-minimall","Crossroads Park Minimall","store","port-gellhorn",319,401,"spotted","Strip mall on Interstate 404."],
   ["interstate-404","Interstate 404","transport","port-gellhorn",417,364,"spotted","The interstate east out of town, signposted in the second trailer."],
   ["bocamar-bridge","Bocamar Bridge","transport","port-gellhorn",292,358,"speculation","Tall suspension bridge in the trailer backgrounds."],
   ["abandoned-motel","Abandoned beach motel","landmark","port-gellhorn",239,353,"spotted","A storm-wrecked motel on the beach."],
@@ -167,7 +167,7 @@ const P = [
   ["lawton-paper-mill","Lawton Co. Paper Mill","waink","mount-kalaga",472.1,165.2,"confirmed","A WAiNK scan at the paper mill."],
   ["gas-west-kalaga","247 Gas, West Kalaga","store","mount-kalaga",474.3,179,"confirmed","Gas station near the paper mill."],
   // named, but where they sit is not known yet
-  ["vinewood-beach","Vinewood Beach","meditation",null,null,null,"confirmed","Seaside meditation spot in Waning Sands."],
+  ["vinewood-beach","Vinewood Beach","meditation","ambrosia",null,null,"confirmed","Seaside meditation spot in Waning Sands."],
   ["leaf-links","Leaf Links Golf Club","activity","vice-city",789,499,"confirmed","A full golf course, which doesn't count toward 100%. Mini golf does: Dino Golf, King Gator and Frontier."],
 ]
 
