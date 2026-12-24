@@ -464,7 +464,7 @@ function visible(p) {
   if (hits) return hits.includes(p.id)
   if (trip) return trip.ids.includes(p.id)
   if (filter?.startsWith("set:")) return !(cat[filter].tick && st.hideVisited && st.visited[p.id])   // the pool is that set already
-  if (filter) return p.cat === filter
+  if (filter) return p.cat === filter && !(st.hideVisited && st.visited[p.id])
   if (onIds.has(p.id)) return !(st.hideVisited && st.visited[p.id] && (!p.set || cat[p.cat].tick))
   if (p.set) return false
   if (st.hidden.includes(p.cat)) return false

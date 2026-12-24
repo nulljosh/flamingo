@@ -295,7 +295,7 @@ const mapped = Object.fromEntries(found.sets.map(s => [s.id, { pre: s.pre, one: 
 const spots = JSON.parse(readFileSync(new URL("geo/leonida-spots.json", import.meta.url)))
 const spotsOf = Object.fromEntries(spots.layers.map(l => [l.id, l.items]))
 const data = {
-  version: 3, updated: "2026-12-15", size: [W, H],
+  version: 3, updated: "2026-12-22", size: [W, H],
   disclaimer: "Unofficial fan map. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Pins are approximate.",
   metresPerUnit: +(1 / geo.transform.ax).toFixed(2),   // game metres per map unit, for route lengths
   credits: "Map and landmark positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), map.gtadb.org. Traced and simplified. Collectible, shop and service positions: GTAVIMap, jeanropke.github.io/GTAVIMap.",
