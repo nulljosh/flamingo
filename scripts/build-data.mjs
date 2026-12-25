@@ -80,7 +80,7 @@ const P = [
   ["the-boardwalk","The Boardwalk","landmark","vice-city",881,629,"spotted","Hotel with a neon tower on Shore Drive."],
   ["dominion-hotel","Dominion Hotel","landmark","vice-city",886,606,"spotted","Ocean Beach hotel seen in the second trailer."],
   ["shore-court-garage","Shore Court Garage","safehouse","vice-city",881,609,"confirmed","Garage off Shore Drive with a weapon locker. Fence stolen goods here."],
-  ["venetian-islands","Venetian Islands","district","vice-city",797,630,"speculation","Small residential islands strung along the causeway. Fan name."],
+  ["venetian-islands","Starfish Island","district","vice-city",797,630,"guide","Island in the bay between downtown and Vice Beach, home of the Vercetti Estate."],
   ["sahara-arena","Sahara Arena","landmark","vice-city",728,637,"spotted","The arena on the downtown waterfront, beside the causeway."],
   ["nine-1-nine","NINE1NINE","business","vice-city",704,636,"spotted","Downtown megaclub."],
   ["vc-port","Port of Vice City","transport","vice-city",798,703,"confirmed","The cruise ship capital of the world, says Rockstar."],
@@ -106,7 +106,7 @@ const P = [
   ["crest-kayak","Crest Kayak","vehicle","leonida-keys",568,1069,"confirmed","For the shallows around the Keys.","jasons-house"],
   ["key-lento","Key Lento","district","leonida-keys",578,1070,"confirmed","The Keys' main island, home to Jason's house and Brian's boat yard."],
   ["rusty-anchor","The Rusty Anchor","business","leonida-keys",595,1025,"confirmed","Beachfront bar on Key Lento, seen in Rockstar's screenshots with Jason and Cal."],
-  ["wonder-whale","Wonder Whale","landmark","leonida-keys",550,1104,"spotted","A Key Lento spot named in a Rockstar street screenshot."],
+  ["wonder-whale","Wonder Whale","landmark","leonida-keys",550,1104,"spotted","A shop on Key Lento, and a WAiNK scan."],
   ["key-lento-pd","Key Lento Police Department","landmark","leonida-keys",582,1065,"spotted","Key Lento's police station, named in a Rockstar screenshot."],
   // Grassrivers
   ["watson-bay","Watson Bay","district","grassrivers",412,888,"confirmed","A small Gulf town on stilts and docks, home of Paradise Garage."],
@@ -295,7 +295,7 @@ const mapped = Object.fromEntries(found.sets.map(s => [s.id, { pre: s.pre, one: 
 const spots = JSON.parse(readFileSync(new URL("geo/leonida-spots.json", import.meta.url)))
 const spotsOf = Object.fromEntries(spots.layers.map(l => [l.id, l.items]))
 const data = {
-  version: 3, updated: "2026-12-22", size: [W, H],
+  version: 3, updated: "2026-12-24", size: [W, H],
   disclaimer: "Unofficial fan map. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Pins are approximate.",
   metresPerUnit: +(1 / geo.transform.ax).toFixed(2),   // game metres per map unit, for route lengths
   credits: "Map and landmark positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), map.gtadb.org. Traced and simplified. Collectible, shop and service positions: GTAVIMap, jeanropke.github.io/GTAVIMap.",
