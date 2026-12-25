@@ -13,7 +13,7 @@ Cross-check only: PowerPyx, github.com/fbritoferreira/gta6 (licence doubtful). D
 - Leads: Jason only for Coming Home, Buck Me, Down to Earth, Recalibration. Lucia only for Breakfast Run. Both for Crosstown Traffic and Safe Word. Power Play is disputed.
 - Pins far off: 247 Gas West Kalaga (2 km), Rodgers Ranch (1.3 km), Paradise Garage (590 m), Shore Court Garage (310 m), Spanish Ruins (260 m). Leaf Links can be pinned at (789, 499).
 - Found 2026-12-22 against the GTAVIMap positions we already ship: the Final Chapter clubhouse was a pre-launch guess, and is now on the "Biker Hideout" in that club's operation (612, 401.6). Leaf Links is a full course; the three mini golf courses are Dino Golf, King Gator and Frontier.
-- Found 2026-12-24 the same way: our Venetian Islands pin (797, 630) is on Starfish Island, between two safes and an encounter GTAVIMap puts there. Still to check: Bocamar Bridge matches no name in the data, and the old mining depot (697, 194) may be the "Abandoned Mine" at (482.2, 132.2).
+- Found 2026-12-24 the same way: our Venetian Islands pin (797, 630) is on Starfish Island, between two safes and an encounter GTAVIMap puts there. The old mining depot (697, 194) shared its spot with the hunting pin; the only mine in the data is the MacAlister Gold Mine, so it is now on that stunt jump (487.1, 127.5), beside the "Abandoned Mine" (482.2, 132.2). Still to check: Bocamar Bridge matches no name in the data.
 - `robberies.md` puts Joyeria Empeños in Rockridge; both newer sources say Southside.
 
 ## Rockstar since launch

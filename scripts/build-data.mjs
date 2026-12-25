@@ -159,7 +159,7 @@ const P = [
   ["kalaga-hunting","Hunting in Mount Kalaga","activity","mount-kalaga",697,194,"confirmed","Hunting grounds in the state's wildest corner."],
   ["kalaga-canyon","Mount Kalaga canyon","nature","mount-kalaga",418,213,"spotted","A red-clay canyon."],
   ["kalaga-rail-bridge","Mount Kalaga rail bridge","transport","mount-kalaga",594,243,"spotted","Rail bridge over the river through the park."],
-  ["old-mining-depot","Old mining depot","landmark","mount-kalaga",697,194,"spotted","Abandoned mine buildings deep in the park."],
+  ["old-mining-depot","Old mining depot","landmark","mount-kalaga",487.1,127.5,"guide","The abandoned MacAlister Gold Mine, in the north of the park."],
   ["kalaga-lookout","Kalaga Lookout","waink","mount-kalaga",470,230.5,"confirmed","A WAiNK scan on a peak."],
   ["spanish-ruins","Imperial Spanish Ruins","waink","mount-kalaga",437,247,"confirmed","A WAiNK scan on the south-west peak."],
   ["kalaga-reservoir","Kalaga Reservoir","nature","mount-kalaga",552,211,"confirmed","Reservoir in the park."],
