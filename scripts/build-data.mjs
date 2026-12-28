@@ -158,7 +158,7 @@ const P = [
   ["kalaga-trails","Mount Kalaga off-road trails","activity","mount-kalaga",501,242,"confirmed","Hill trails for trucks and buggies."],
   ["kalaga-hunting","Hunting in Mount Kalaga","activity","mount-kalaga",697,194,"confirmed","Hunting grounds in the state's wildest corner."],
   ["kalaga-canyon","Mount Kalaga canyon","nature","mount-kalaga",418,213,"spotted","A red-clay canyon."],
-  ["kalaga-rail-bridge","Mount Kalaga rail bridge","transport","mount-kalaga",594,243,"spotted","Rail bridge over the river through the park."],
+  ["kalaga-rail-bridge","Kalaga River rail bridge","transport","ambrosia",572.9,305.7,"guide","Rail bridge over the Kalaga River, just south of the park."],
   ["old-mining-depot","Old mining depot","landmark","mount-kalaga",487.1,127.5,"guide","The abandoned MacAlister Gold Mine, in the north of the park."],
   ["kalaga-lookout","Kalaga Lookout","waink","mount-kalaga",470,230.5,"confirmed","A WAiNK scan on a peak."],
   ["spanish-ruins","Imperial Spanish Ruins","waink","mount-kalaga",437,247,"confirmed","A WAiNK scan on the south-west peak."],
@@ -295,7 +295,7 @@ const mapped = Object.fromEntries(found.sets.map(s => [s.id, { pre: s.pre, one: 
 const spots = JSON.parse(readFileSync(new URL("geo/leonida-spots.json", import.meta.url)))
 const spotsOf = Object.fromEntries(spots.layers.map(l => [l.id, l.items]))
 const data = {
-  version: 3, updated: "2026-12-24", size: [W, H],
+  version: 3, updated: "2026-12-28", size: [W, H],
   disclaimer: "Unofficial fan map. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Pins are approximate.",
   metresPerUnit: +(1 / geo.transform.ax).toFixed(2),   // game metres per map unit, for route lengths
   credits: "Map and landmark positions: GTA VI Map Tiles and Landmarks Data (CC BY 4.0), map.gtadb.org. Traced and simplified. Collectible, shop and service positions: GTAVIMap, jeanropke.github.io/GTAVIMap.",
