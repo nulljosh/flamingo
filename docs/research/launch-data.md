@@ -14,6 +14,7 @@ Cross-check only: PowerPyx, github.com/fbritoferreira/gta6 (licence doubtful). D
 - Pins far off: 247 Gas West Kalaga (2 km), Rodgers Ranch (1.3 km), Paradise Garage (590 m), Shore Court Garage (310 m), Spanish Ruins (260 m). Leaf Links can be pinned at (789, 499).
 - Found 2026-12-22 against the GTAVIMap positions we already ship: the Final Chapter clubhouse was a pre-launch guess, and is now on the "Biker Hideout" in that club's operation (612, 401.6). Leaf Links is a full course; the three mini golf courses are Dino Golf, King Gator and Frontier.
 - Found 2026-12-24 the same way: our Venetian Islands pin (797, 630) is on Starfish Island, between two safes and an encounter GTAVIMap puts there. The old mining depot (697, 194) shared its spot with the hunting pin; the only mine in the data is the MacAlister Gold Mine, so it is now on that stunt jump (487.1, 127.5), beside the "Abandoned Mine" (482.2, 132.2). Still to check: Bocamar Bridge matches no name in the data.
+- Found 2026-12-28 the same way: the Mount Kalaga rail bridge (594, 243) was a guess. The only rail bridge the data names on the Kalaga River is "Kalaga River Railroad" (572.9, 305.7), just south of the park in the Ambrosia region, so the pin is there now. Still to check: the Mount Kalaga canyon (418, 213). The data has two canyons, Manifest and Providence, both about 100 units further south in the Port Gellhorn region.
 - `robberies.md` puts Joyeria Empeños in Rockridge; both newer sources say Southside.
 
 ## Rockstar since launch
