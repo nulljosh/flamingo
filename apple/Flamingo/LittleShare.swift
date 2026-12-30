@@ -22,6 +22,10 @@ extension Little.Progress {
         #if os(iOS)
         let now = Self(store)
         if now != Little.saved(), Little.save(now) { WidgetCenter.shared.reloadAllTimelines() }
+        // the watch shows the same numbers as the widget, and ticks off what you've seen
+        var row = ["visited": now.visited.joined(separator: ",")]
+        if let next = now.next { row["next"] = next.id }
+        WatchLink.shared.send(summary: "\(now.percent)% · \(now.line)", rows: [row])
         #endif
     }
 }
