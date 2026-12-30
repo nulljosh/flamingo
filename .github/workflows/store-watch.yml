@@ -1,0 +1,20 @@
+# Throwaway: the unsigned store build of main, with the watch app. The branch is deleted after.
+name: store-watch
+on:
+  push:
+    branches: [store-watch]
+permissions:
+  contents: read
+jobs:
+  store:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    defaults: { run: { working-directory: apple } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/mac-setup
+      - run: |
+          xcodebuild archive -quiet -scheme Flamingo -configuration Release -destination "generic/platform=iOS" -archivePath build/a.xcarchive COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          cd build/a.xcarchive/Products/Applications && ls Flamingo.app/Watch && ditto -c -k --keepParent Flamingo.app "$GITHUB_WORKSPACE/unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: store, path: unsigned.zip }
