@@ -157,7 +157,7 @@ const P = [
   // Mount Kalaga
   ["kalaga-trails","Mount Kalaga off-road trails","activity","mount-kalaga",501,242,"confirmed","Hill trails for trucks and buggies."],
   ["kalaga-hunting","Hunting in Mount Kalaga","activity","mount-kalaga",697,194,"confirmed","Hunting grounds in the state's wildest corner."],
-  ["kalaga-canyon","Mount Kalaga canyon","nature","mount-kalaga",418,213,"spotted","A red-clay canyon."],
+  ["kalaga-canyon","Manifest Canyon","nature","port-gellhorn",388.8,315.2,"guide","Canyon north-east of Port Gellhorn, with three stunt jumps."],
   ["kalaga-rail-bridge","Kalaga River rail bridge","transport","ambrosia",572.9,305.7,"guide","Rail bridge over the Kalaga River, just south of the park."],
   ["old-mining-depot","Old mining depot","landmark","mount-kalaga",487.1,127.5,"guide","The abandoned MacAlister Gold Mine, in the north of the park."],
   ["kalaga-lookout","Kalaga Lookout","waink","mount-kalaga",470,230.5,"confirmed","A WAiNK scan on a peak."],
