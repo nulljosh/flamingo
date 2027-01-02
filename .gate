@@ -1,0 +1,5 @@
+# Runs before every push (dotfiles/git/hooks/pre-push). The slow half stays in CI.
+node --test tests/*.test.mjs
+node scripts/build-data.mjs
+node scripts/icons.mjs
+git diff --exit-code
